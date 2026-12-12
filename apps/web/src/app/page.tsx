@@ -16,6 +16,8 @@ import { PlaceIcon, PlaceSearch } from "@/components/PlaceSearch";
 import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
 import { TripSettings } from "@/components/TripSettings";
+import { TripSummary } from "@/components/v3/TripSummary";
+import { designV3 } from "@/lib/design-flag";
 import { MyDataSheet } from "@/components/MyDataSheet";
 import { CommunityAddSheet, CommunityDetailSheet, PlacingBar, type Draft } from "@/components/Community";
 import { loadFilter, saveFilter, DEFAULT_FILTER, type CommunityFilter } from "@/lib/community-store";
@@ -25,6 +27,7 @@ import { useOnline } from "@/lib/use-online";
 import { loadMapContrast, mapContrastOn, saveMapContrast } from "@/lib/map-contrast";
 import { VerdictPill } from "@/components/RouteStrip";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { CITIES, cityById, type City } from "@/lib/cities";
@@ -73,6 +76,10 @@ const SNAP = { peek: 0.24, half: 0.52, full: 0.94 };
 export default function Home() {
   const [city, setCity] = useState<City>(CITIES[0]!);
   const [dataOpen, setDataOpen] = useState(false);
+  // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
+  const [v3, setV3] = useState(false);
+  useEffect(() => setV3(designV3()), []);
+  const [tripOpen, setTripOpen] = useState(false);
   const online = useOnline();
   // Opening hours everywhere follow this city's bank holidays; set before anything below reads them (idempotent).
   setBankHolidays(city.holidays);
@@ -469,10 +476,33 @@ export default function Home() {
       </CommandItem>
     );
   };
+  // Design v3 (FEAT-78): a saved place is a verdict card. The fill is the verdict's, with its word and icon in the pill, so
+  // it never rests on colour. Not checked yet: a plain card.
+  const savedCard = (sp: SavedPlace) => {
+    const c = planner.checks[sp.place.id];
+    const fill = c ? (c.verdict === "passable" ? "bg-[var(--ok-fill)]" : c.verdict === "passable-with-unknowns" ? "bg-[var(--caution-fill)]" : "bg-[var(--stop-fill)]") : "";
+    return (
+      <CommandItem key={`saved:${sp.place.id}`} value={`saved:${sp.place.id}`} onSelect={() => goTo(sp.place)} className="group block p-0 data-[selected=true]:bg-transparent">
+        <span className={cn("grid gap-1 rounded-[var(--band-radius)] px-4 py-3 [overflow-wrap:anywhere] group-data-[selected=true]:outline-3 group-data-[selected=true]:outline-offset-2 group-data-[selected=true]:outline-ink", c ? `${fill} text-[var(--fill-ink)]` : "border-2 border-ink bg-surface")}>
+          <span className="flex items-start gap-2">
+            <span className="v3-display min-w-0 flex-1 text-lg font-bold">{sp.label}</span>
+            {c ? <VerdictPill v={c.verdict} variant="ink" /> : null}
+          </span>
+          {c?.minutes != null ? (
+            <span className="v3-display text-4xl leading-none font-extrabold tabular">
+              {c.minutes}
+              <span className="text-xl"> min</span>
+            </span>
+          ) : null}
+          <span className="text-sm">{sp.place.name === sp.label ? "Saved place" : sp.place.name}</span>
+        </span>
+      </CommandItem>
+    );
+  };
   const groupHeading = (t: string) => <span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">{t}</span>;
   const recentItems = (
     <>
-      {saved.length ? <CommandGroup heading={groupHeading("Saved")}>{saved.map((s) => placeRow(s.place, s.label, s.place.name, `saved:${s.place.id}`))}</CommandGroup> : null}
+      {saved.length ? <CommandGroup heading={groupHeading("Saved")}>{saved.map((s) => (v3 ? savedCard(s) : placeRow(s.place, s.label, s.place.name, `saved:${s.place.id}`)))}</CommandGroup> : null}
       {recentOnly.length ? (
         <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => placeRow(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
       ) : null}
@@ -480,7 +510,7 @@ export default function Home() {
         <CommandGroup heading={<span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">Places in {city.name}</span>}>
           {planner.ready.places
             .filter((p) => p.kind !== "Street" && !recents.some((r) => r.id === p.id) && !saved.some((x) => x.place.id === p.id))
-            .slice(0, recents.length || saved.length ? 4 : 8)
+            .slice(0, v3 ? (recents.length || saved.length ? 3 : 4) : recents.length || saved.length ? 4 : 8)
             .map((p) => (
               <CommandItem key={p.id} value={p.id} onSelect={() => goTo(p)}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2">
@@ -593,7 +623,7 @@ export default function Home() {
         </p>
       ) : view === "home" ? (
         <div className="grid gap-3 [&>*]:min-w-0">
-          {devices.fresh ? <p className="m-0 rounded-2xl bg-surface-2 px-4 py-3 text-sm">Tell us how you get around and we&apos;ll plan routes you can actually do.</p> : null}
+          {devices.fresh && !v3 ? <p className="m-0 rounded-2xl bg-surface-2 px-4 py-3 text-sm">Tell us how you get around and we&apos;ll plan routes you can actually do.</p> : null}
           <PlaceSearch
             key={`${city.id}-to`}
             label="Where to?"
@@ -610,27 +640,72 @@ export default function Home() {
             emptyState={recentItems}
             onFocus={() => open(SNAP.full)}
           />
-          <p className="m-0 text-sm text-muted">Or tap the map to drop a pin.</p>
-          <Button size="lg" onClick={() => startAdd()} className="justify-self-stretch">
-            <MapPinPlus aria-hidden className="size-5" /> Add a report: good or bad access
-          </Button>
-          <TripSettings
-            deviceLabel={deviceLabel(routeDevice)}
-            onDevice={() => setModeOpen(true)}
-            ground={ground}
-            groundNote={`${conditions.summary}. ${conditions.source}.`}
-            onGround={(g) => setConditions(PRESET_CONDITIONS[g])}
-            buses={profile.buses !== false}
-            onBuses={(v) => updateProfile({ ...profile, buses: v })}
-            toiletEvery={profile.maxToiletIntervalM}
-            unit={distanceUnit(profile)}
-            onToilets={() => setModeOpen(true)}
-            leaveAt={leaveAt}
-            onLeave={setLeaveAt}
-          />
-          <button type="button" onClick={() => setDataOpen(true)} className="min-h-11 justify-self-start px-1 text-sm font-bold text-accent underline underline-offset-4">
-            Your data
-          </button>
+          {v3 ? (
+            <>
+              <TripSummary
+                headingId="trip-h"
+                controls="trip-settings"
+                open={tripOpen}
+                onToggle={() => setTripOpen((o) => !o)}
+                deviceLabel={deviceLabel(routeDevice)}
+                leaveAt={leaveAt}
+                ground={ground}
+                buses={profile.buses !== false}
+                toiletEvery={profile.maxToiletIntervalM}
+                unit={distanceUnit(profile)}
+              />
+              <div id="trip-settings" hidden={!tripOpen}>
+                <TripSettings
+                  labelledBy="trip-h"
+                  deviceLabel={deviceLabel(routeDevice)}
+                  onDevice={() => setModeOpen(true)}
+                  ground={ground}
+                  groundNote={`${conditions.summary}. ${conditions.source}.`}
+                  onGround={(g) => setConditions(PRESET_CONDITIONS[g])}
+                  buses={profile.buses !== false}
+                  onBuses={(v) => updateProfile({ ...profile, buses: v })}
+                  toiletEvery={profile.maxToiletIntervalM}
+                  unit={distanceUnit(profile)}
+                  onToilets={() => setModeOpen(true)}
+                  leaveAt={leaveAt}
+                  onLeave={setLeaveAt}
+                />
+              </div>
+              <Button onClick={() => startAdd()} className="justify-self-start">
+                <MapPinPlus aria-hidden className="size-5" /> Report good or bad access
+              </Button>
+              <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+                <span>Or tap the map to drop a pin.</span>
+                <button type="button" onClick={() => setDataOpen(true)} className="min-h-11 font-bold text-ink underline underline-offset-4">
+                  Your data
+                </button>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="m-0 text-sm text-muted">Or tap the map to drop a pin.</p>
+              <Button size="lg" onClick={() => startAdd()} className="justify-self-stretch">
+                <MapPinPlus aria-hidden className="size-5" /> Add a report: good or bad access
+              </Button>
+              <TripSettings
+                deviceLabel={deviceLabel(routeDevice)}
+                onDevice={() => setModeOpen(true)}
+                ground={ground}
+                groundNote={`${conditions.summary}. ${conditions.source}.`}
+                onGround={(g) => setConditions(PRESET_CONDITIONS[g])}
+                buses={profile.buses !== false}
+                onBuses={(v) => updateProfile({ ...profile, buses: v })}
+                toiletEvery={profile.maxToiletIntervalM}
+                unit={distanceUnit(profile)}
+                onToilets={() => setModeOpen(true)}
+                leaveAt={leaveAt}
+                onLeave={setLeaveAt}
+              />
+              <button type="button" onClick={() => setDataOpen(true)} className="min-h-11 justify-self-start px-1 text-sm font-bold text-accent underline underline-offset-4">
+                Your data
+              </button>
+            </>
+          )}
         </div>
       ) : view === "from" ? (
         <div className="grid gap-3 [&>*]:min-w-0">
@@ -709,7 +784,7 @@ export default function Home() {
           liveBuses={city.liveLifts}
           save={
             to.id.startsWith("closest:") ? undefined : (
-              <SavePlace key={to.id} saved={saved.find((x) => x.place.id === to.id)} onSave={(label) => setSaved(savePlace(city.id, label, to))} onRemove={() => setSaved(unsavePlace(city.id, to.id))} />
+              <SavePlace key={to.id} v3={v3} saved={saved.find((x) => x.place.id === to.id)} onSave={(label) => setSaved(savePlace(city.id, label, to))} onRemove={() => setSaved(unsavePlace(city.id, to.id))} />
             )
           }
           onStart={() => setNavigating(true)}
@@ -890,6 +965,8 @@ export default function Home() {
         city={city.id}
         sharing={community.sharing !== "off"}
         reports={community.reports}
+        v3={v3}
+        onUndo={(id) => void community.remove(id)}
         onMovePin={() => {
           setPlacing(true);
           setAddOpen(false);

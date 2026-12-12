@@ -9,7 +9,7 @@
  * powerchair that gets stuck on setts and cobbles) and Lulu (a pavement
  * scooter) already saved and favourited. Cherry has a demo 12 km battery range.
  */
-import { hasBattery, PRESETS, savedDevice, type MobilityPreset, type Profile, type SavedDevice } from "@causeway/profile";
+import { hasBattery, kerbLimitText, PRESETS, savedDevice, type MobilityPreset, type Profile, type SavedDevice } from "@causeway/profile";
 import { defaultStore, loadStored, readList, type Store, type StoredVersion } from "./stored";
 
 const DEVICES_KEY = "causewayside.devices.v1";
@@ -229,7 +229,7 @@ export function routingFor(d: SavedDevice): { name: string; type: string | null;
 
 /** The limits that shape a route most, in one short line (FEAT-22): kerbs, slopes, steps. */
 export function limitsLine(p: Profile): string {
-  const kerb = p.maxKerbCm <= 0 ? "No kerbs" : `Kerbs up to ${p.maxKerbCm} cm`;
+  const kerb = p.maxKerbCm <= 0 ? "No kerbs" : `Kerbs up to ${kerbLimitText(p.maxKerbCm)}`; // under 1 cm in mm (D-054, SMALL-29)
   const slope = `slopes up to ${p.maxInclineUpPct}%`;
   const steps = p.maxSteps <= 0 ? "no steps" : p.maxSteps >= 99 ? "steps fine" : `up to ${p.maxSteps} step${p.maxSteps === 1 ? "" : "s"}`;
   return [kerb, slope, steps].join(" · ");

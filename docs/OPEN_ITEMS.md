@@ -2,15 +2,14 @@
 
 What's outstanding on Causewayside: things waiting on Richard, things blocked outside the project, and guesses to check with users. Keep this up to date: add an item when it comes up, and move it to "Done" with the date when it's settled. Details live in the linked issue or decision. The order of work is in [ROADMAP.md](ROADMAP.md).
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-12.
 
 ## Waiting on Richard
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
 | Overturn any of the design v3 defaults if you disagree: controls at the bottom, Bricolage for display, no mono section labels on v3, the moment for new results only, Undo in, measured-stretch alert out, mint measured bands, the blocked band last, no "Adds n min" ([D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults)) | The build starts on these defaults behind a flag; changing one later is cheap | A decision, when you like | [DESIGN_V3_HANDOFF.md](handoff/DESIGN_V3_HANDOFF.md) |
-| Say when design v3 should default on for everyone. Recommended: once the rest of the app is in v3 (FEAT-80), so the app has one look | Until then only people who open `?v3` see it | A word, later | [D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults) |
-| Pass the whole-app v3 brief to Jonny, then bring his handoff back to the repo (FEAT-80) | v3 reaches only the route result; the rest of the app still has the old look | Paste one prompt; later, share his files | [ROADMAP](ROADMAP.md) FEAT-76 |
+| Look at design v3 across the app (open the site with `?v3`), then pass the build to Jonny for a critique (FEAT-84). Then say when it defaults on for everyone | Until then only people who open `?v3` see it | 15 minutes, then a word | [D-089](DECISIONS.md#d-089-design-v3-for-the-whole-app-build-first-jonny-critiques-after) |
 | Try design v3 with VoiceOver (iPhone, Safari) and TalkBack (Android, Chrome): the moment and the unfolded way for a route that fits, one that's unsure and one that doesn't fit (STAB-27) | Only Chromium's accessibility tree and axe were checked (FEAT-69). A real screen reader is the test that counts, and it needs a phone | About 20 minutes | [ROADMAP](ROADMAP.md) STAB-27 |
 | Enable more sign-in methods in Supabase Auth: email with our own sender, passkeys, then Apple and Google (FEAT-60 to FEAT-62) | Accounts (FEAT-27, FEAT-28, FEAT-33) need them. Not before the go-ahead on accounts (FEAT-26) | About 15 minutes each, Apple needs a developer account | [ROADMAP](ROADMAP.md) FEAT-60 |
 | Name who checks flagged community reports and photos each week (SEC-11) | Photos stay hidden and flagged reports stay down until someone looks | A decision | [BACKEND.md](BACKEND.md) |
@@ -77,6 +76,7 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-12: Richard chose to build v3 for the whole app now and have Jonny critique the build, instead of waiting for Jonny's handoff (D-089, FEAT-80).
 - 2026-11-24: Richard watched the v3 design review on PR #97 and approved the route result as built. The flag stays off by default until the whole app is in v3 (FEAT-80).
 - 2026-10-09: the Causeway Supabase project exists (`rlcppigbsggjrhkvexmb`, London) with migrations 0001 to 0010, anonymous sign-ins and the two Vercel variables. The Turnstile site key is noted on SEC-09; CAPTCHA protection stays off until the app sends a token.
 - 2026-10-08: the community reports plan landed (FEAT-35, D-084) and meets the accounts plan's contract (D-083): the Supabase anonymous user id is the contributor id, it is never shown, votes are one per contributor per report (primary key), and every vote and report carries a weight the scoring multiplies by. The weight is 1 until `contributor_weight()` exists; then the public view returns it and the thresholds are recalibrated ([plan](plans/COMMUNITY_REPORTS.md#identity-working-now-accounts-later)).

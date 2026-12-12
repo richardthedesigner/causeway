@@ -192,3 +192,63 @@ h1, h2, h3 { text-wrap: balance; }
   src: url("./type/bricolage-grotesque-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/*
+  Design v3 for the whole app (FEAT-81, FEAT-82). With the flag on, the inline script in layout.tsx sets
+  data-design="v3" on <html> before first paint, and every screen takes the v3 palette and type from these
+  tokens. With the flag off nothing here applies. Light is the warm paper of the device, saved and report
+  stills; dark is the moment's ground. The verdict text colours keep 4.5:1 on every surface they sit on:
+  light  ok 5.9, caution 6.4, stop 7.0, muted 7.3 on --surface (#fff8ee);
+  dark   ok 10.0, caution 10.8, stop 6.6, muted 11.0 on --surface (#141210).
+  Primary buttons are ink with saffron words in light (10.7) and saffron with ink words in dark.
+*/
+:root[data-design="v3"] {
+  --ground: #f3ebde; --surface: #fff8ee; --surface-2: #f1e8da; --ink: #17130f; --muted: #5a5246; --line: #ddd2c1;
+  --accent: #17130f; --accent-ink: #ffb800; --focus: #17130f;
+  --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b; --unknown: #6d655b;
+  --ok-soft: #d6f3e4; --caution-soft: #ffefc2; --stop-soft: #ffe0d8;
+  --glass: rgb(255 248 238 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-design="v3"]:not([data-theme="light"]) {
+    --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
+    --accent: #ffb800; --accent-ink: #17130f; --focus: #ffb800;
+    --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
+    --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
+    --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+  }
+}
+:root[data-design="v3"][data-theme="dark"] {
+  --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
+  --accent: #ffb800; --accent-ink: #17130f; --focus: #ffb800;
+  --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
+  --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
+  --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+}
+/* Type: Bricolage for headings, sheet titles and primary buttons; Atkinson for everything else (D-088). */
+:root[data-design="v3"] :is(h1, h2, h3, .v3-display, .btn-primary) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+/* No mono uppercase section labels on v3 surfaces (D-088): they read as plain headings. */
+:root[data-design="v3"] .uppercase {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+/*
+  Design v3 drench grounds (FEAT-79): a whole sheet on a verdict fill, as the report stills show. Everything inside
+  takes ink text, so the fill's own contrast holds (9.9 on ok, 5.6 on stop). Primary buttons turn ink with light words.
+*/
+:root[data-design="v3"] :is(.v3-drench-ok, .v3-drench-stop) {
+  --ink: var(--fill-ink); --muted: var(--fill-ink); --line: rgb(23 19 15 / 0.35);
+  --surface: rgb(255 255 255 / 0.55); --surface-2: rgb(255 255 255 / 0.3);
+  --accent: var(--fill-ink); --accent-ink: var(--moment-ink); --focus: var(--fill-ink);
+  --ok: var(--fill-ink); --stop: var(--fill-ink); --caution: var(--fill-ink);
+  color: var(--fill-ink);
+}
+:root[data-design="v3"] .v3-drench-ok { background: var(--ok-fill); }
+:root[data-design="v3"] .v3-drench-stop { background: var(--stop-fill); }

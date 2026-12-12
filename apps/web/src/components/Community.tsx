@@ -27,7 +27,8 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   categoryInfo,
@@ -100,15 +101,33 @@ interface AddProps {
   onSave: (r: LocalCommunityReport) => boolean;
   /** Open an existing report instead (to agree with it). */
   onOpenReport: (id: string) => void;
+  /** Design v3 (FEAT-79): take back a report just sent, within 10 s. Local only. */
+  onUndo?: (id: string) => void;
+  /** Design v3 (FEAT-79): three taps, Good or Bad, then what, then send. */
+  v3?: boolean;
 }
 
+/** How long Undo stays after a report is sent (D-088, FEAT-79). */
+const UNDO_MS = 10_000;
+// Design v3 only: fetched once the flag is on, so with it off no stone is asked for.
+const Stone = dynamic(() => import("@/components/v3/Stone").then((m) => m.Stone), { ssr: false });
+
 /** The fewest taps: what you found, then Save. Where defaults to your location; a review and a photo are optional. */
-export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, reports, onMovePin, onSave, onOpenReport }: AddProps) {
+export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, reports, onMovePin, onSave, onOpenReport, onUndo, v3 = false }: AddProps) {
   const [category, setCategory] = useState<CommunityCategory | null>(null);
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
-  const [done, setDone] = useState<"saved" | "failed" | null>(null);
+  const [done, setDone] = useState<"saved" | "failed" | "undone" | null>(null);
+  // Design v3: the first tap, Good or Bad. Then the list on that colour; then send.
+  const [polarity, setPolarity] = useState<"good" | "bad" | null>(null);
+  const [sentId, setSentId] = useState<string | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const countId = useId();
+  useEffect(() => {
+    if (!canUndo) return;
+    const t = setTimeout(() => setCanUndo(false), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [canUndo]);
 
   const reset = (v: boolean) => {
     if (!v) {
@@ -116,14 +135,18 @@ export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, re
       setText("");
       setPhoto(null);
       setDone(null);
+      setPolarity(null);
+      setSentId(null);
+      setCanUndo(false);
     }
     onOpenChange(v);
   };
   const same = draft && category ? nearbyReports(reports, draft.lon, draft.lat, category).filter((r) => !r.own) : [];
   const save = () => {
     if (!draft || !category) return;
+    const id = crypto.randomUUID();
     const ok = onSave({
-      id: crypto.randomUUID(),
+      id,
       city,
       category,
       lon: draft.lon,
@@ -135,7 +158,177 @@ export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, re
       own: true,
     });
     setDone(ok ? "saved" : "failed");
+    if (ok && v3) {
+      setSentId(id);
+      setCanUndo(!!onUndo);
+    }
   };
+  if (v3) {
+    const where = draft ? whereText(draft) : "Finding your location…";
+    const drench = done === "undone" ? undefined : polarity === "good" ? "v3-drench-ok" : polarity === "bad" ? "v3-drench-stop" : undefined;
+    return (
+      <Sheet open={open} onOpenChange={reset}>
+        <SheetContent title={done === "saved" ? "Noted" : polarity === "good" ? "What helps here?" : polarity === "bad" ? "What's in the way?" : "Report what's here"} className={drench}>
+          {done === "saved" ? (
+            <div className="grid gap-4" role="status">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Stone state={polarity === "good" ? "fits" : "nope"} size={120} />
+                <p className="v3-display m-0 text-[min(3rem,16vw)] leading-none font-extrabold">Noted.</p>
+              </div>
+              <p className="m-0">
+                {sharing
+                  ? "It's on the map now and your routes take it into account. Other people's routes change once two more people agree."
+                  : "It's on your map and your routes take it into account. It stays on this phone until reports can be shared."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" size="lg" onClick={() => reset(false)}>
+                  Done
+                </Button>
+                {canUndo && sentId && onUndo ? (
+                  <Button
+                    size="lg"
+                    onClick={() => {
+                      onUndo(sentId);
+                      setDone("undone");
+                      setCanUndo(false);
+                    }}
+                  >
+                    Undo
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : done === "undone" ? (
+            <div className="grid gap-4" role="status">
+              <p className="m-0 text-lg font-bold">Taken back. Nothing was kept.</p>
+              <Button variant="primary" size="lg" onClick={() => reset(false)}>
+                Done
+              </Button>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <MapPin aria-hidden className="size-6 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm text-muted">Where</span>
+                  <span className="block font-bold">{where}</span>
+                </span>
+                <Button id="community-move-pin" onClick={onMovePin} disabled={!draft}>
+                  Move the pin
+                </Button>
+              </div>
+              {polarity === null ? (
+                <div className="grid gap-2">
+                  {(
+                    [
+                      { p: "good", word: "Good", line: "A kerb, ramp, lift or seat that helps", fill: "bg-[var(--ok-fill)]", stone: "fits" },
+                      { p: "bad", word: "Bad", line: "Something in the way", fill: "bg-[var(--stop-fill)]", stone: "nope" },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.p}
+                      type="button"
+                      onClick={() => setPolarity(o.p)}
+                      className={cn("relative grid min-h-40 content-end overflow-hidden rounded-[var(--band-radius)] p-4 text-left text-[var(--fill-ink)]", o.fill)}
+                    >
+                      <Stone state={o.stone} size={110} className="absolute top-3 right-3" />
+                      <span className="v3-display text-[min(3.75rem,20vw)] leading-none font-extrabold tracking-tight">{o.word}</span>
+                      <span className="mt-1 font-bold">{o.line}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div role="radiogroup" aria-label={polarity === "good" ? "What helps here?" : "What's in the way?"} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2">
+                    {COMMUNITY_CATEGORIES.filter((c) => c.polarity === polarity).map((c) => {
+                      const Icon = CATEGORY_ICON[c.id];
+                      const on = category === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          data-category={c.id}
+                          onClick={() => setCategory(c.id)}
+                          className={cn("flex min-h-14 min-w-0 items-center gap-2 rounded-2xl border-2 px-3 py-2 text-left font-bold [overflow-wrap:anywhere]", on ? "border-ink bg-ink text-[var(--moment-ink)]" : "border-ink/40 bg-surface-2")}
+                        >
+                          <Icon aria-hidden className="size-5 shrink-0" />
+                          <span className="min-w-0">{c.label}</span>
+                          {on ? <Check aria-hidden className="ml-auto size-5 shrink-0" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {same.length ? (
+                    <div role="note" className="grid gap-2 rounded-2xl border-2 border-ink/40 p-3">
+                      <p className="m-0">Someone has already reported this here. Agreeing with theirs counts for more than a second copy.</p>
+                      <Button
+                        onClick={() => {
+                          reset(false);
+                          onOpenReport(same[0]!.id);
+                        }}
+                      >
+                        See it and agree
+                      </Button>
+                    </div>
+                  ) : null}
+                  <details className="rounded-2xl border-2 border-ink/40">
+                    <summary className="min-h-12 cursor-pointer px-3 py-3 font-bold">Add a short review or a photo (optional)</summary>
+                    <div className="grid gap-4 px-3 pb-3">
+                      <label className="grid gap-1">
+                        <span>Your review</span>
+                        <textarea id="community-text" value={text} maxLength={REVIEW_MAX_CHARS} aria-describedby={countId} onChange={(e) => setText(e.target.value)} rows={3} className="rounded-2xl border-2 border-ink/40 bg-surface p-3 text-base" />
+                        <span id={countId} className="text-sm">
+                          {REVIEW_MAX_CHARS - text.length} characters left. Please don&apos;t name or describe people.
+                        </span>
+                      </label>
+                      <label className="flex min-h-12 cursor-pointer items-center gap-3">
+                        <Camera aria-hidden className="size-6" />
+                        <span>{photo ? "Photo added" : "Add a photo"}</span>
+                        <input
+                          id="community-photo"
+                          type="file"
+                          accept="image/*"
+                          capture="environment"
+                          className="sr-only"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (f) setPhoto(await shrinkPhoto(f));
+                          }}
+                        />
+                      </label>
+                      <p className="m-0 text-sm">Photos are made small and lose their location and camera details on this phone. A person checks each one for faces and number plates before anyone else sees it.</p>
+                    </div>
+                  </details>
+                  {done === "failed" ? (
+                    <p role="alert" className="m-0">
+                      Couldn&apos;t save on this phone (storage is full or blocked).
+                    </p>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setPolarity(null);
+                        setCategory(null);
+                      }}
+                    >
+                      Back
+                    </Button>
+                    <Button id="community-save" variant="primary" size="lg" className="flex-1" disabled={!draft || !category} onClick={save}>
+                      {category ? `Send: ${categoryInfo(category).label}` : "Choose what you found"}
+                    </Button>
+                  </div>
+                  <p className="m-0 text-sm">Others see what you found, your words and the place to about 10 metres. Never who you are, and never your settings.</p>
+                </>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+    );
+  }
   const groups: { title: string; polarity: "bad" | "good" }[] = [
     { title: "A problem", polarity: "bad" },
     { title: "Good for access", polarity: "good" },

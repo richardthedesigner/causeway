@@ -3,6 +3,19 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-12 (design v3 across the whole app, behind the flag)
+
+FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).
+- **Every screen** takes v3 through one token layer (FEAT-82): `data-design="v3"` on `<html>` from an inline script in `layout.tsx`, and a token remap in `globals.css`. Flag off, nothing changes.
+- **Home sheet** (FEAT-85): "Where to?" first; "This trip" folded to one row (`components/v3/TripSummary.tsx`) that opens the settings in place; reporting and Your data secondary; places list cut to 4.
+- **Device** (FEAT-77): "How do you get around?"; the chosen preset fills saffron and shows its highest kerb and steepest uphill large.
+- **Saved** (FEAT-78): saved places as verdict cards in the search list; "Saved." with the stone after saving.
+- **Report** (FEAT-79): Good or Bad, then what, then Send, on the chosen colour; "Noted." with Undo for 10 s.
+- **Map** (FEAT-76): the route line in mint, saffron dots for unmeasured, tomato dots for steps, on a dark casing.
+- **Fixed on the way**: SMALL-29, kerb limits under 1 cm read in mm.
+- **Checks**: typecheck, 556 tests, knip, web build. `pnpm a11y` gains a block for the new v3 screens (home, trip open, device, the three report steps): axe finds nothing in light or dark, and nothing runs off the side at 320 px with 200% text. Flag-off checks unchanged.
+- **Not done**: street name tags and the stone on the map (FEAT-83); saved cards in `pnpm a11y` and navigation's own v3 layout (FEAT-86); real-device screen readers (STAB-27).
+
 ## 2026-11-24 (design v3: the route result, approved)
 
 FEAT-64, PR #97. The coordinator row for design v3. Sub-agents built FEAT-65 to FEAT-69 in that order (PRs #98 to #101 and #103); each PR was reviewed against the handoff and the rejection list before merging. The decisions are D-088. Richard approved the route result as built after the design review (recordings and stills in `docs/ux/v3/review/`). The flag stays off by default.
