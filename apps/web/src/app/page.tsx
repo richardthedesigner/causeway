@@ -506,11 +506,11 @@ export default function Home() {
       {recentOnly.length ? (
         <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => placeRow(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
       ) : null}
-      {planner.ready ? (
+      {planner.ready && !(v3 && (recents.length || saved.length)) ? (
         <CommandGroup heading={<span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">Places in {city.name}</span>}>
           {planner.ready.places
             .filter((p) => p.kind !== "Street" && !recents.some((r) => r.id === p.id) && !saved.some((x) => x.place.id === p.id))
-            .slice(0, v3 ? (recents.length || saved.length ? 3 : 4) : recents.length || saved.length ? 4 : 8)
+            .slice(0, v3 ? 4 : recents.length || saved.length ? 4 : 8)
             .map((p) => (
               <CommandItem key={p.id} value={p.id} onSelect={() => goTo(p)}>
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2">

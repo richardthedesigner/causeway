@@ -7,10 +7,10 @@ A running record of what was built, newest first. Each entry links the decision 
 
 FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).
 - **Every screen** takes v3 through one token layer (FEAT-82): `data-design="v3"` on `<html>` from an inline script in `layout.tsx`, and a token remap in `globals.css`. Flag off, nothing changes.
-- **Home sheet** (FEAT-85): "Where to?" first; "This trip" folded to one row (`components/v3/TripSummary.tsx`) that opens the settings in place; reporting and Your data secondary; places list cut to 4.
+- **Home sheet** (FEAT-85): "Where to?" first; "This trip" folded to one row (`components/v3/TripSummary.tsx`) that opens the settings in place; reporting and Your data secondary; "Places in" the city only when nothing is saved or recent.
 - **Device** (FEAT-77): "How do you get around?"; the chosen preset fills saffron and shows its highest kerb and steepest uphill large.
 - **Saved** (FEAT-78): saved places as verdict cards in the search list; "Saved." with the stone after saving.
-- **Report** (FEAT-79): Good or Bad, then what, then Send, on the chosen colour; "Noted." with Undo for 10 s.
+- **Report** (FEAT-79): Good or Bad, then what, then Send, on the chosen colour; "Noted." with Undo until the sheet closes (no time limit, WCAG 2.2.1).
 - **Map** (FEAT-76): the route line in mint, saffron dots for unmeasured, tomato dots for steps, on a dark casing.
 - **Fixed on the way**: SMALL-29, kerb limits under 1 cm read in mm.
 - **Checks**: typecheck, 556 tests, knip, web build. `pnpm a11y` gains a block for the new v3 screens (home, trip open, device, the three report steps): axe finds nothing in light or dark, and nothing runs off the side at 320 px with 200% text. Flag-off checks unchanged.

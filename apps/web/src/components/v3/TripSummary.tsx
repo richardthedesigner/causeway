@@ -27,8 +27,9 @@ interface Props {
  */
 export function TripSummary(p: Props) {
   const leave = leaveLabel(p.leaveAt);
+  // Who you're getting around as is already on the button in the search bar, so the row leads with when you leave.
   const parts = [
-    leave === "now" ? "Leaving now" : `Leaving ${leave}`,
+    p.deviceLabel,
     GROUND[p.ground].long,
     p.buses ? "Buses on" : "No buses",
     p.toiletEvery === null
@@ -49,7 +50,7 @@ export function TripSummary(p: Props) {
             This trip
           </span>
           <span className="block text-lg leading-tight font-bold [overflow-wrap:anywhere]">
-            {p.deviceLabel}
+            {leave === "now" ? "Leaving now" : `Leaving ${leave}`}
           </span>
           <span className="block text-sm font-normal text-muted [font-family:var(--font-sans)]">
             {parts.join(" / ")}

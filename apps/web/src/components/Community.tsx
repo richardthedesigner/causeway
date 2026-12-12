@@ -28,7 +28,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   categoryInfo,
@@ -101,14 +101,12 @@ interface AddProps {
   onSave: (r: LocalCommunityReport) => boolean;
   /** Open an existing report instead (to agree with it). */
   onOpenReport: (id: string) => void;
-  /** Design v3 (FEAT-79): take back a report just sent, within 10 s. Local only. */
+  /** Design v3 (FEAT-79): take back a report just sent, while "Noted" shows. No time limit (WCAG 2.2.1), so it stays until the sheet closes. */
   onUndo?: (id: string) => void;
   /** Design v3 (FEAT-79): three taps, Good or Bad, then what, then send. */
   v3?: boolean;
 }
 
-/** How long Undo stays after a report is sent (D-088, FEAT-79). */
-const UNDO_MS = 10_000;
 // Design v3 only: fetched once the flag is on, so with it off no stone is asked for.
 const Stone = dynamic(() => import("@/components/v3/Stone").then((m) => m.Stone), { ssr: false });
 
@@ -123,11 +121,6 @@ export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, re
   const [sentId, setSentId] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const countId = useId();
-  useEffect(() => {
-    if (!canUndo) return;
-    const t = setTimeout(() => setCanUndo(false), UNDO_MS);
-    return () => clearTimeout(t);
-  }, [canUndo]);
 
   const reset = (v: boolean) => {
     if (!v) {
@@ -200,7 +193,7 @@ export function CommunityAddSheet({ open, onOpenChange, draft, city, sharing, re
             </div>
           ) : done === "undone" ? (
             <div className="grid gap-4" role="status">
-              <p className="m-0 text-lg font-bold">Taken back. Nothing was kept.</p>
+              <p className="m-0 text-lg font-bold">Taken back. It&apos;s off your map.</p>
               <Button variant="primary" size="lg" onClick={() => reset(false)}>
                 Done
               </Button>
