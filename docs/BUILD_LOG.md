@@ -21,6 +21,19 @@ FEAT-83, PR #106, stacked on #105. D-090.
 - **Checks**: typecheck, tests (16 new), knip, web build, `pnpm a11y` with a new map block: every verdict, light and dark, axe clean, no tag over another, the stone, the buttons or the panel; 390 px at 200% text in forced colours; no layer with the flag off.
 - **Not done**: a count for extra blockers (FEAT-89); WC badges can sit under tags (FEAT-90); linking a band in the list to its stretch (FEAT-74).
 
+## 2026-12-13 (security: the December advisories)
+
+SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the first step of CI, on `main` and every PR.
+- **Next.js** 16.3.8 to 16.4.6: two critical remote code execution holes (the image optimiser with SVGs, GHSA-2464-fhr4-w9xw; `use cache` functions returning typed arrays, GHSA-673q-mjm6-r5xr) and a high denial of service through Server Actions (GHSA-p3m5-59mp-jv5r). None reached production: the site is a static export with `images.unoptimized`, and uses no `use cache` or Server Actions.
+- **zod** 4.6.5 to 4.6.7 (GHSA-mrhx-c7xc-m3w5), pulled in by knip, now 6.56.0. Dev only.
+- **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
+- **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
+
+## 2026-12-13 (share a journey as a link)
+
+WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
+- **Checked.** Unit tests for the link both ways and its checks (`apps/web/test/share-link.test.ts`). In the built app at 390 px: an Edinburgh link with a start opens straight on the route; a London link without one keeps the destination and asks where you're starting from. axe finds nothing, and every screen reflows at 200% text.
+
 ## 2026-12-13 (the proof, and the north-star roadmap)
 
 WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).
