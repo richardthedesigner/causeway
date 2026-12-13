@@ -5,7 +5,7 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-13 (design v3: navigation)
 
-FEAT-87, PR #107, stacked on #105. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
+FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
 - **The ribbon**: the turn as a big figure with "Then", and below it the way ahead as street bands, you on the first with how much is behind you along its foot. Turns are the joins between bands. The first unmeasured band ahead carries the stone.
 - **The card**, a calmer map-first layout, was built beside it for comparison. Richard chose the ribbon on 2026-12-13 and the card was deleted.
 - **Both**: End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arriving is the Fits stone and "You're there."; the turn's tile takes the fill of the ground you turn into.
