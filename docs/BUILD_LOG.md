@@ -11,6 +11,10 @@ SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the firs
 - **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
 - **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
 
+## 2026-12-13 (navigation: stops left on a ride)
+
+FEAT-92. The nav plan's rides carry their stops. The navigator counts the stops left and, once the stop before yours has gone by, says "Get off at the next stop, Dean Bridge." rather than warning by distance alone. The v3 ride band counts down "4 stops" to "Get off next".
+
 ## 2026-12-13 (design v3: navigation)
 
 FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
