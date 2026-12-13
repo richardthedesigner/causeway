@@ -111,7 +111,8 @@ export function StreetBandList({
   bands: Band[];
   verdict: BandVerdict;
   unit?: DistanceUnit;
-  onFocusBand?: (edgeIds: number[]) => void;
+  /** Defaults to lighting the stretch on the map (FEAT-74). `null`: a list with no map beside it, so the bands are not buttons. */
+  onFocusBand?: ((edgeIds: number[]) => void) | null;
   /** The band the stone lands on, by its place in the list (`stoneTarget`). */
   stoneAt?: number | null;
   className?: string;
@@ -126,7 +127,7 @@ export function StreetBandList({
       className={cn("m-0 flex list-none flex-col gap-[var(--band-gap)] px-[var(--band-gutter)] py-0", className)}>
       {bands.map((band, i) => (
         // The same street can come up more than once, so the place in the list is the key.
-        <StreetBand key={i} band={band} verdict={verdict} unit={unit} onFocusBand={onFocusBand} stone={i === stoneAt} />
+        <StreetBand key={i} band={band} verdict={verdict} unit={unit} onFocusBand={onFocusBand ?? undefined} stone={i === stoneAt} />
       ))}
     </ol>
   );

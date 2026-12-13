@@ -50,7 +50,7 @@ function Bands({ bands, verdict, unit, onFocusBand }: { bands: StreetBand[]; ver
   }, [bands, verdict]);
   return (
     <div ref={box} className="relative">
-      <StreetBandList bands={bands} verdict={verdict} unit={unit} onFocusBand={onFocusBand} />
+      <StreetBandList bands={bands} verdict={verdict} unit={unit} onFocusBand={onFocusBand ?? null} />
       {at && at.size > 0 ? (
         <span className="pointer-events-none absolute" style={{ left: at.left, top: at.top }}>
           <Stone state={verdict} size={at.size} />
