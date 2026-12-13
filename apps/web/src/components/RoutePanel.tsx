@@ -9,6 +9,7 @@ import { BusDepartures } from "@/components/BusDepartures";
 import { leaveLabel, ukTime } from "@/lib/leave";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
+import { shareText } from "@/lib/share-link";
 import type { toiletsAlong } from "@/lib/toilets";
 import { ElevationChart } from "@/components/ElevationChart";
 import { NoteList } from "@/components/NoteList";
@@ -35,6 +36,8 @@ const RouteUnfold = dynamic(() => import("@/components/v3/RouteUnfold").then((m)
 const RouteBands = dynamic(() => import("@/components/v3/RouteUnfold").then((m) => m.RouteBands), { ssr: false });
 
 interface Props {
+  /** A link that opens this journey on someone else's phone, planned for their own device (WIN-04). Never the profile. */
+  shareLink?: string;
   from: Place;
   to: Place;
   profile: Profile;
@@ -445,7 +448,7 @@ export function RoutePanel(props: Props) {
                 <Button size="lg" onClick={() => props.onAddNote(choices)} disabled={!choices.length} aria-label="Add a note about this route" className="w-[56px] shrink-0 rounded-2xl px-0">
                   <MessageSquarePlus aria-hidden className="size-6" />
                 </Button>
-                <ShareButton to={to.name} minutes={sel.summary.minutes} />
+                <ShareButton to={to} minutes={sel.summary.minutes} link={props.shareLink} />
               </div>
             );
             // The sheet is transformed while it snaps, so a fixed bar has to live outside it.
@@ -523,6 +526,7 @@ export function RoutePanel(props: Props) {
                 ))}
               />
               <CopyRouteButton text={() => routeText(from, to, sel, unit)} />
+              {props.shareLink ? <ShareJourneyButton to={to} link={props.shareLink} /> : null}
             </Section>
 
             <Section id="sec-hills" title="Hills" icon={<Mountain aria-hidden className="size-5" />} aside={hillsAside}>
@@ -753,29 +757,37 @@ function CopyRouteButton({ text }: { text: () => string }) {
   );
 }
 
+/** Share through the phone's share sheet, or copy. True when it went somewhere. */
+async function shareOrCopy(text: string, url?: string): Promise<"shared" | "copied" | "failed"> {
+  try {
+    if (navigator.share) {
+      await navigator.share(url ? { text, url } : { text });
+      return "shared";
+    }
+  } catch (e) {
+    // Cancelled by the person: nothing to do. Blocked: fall through to copying.
+    if (e instanceof DOMException && e.name === "AbortError") return "shared";
+  }
+  try {
+    await navigator.clipboard.writeText(url ? `${text} ${url}` : text);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}
+
 /**
- * Share where you're going and when you'll arrive. Never includes the
- * profile: someone's mobility settings are theirs alone.
+ * Share where you're going and when you'll arrive, with a link to the way (WIN-04).
+ * Never includes the profile: someone's mobility settings are theirs alone.
  */
-function ShareButton({ to, minutes }: { to: string; minutes: number }) {
+function ShareButton({ to, minutes, link }: { to: Place; minutes: number; link?: string }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
     const eta = new Date(Date.now() + minutes * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-    const text = `I'm heading to ${to}. I should be there about ${eta}.`;
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        return;
-      }
-    } catch {
-      /* cancelled or blocked: fall through to copying */
-    }
-    try {
-      await navigator.clipboard.writeText(text);
+    const r = await shareOrCopy(link ? shareText(to, eta) : `I'm heading to ${to.name}. I should be there about ${eta}.`, link);
+    if (r === "copied") {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* nothing more we can do without a share sheet or clipboard */
     }
   };
   return (
@@ -785,6 +797,32 @@ function ShareButton({ to, minutes }: { to: string; minutes: number }) {
         {copied ? "Copied" : ""}
       </span>
     </Button>
+  );
+}
+
+/** A link to this journey for a friend or carer to open on their phone, planned for their own device (WIN-04). */
+function ShareJourneyButton({ to, link }: { to: Place; link: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const share = async () => {
+    const r = await shareOrCopy(shareText(to, null), link);
+    setState(r === "shared" ? "idle" : r);
+    if (r === "copied") setTimeout(() => setState("idle"), 2500);
+  };
+  return (
+    <div className="grid gap-2">
+      <Button variant="secondary" onClick={share} className="justify-self-start">
+        <Share2 aria-hidden className="size-5 shrink-0" /> Share a link to this journey
+      </Button>
+      <p role="status" className="m-0 text-sm text-muted">
+        {state === "copied" ? "Link copied. It opens this journey for whoever has it, planned for their own needs." : "The link has the places, never your device or settings."}
+      </p>
+      {state === "failed" ? (
+        <label className="grid gap-1 text-sm">
+          <span>Copying isn&apos;t allowed here. Select the link instead:</span>
+          <input readOnly value={link} className="rounded-xl border border-line bg-surface-2 p-2 text-sm" onFocus={(e) => e.currentTarget.select()} />
+        </label>
+      ) : null}
+    </div>
   );
 }
 

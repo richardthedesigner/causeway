@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (share a journey as a link)
+
+WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
+- **Checked.** Unit tests for the link both ways and its checks (`apps/web/test/share-link.test.ts`). In the built app at 390 px: an Edinburgh link with a start opens straight on the route; a London link without one keeps the destination and asks where you're starting from. axe finds nothing, and every screen reflows at 200% text.
+
 ## 2026-12-13 (the proof, and the north-star roadmap)
 
 WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).
