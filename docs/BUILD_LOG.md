@@ -3,6 +3,12 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (navigation: the map follows you)
+
+FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps you low in the window between the turn card and the ribbon, and zooms to show the next turn and the street after it.
+- **Bug fixed**: the page handed the map a new route list at every position fix, so it reframed the whole route each time and never followed you, in either design.
+- The bearing comes from the route, not the compass, and only changes when the way has turned by more than 12 degrees.
+
 ## 2026-12-13 (navigation: stops left on a ride)
 
 FEAT-92. The nav plan's rides carry their stops. The navigator counts the stops left and, once the stop before yours has gone by, says "Get off at the next stop, Dean Bridge." rather than warning by distance alone. The v3 ride band counts down "4 stops" to "Get off next".

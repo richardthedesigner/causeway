@@ -5,6 +5,7 @@ import type * as GeoJSON from "geojson";
 import { useEffect, useRef, useState } from "react";
 import { basemapLayers, fillBasemap, GLYPHS, loadBasemap, registerProtocols } from "@/lib/basemap";
 import type { Place, PlannedRoute } from "@/lib/plan-types";
+import { type Follow, followFrame, settleBearing, zoomFor } from "@/lib/nav-camera";
 
 interface Props {
   network: { coords: [number, number][]; bin: number }[] | null;
@@ -20,7 +21,7 @@ interface Props {
   toilets?: { lon: number; lat: number; public: boolean }[];
   onMapClick: (lon: number, lat: number) => void;
   /** Live (or preview) position while navigating; the map follows it. */
-  me?: { lon: number; lat: number; accuracyM: number } | null;
+  me?: { lon: number; lat: number; accuracyM: number; follow?: Follow } | null;
   /** City basemap (Protomaps extract) and the bundled glyphs it labels with. */
   basemap?: { url: string; key: string; glyphs: string; center: [number, number] } | null;
   /** What's in the way when nothing fits, marked in red. */
@@ -64,6 +65,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
+  const following = useRef(false);
   /**
    * Draw our layers from the latest props; called again once the map loads and on a theme change. The city's
    * network is drawn on its own: it is large, and sending it to MapLibre again on every route took seconds on a
@@ -386,7 +388,17 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     const m = map.current;
     if (!m || !ready.current) return;
     (m.getSource("me") as GeoJSONSource | undefined)?.setData(fc(me ? [point(me, { acc: me.accuracyM })] : []));
-    if (me) m.easeTo({ center: [me.lon, me.lat], zoom: Math.max(m.getZoom(), 17), padding: { top: 0, bottom: Math.round(window.innerHeight * 0.35), left: 0, right: 0 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400 });
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // v3 navigation (FEAT-94): heading up, you low in the window the panels leave, the way to the next turn above you.
+    const frame = me?.follow ? coverFrame(m) : null;
+    if (me?.follow && frame) {
+      following.current = true;
+      m.easeTo({ center: [me.lon, me.lat], bearing: settleBearing(m.getBearing(), me.follow.bearing), zoom: zoomFor(me.follow.lookM, frame.aheadPx, me.lat), padding: frame.padding, duration: still ? 0 : 600 });
+    } else if (me) m.easeTo({ center: [me.lon, me.lat], zoom: Math.max(m.getZoom(), 17), bearing: 0, padding: { top: 0, bottom: Math.round(window.innerHeight * 0.35), left: 0, right: 0 }, duration: still ? 0 : 400 });
+    else if (following.current) {
+      following.current = false;
+      m.easeTo({ bearing: 0, duration: still ? 0 : 400 });
+    }
   }, [me]);
 
   // The locate button: centre on you, above the sheet.
@@ -437,4 +449,12 @@ function useDark(): boolean {
     };
   }, []);
   return dark;
+}
+
+/** The window over the map that the navigation panels (marked `data-map-cover`) leave open. */
+function coverFrame(m: MLMap) {
+  const box = m.getContainer().getBoundingClientRect();
+  const top = document.querySelector('[data-map-cover="top"]')?.getBoundingClientRect();
+  const bottom = document.querySelector('[data-map-cover="bottom"]')?.getBoundingClientRect();
+  return followFrame(box.height, top ? Math.max(0, top.bottom - box.top) : 0, bottom ? Math.max(0, box.bottom - bottom.top) : 0);
 }
