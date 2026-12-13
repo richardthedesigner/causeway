@@ -4,8 +4,11 @@ import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
 import { useEffect, useRef, useState } from "react";
 import { basemapLayers, fillBasemap, GLYPHS, loadBasemap, registerProtocols } from "@/lib/basemap";
+import type { DistanceUnit } from "@causeway/profile";
 import type { Place, PlannedRoute } from "@/lib/plan-types";
 import { type Follow, followFrame, settleBearing, zoomFor } from "@/lib/nav-camera";
+import { onLightBand } from "@/lib/band-focus";
+import { attachRouteTags } from "./v3/route-tags";
 
 interface Props {
   network: { coords: [number, number][]; bin: number }[] | null;
@@ -27,7 +30,7 @@ interface Props {
   /** What's in the way when nothing fits, marked in red. */
   blockers?: { lon: number; lat: number }[];
   /** A route on offer but not chosen (as close as you can get), drawn faint. */
-  preview?: Pick<PlannedRoute, "coords" | "bands" | "rides"> | null;
+  preview?: Pick<PlannedRoute, "coords" | "bands" | "rides" | "streetBands"> | null;
   /** Centre here (the locate button); `n` changes to re-centre on the same spot. */
   focus?: { lon: number; lat: number; n: number } | null;
   /** The high-contrast map (SMALL-05): plain ground, edged roads, a wider route with an ink edge. */
@@ -41,6 +44,8 @@ interface Props {
   /** A new report's pin while it's being placed: drag it, tap the map, or move it with the arrow keys. */
   draft?: { lon: number; lat: number } | null;
   onDraftMove?: (lon: number, lat: number) => void;
+  /** Design v3 (FEAT-83): the device's distance unit, for the tags on the route line. */
+  unit?: DistanceUnit;
 }
 
 const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -61,7 +66,7 @@ const point = (p: { lon: number; lat: number }, props: Record<string, unknown> =
  * Colours come from the page's CSS tokens and follow theme changes live.
  * The high-contrast map (SMALL-05) swaps the base map palette and widens the route.
  */
-export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove }: Props) {
+export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove, unit = "kmh" }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
@@ -106,10 +111,12 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     map.current = m;
     m.on("load", () => {
       const empty = fc([]);
-      for (const id of ["network", "route-alt", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });
+      for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });
       m.addLayer({ id: "network", type: "line", source: "network", paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.5], "line-opacity": 0.9 }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "network-steps", type: "line", source: "network", filter: ["==", ["get", "bin"], 5], paint: { "line-color": css("--muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 17, 6], "line-dasharray": [0.25, 0.5], "line-opacity": 0.8 } });
       m.addLayer({ id: "route-alt", type: "line", source: "route-alt", paint: { "line-color": css("--route-alt"), "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
+      // FEAT-74: the stretch of a band focused in the list, lit by a wide soft halo under the line.
+      m.addLayer({ id: "band-lit", type: "line", source: "band-lit", paint: { "line-color": css("--focus"), "line-width": 28, "line-opacity": 0.35, "line-blur": 3 }, layout: { "line-cap": "round", "line-join": "round" } });
       m.addLayer({ id: "route-casing", type: "line", source: "route", paint: { "line-color": css("--surface"), "line-width": 12 }, layout: { "line-cap": "round", "line-join": "round" } });
       // The chosen route coloured by slope, the same bands as the route strip. Not-known ground is dashed, steps dotted.
       m.addLayer({ id: "route", type: "line", source: "bands", filter: ["!", ["in", ["get", "bin"], ["literal", [-1, 5]]]], paint: { "line-color": ["get", "c"], "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
@@ -162,7 +169,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       (m.getSource("network") as GeoJSONSource).setData(
         fc((network ?? []).map((n) => line(n.coords, { bin: n.bin, c: showSlopes && n.bin >= 0 && n.bin < 5 ? ramp[n.bin] : n.bin === -1 && showSlopes ? css("--unknown") : neutral }))),
       );
-      m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : 0.22);
+      // Design v3 (FEAT-83): the footway network steps back further, so the route and its tags lead.
+      m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : document.documentElement.dataset.design === "v3" ? 0.1 : 0.22);
     };
     draw();
     drawNetwork.current = draw;
@@ -308,6 +316,67 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     if (!m.getBounds().contains([draft.lon, draft.lat])) m.easeTo({ center: [draft.lon, draft.lat], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300 });
   }, [draft, mapReady]);
 
+  // Design v3 (FEAT-83): street names as tags on the route line and the stone on the stretch that decided the verdict.
+  // Off the flag, and on the high-contrast map, nothing is attached. Navigating has its own screen, so the tags go then.
+  const tagsLayer = useRef<ReturnType<typeof attachRouteTags> | null>(null);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady || highContrast || document.documentElement.dataset.design !== "v3") return;
+    tagsLayer.current = attachRouteTags(m);
+    return () => {
+      tagsLayer.current?.destroy();
+      tagsLayer.current = null;
+    };
+  }, [mapReady, highContrast]);
+  // The page hands over a new list of toilets on every render; redraw only when they change.
+  const toiletKey = toilets.map((t) => `${t.lon},${t.lat}`).join(";");
+  useEffect(() => {
+    const sel = routes.find((r) => r.id === selectedId) ?? routes[0];
+    const r = sel ?? preview;
+    const bands = r?.streetBands;
+    tagsLayer.current?.set(
+      r && bands?.length && !me
+        ? {
+            key: `${r.coords[0]?.join()}:${r.coords[r.coords.length - 1]?.join()}:${bands.length}`,
+            bands,
+            verdict: !sel ? "nope" : sel.summary.verdict === "passable" ? "fits" : sel.summary.verdict === "passable-with-unknowns" ? "unsure" : "nope",
+            blocker: blockers[0] ?? null,
+            moreBlockers: Math.max(0, blockers.length - 1),
+            toilets,
+            to: to ? { name: to.name, lon: to.lon, lat: to.lat } : null,
+            from,
+            unit,
+          }
+        : null,
+    );
+  }, [routes, selectedId, preview, blockers, toiletKey, to, from, me, unit, mapReady, highContrast]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // FEAT-74: a band focused, pressed or pointed at in the list lights its stretch, its tag comes first, and the map
+  // brings the stretch into view if it is out of it. A new route puts the light out.
+  const [litIds, setLitIds] = useState<readonly number[] | null>(null);
+  useEffect(() => onLightBand(setLitIds), []);
+  useEffect(() => setLitIds(null), [routes, selectedId, preview]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady) return;
+    const r = routes.find((x) => x.id === selectedId) ?? routes[0] ?? preview;
+    const band = litIds?.length ? r?.streetBands?.find((b) => b.edgeIds[0] === litIds[0]) : undefined;
+    const coords = band?.coords ?? [];
+    (m.getSource("band-lit") as GeoJSONSource | undefined)?.setData(fc(coords.length > 1 ? [line(coords)] : []));
+    tagsLayer.current?.light(band ? r!.streetBands!.indexOf(band) : null);
+    if (coords.length < 2) return;
+    const wide = window.innerWidth >= 768;
+    const pad = wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 30, right: 70 };
+    const c = m.getContainer();
+    const seen = coords.every(([lon, lat]) => {
+      const p = m.project([lon, lat]);
+      return p.x >= pad.left && p.x <= c.clientWidth - pad.right && p.y >= pad.top && p.y <= c.clientHeight - pad.bottom;
+    });
+    if (seen) return;
+    const b = coords.reduce((bb, x) => bb.extend(x), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    m.fitBounds(b, { padding: pad, maxZoom: 17, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+  }, [litIds, mapReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Theme change while open: our own layers take their colours from CSS tokens, so read them again.
   useEffect(() => {
     const m = map.current;
@@ -315,6 +384,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     m.setPaintProperty("ground", "background-color", highContrast ? (dark ? "#000000" : "#ffffff") : css("--ground"));
     m.setPaintProperty("network-steps", "line-color", css("--muted"));
     m.setPaintProperty("route-alt", "line-color", css("--route-alt"));
+    m.setPaintProperty("band-lit", "line-color", css("--focus"));
     m.setPaintProperty("route-casing", "line-color", css(highContrast ? "--ink" : "--surface"));
     m.setPaintProperty("route-casing", "line-width", highContrast ? 15 : 12);
     for (const id of ["route", "route-unknown", "route-steps"]) m.setPaintProperty(id, "line-width", highContrast ? 9 : 7);
@@ -346,7 +416,33 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route-unknown", "line-dasharray", [0.2, 1.4]);
       m.setLayoutProperty("route-unknown", "line-cap", "round");
       m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
+      // FEAT-83: the other routes recede, and the ends are
+      // rings: where you start on the ground, where you're going in saffron. The ride's number is in its tag.
+      m.setPaintProperty("route-alt", "line-color", css("--muted"));
+      m.setPaintProperty("route-alt", "line-opacity", 0.32);
+      m.setPaintProperty("route-alt", "line-width", 5);
+      // A ride is a solid ink line as wide as the walked line with its casing, and no mint core: you are carried. Dots
+      // mean only "nobody has measured".
+      m.setPaintProperty("ride-casing", "line-color", css("--ink"));
+      m.setPaintProperty("ride-casing", "line-width", 13);
+      m.setLayoutProperty("ride", "visibility", "none");
+      m.setLayoutProperty("ride-labels", "visibility", "none");
+      // FEAT-90: toilets are chips in the tag layer, which keeps them off the tags.
+      m.setLayoutProperty("toilets", "visibility", "none");
+      m.setPaintProperty("markers", "circle-color", ["match", ["get", "end"], 1, css("--caution-fill"), 2, css("--surface"), css("--moment-ink")]);
+      m.setPaintProperty("markers", "circle-stroke-color", css("--moment-ground"));
+      m.setPaintProperty("markers", "circle-stroke-width", 4);
+      m.setPaintProperty("blockers", "circle-color", css("--stop-fill"));
+      m.setPaintProperty("blockers", "circle-stroke-color", css("--moment-ground"));
     } else {
+      m.setPaintProperty("route-alt", "line-opacity", 1);
+      m.setPaintProperty("route-alt", "line-width", 7);
+      m.setPaintProperty("ride-casing", "line-width", 9);
+      m.setPaintProperty("ride", "line-width", 5);
+      m.setLayoutProperty("ride", "visibility", "visible");
+      m.setLayoutProperty("ride-labels", "visibility", "visible");
+      m.setLayoutProperty("toilets", "visibility", "visible");
+      m.setPaintProperty("markers", "circle-stroke-width", ["match", ["get", "end"], 2, 4, 3]);
       m.setPaintProperty("route", "line-color", ["get", "c"]);
       m.setPaintProperty("route-unknown", "line-dasharray", [0.6, 0.8]);
       m.setLayoutProperty("route-unknown", "line-cap", "butt");
@@ -366,7 +462,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
         for (const l of m.getStyle().layers ?? []) if ((l as { source?: string }).source === "basemap") m.removeLayer(l.id);
         if (m.getSource("basemap")) m.removeSource("basemap");
         m.addSource("basemap", { type: "vector", url, attribution: "© OpenStreetMap contributors, Protomaps" });
-        for (const l of basemapLayers(dark, highContrast)) if (l.type !== "background") m.addLayer(l, "network");
+        for (const l of basemapLayers(dark, highContrast, document.documentElement.dataset.design === "v3")) if (l.type !== "background") m.addLayer(l, "network");
         if (shownKey.current !== basemap.key) {
           m.jumpTo({ center: basemap.center, zoom: 14 });
           fitSaved.current();

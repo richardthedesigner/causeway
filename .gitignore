@@ -16,3 +16,4 @@ apps/web/public/places/
 apps/web/public/live/
 apps/web/public/maplibre/
 tests/screenshots/diff/
+docs/research/proof.json

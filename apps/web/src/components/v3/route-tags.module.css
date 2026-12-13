@@ -1,0 +1,203 @@
+/*
+  Design v3, the map (FEAT-83): street name tags on the route line and the stone
+  on the stretch that decided the verdict. One layer over the map canvas, drawn
+  by route-tags.ts. Decorative to a screen reader: the way, street by street, is
+  the list in the panel; the map says so in its label.
+*/
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  /* At large text a tag wraps rather than run wider than four fifths of a phone's screen. */
+  max-width: min(13.5rem, 80vw);
+  padding: 0.3rem 0.65rem 0.35rem;
+  border: 2px solid var(--moment-ground);
+  border-radius: 0.75rem;
+  background: var(--ok-fill);
+  color: var(--fill-ink);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  box-shadow: 0 2px 0 rgb(20 18 16 / 0.18);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 160ms linear, visibility 0s linear 160ms;
+  will-change: transform;
+}
+.tag[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 160ms linear;
+}
+.name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.line {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Ground nobody has measured: unlit, as its band is in the list, edged in the line's saffron dots. */
+.tag[data-state="unknown"] {
+  border: 2px dashed var(--caution-fill);
+  background: var(--moment-ground);
+  color: var(--moment-ink);
+}
+.tag[data-state="unknown"] .name {
+  color: var(--caution-fill);
+}
+.tag[data-state="blocked"] {
+  background: var(--stop-fill);
+}
+/* A ride and where you're going: ink on the ground in light, cream in dark, so they read apart from the walked bands. */
+.tag[data-state="ride"],
+.tag[data-state="end"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+}
+.tag[data-state="ride"] .name {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.tag[data-state="end"] {
+  border-radius: 999px;
+  padding-inline: 0.8rem;
+}
+.tag[data-state="end"] .name {
+  font-size: 1rem;
+}
+
+/* A toilet near the route (FEAT-90): a small ink chip over its own place. */
+.tag[data-state="wc"] {
+  padding: 0.05rem 0.3rem;
+  border-width: 1.5px;
+  border-color: var(--surface);
+  border-radius: 0.3rem;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+.tag[data-state="wc"] .name {
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tag[data-state="wc"]::after {
+  display: none;
+}
+/* The band focused in the list (FEAT-74): its tag lifts and takes the focus ring's colour. */
+.tag[data-lit] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  /* No scale or rotate here or in the keyframes below: they would scale the inline translate that places the tag. */
+  z-index: 2;
+}
+
+/* The notch: a small point on the side that faces the line. */
+.tag::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: inherit;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.tag[data-side="right"]::after {
+  left: -7px;
+  top: calc(50% - 5px);
+  border-top-color: transparent;
+  border-right-color: transparent;
+}
+.tag[data-side="left"]::after {
+  right: -7px;
+  top: calc(50% - 5px);
+  border-bottom-color: transparent;
+  border-left-color: transparent;
+}
+.tag[data-side="above"]::after {
+  bottom: -7px;
+  left: calc(50% - 5px);
+  border-top-color: transparent;
+  border-left-color: transparent;
+}
+.tag[data-side="below"]::after {
+  top: -7px;
+  left: calc(50% - 5px);
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+}
+/* At a corner the tag's corner points at the line; over the line it needs no point. */
+.tag[data-side="on"]::after,
+.tag[data-side*="-"]::after {
+  display: none;
+}
+
+.stone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity 200ms linear;
+}
+.stone[data-shown] {
+  opacity: 1;
+}
+.stone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 4px rgb(20 18 16 / 0.28));
+}
+
+/* Arriving: each tag rises as the stone walks past its stretch (route-tags.ts moves the stone); the stone bobs once it rests. */
+@media (prefers-reduced-motion: no-preference) {
+  .enter .tag[data-shown] {
+    animation: tag-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .stone[data-shown] img {
+    animation: stone-bob 3.2s ease-in-out 3s infinite;
+  }
+}
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes stone-bob {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+@media (forced-colors: active) {
+  .tag,
+  .tag[data-state] {
+    border: 2px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+  .tag[data-state] .name {
+    color: CanvasText;
+  }
+  .tag::after {
+    display: none;
+  }
+}

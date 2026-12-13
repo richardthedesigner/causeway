@@ -1084,6 +1084,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
 - **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
 
+## D-090 Design v3, the map: street tags and the stone on the line
+
+**Decided** by Claude on 2026-12-13 (FEAT-83, PR #106), for Richard's look with FEAT-84. Builds on D-088 and D-089.
+
+- **Tags are page elements over the canvas, not map symbols.** They use the app's own type (Bricolage and Atkinson), colours and text size, and follow the theme and forced colours. Map symbols would need glyphs for both faces and can't size with the page's text. Cost: we place them ourselves (`placeTags`). Reverse by deleting `route-tags.ts`.
+- **Placement:** most important first (the stone's stretch, the destination, what's in the way, unmeasured ground, rides, then streets by length); each tries the sides and corners of its point and is left out if nothing is clear. Never over another tag, the stone, the route's ends or the map's buttons (`data-map-chrome`). At most 3 band tags on a phone and 5 wide, one per street name, none for a stretch under 20 m. The list in the panel holds every band, so the layer is hidden from screen readers.
+- **The stone rests where the list puts it** (`stoneTarget`): the first unmeasured stretch (Unsure), what's in the way (Doesn't fit), the end (Fits). Its base sits on the line so the stretch shows beneath it. On a new journey it hops along the route from the start, and each tag rises as it passes; with reduced motion everything is simply there.
+- **Dots mean one thing.** Rides become a solid ink line as wide as the walked line; dotted is only "nobody has measured" (and steps, in tomato). A critic found the old dotted ride line read as unmeasured ground.
+- **The base map goes warm** (paper, soft green parks, quiet labels at 4.8:1 or more) so the route's fills lead. The high-contrast map is unchanged.
+- **Addendum, 2026-12-13 (FEAT-74, 89, 90):** focusing or hovering a band in the list lights its stretch on the map: a soft halo in the focus colour under the line, its tag placed first and outlined, and the camera moves only if the stretch is out of view. The list and the map talk through `lib/band-focus.ts`, so `RouteUnfold` is untouched. When several things are in the way, the one tag says how many more ("34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text) rather than leaving red dots unexplained. Toilets become "WC" chips in the tag layer, placed after the tags and dropped where they would cover one; the canvas toilet symbols are hidden in v3. Tag effects never use `scale` or `rotate`, since those multiply the inline translate that places them.
+
 ## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
 
 **Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.
@@ -1097,4 +1108,39 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Arriving is a moment**: the Fits stone, "You're there." and the place, and Done.
 - **The panels are the moment's ground in light and dark**, as the unfolded way is.
 - **Rejected:** hold-to-confirm on End (a timed action, WCAG 2.2.1, and slow to stop in a hurry); the map as a toggle only (people still check where they are); speech on by default (it would talk over a screen reader, as SMALL-03 found).
+
+## D-092 North star: depth over breadth, proof before claims
+
+**Decided** (reversible). 2026-12-13. Richard asked for the best product in the industry, above Google Maps. Plan: [NORTH_STAR.md](plans/NORTH_STAR.md). Roadmap: WIN-01 to WIN-09.
+
+- **Depth in the cities we cover, not breadth.** A broad map can't match per-person limits street by street; we can't match its reach. Breadth (Glasgow, WIN-09) waits until the proof and testers show the depth holds.
+- **Proof before claims.** We don't say "better than Google" anywhere public until the proof (WIN-01) and testers (WIN-02) back it. The proof compares against a general map's step-free option as we model it (walking, no steps), not Google's router, and says so.
+- **What counts as a barrier in the proof.** Only the router's exclusions: mapped facts. Missing data and inferred kerbs are counted apart. Buses are left out, so it compares ground; London's trains stay in.
+- **"Your reach" (WIN-08) waits for RES-01.** A shaded map of where you can go would present unchecked costs with more confidence than a single route does. A critic pass moved it from first to eighth.
+
+**Rejected:** chasing parity features first (arrive by, install) as the lead: Google already has them, so they can't be why someone switches. Publishing the proof before testers check its worst cases.
+
+## D-093 Design v3: On the street, the map first and the verdict as one plate
+
+**Decided** by Richard on 2026-12-13 ("good work, move forward"), from three directions built in the app. Row FEAT-88. PR #108. Code: `apps/web/src/components/v3/Directions.tsx`, `directions.module.css`, `designV3Direction()` in `apps/web/src/lib/design-flag.ts`. Builds on D-088 and D-089; with the flag off nothing changes.
+
+- **Benchmarks.** Apple Maps (iOS 26) and Google Maps (2025 sheets): the map stays in view under a short sheet. Citymapper and Transit: one strip to scale for the whole journey. Departure boards (SBB, Legible London, the MTA's 2025 map): rows you read at a glance. Flighty and CARROT: one big answer first.
+- **What we break on purpose.** Route apps lead with time. Ours leads with whether the way fits your chair, as one plate in the verdict colour, then the minutes. The unknown stretch is the one row drawn inverted, ink with saffron words, because that is what nobody else shows.
+- **One colour, one job.** The action colour is ink, never a verdict colour. Verdict colours fill only the plate and the bands.
+- **One figure per thing.** The sentence's unmeasured metres are summed from the same bands the board shows.
+- **Rejected:** The Line (the route as a line diagram to scale; beautiful, but a long route pushed the answer off screen) and Signal (the verdict drenches the whole sheet; loud on every route, which was v3's problem). Signal's board was kept inside On the street.
+- **Not yet:** the flag stays off for everyone until Richard says (FEAT-84). The other directions go once Jonny has compared them (FEAT-95).
+
+## D-094 Share a journey as a link: places only, planned for whoever opens it
+
+**Decided** (reversible). 2026-12-13. WIN-04, FEAT-11. `apps/web/src/lib/share-link.ts`.
+
+- **The link holds the city, the destination and, sometimes, the start.** Coordinates to five decimal places (about a metre) and the places' names, cut to 80 characters.
+- **Never the device, its limits or its name** (D-009). Whoever opens the link gets the journey planned for their own device. A carer who wants to see it as the sender would picks the sender's device type themselves.
+- **The start goes in only when it was picked from search or the map.** Never "Your location", and never a saved place, which may be someone's home. Without a start, the person opening it starts from where they are.
+- **Checked on the way in.** An unknown city, a point more than 15 km from the city, or a malformed one is ignored; a bad start is dropped and the destination kept. The link is cleared from the address bar once read, so a reload or a copied address doesn't carry it on.
+- **Where.** "Share a link to this journey" under the steps, and the arrival-time share button now adds the link to its message.
+
+**Rejected:** a short-link service (a server and a store of everyone's journeys); putting the device type in the link (health data in a URL that gets forwarded and logged).
+
 

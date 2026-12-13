@@ -17,7 +17,10 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
 import { TripSettings } from "@/components/TripSettings";
 import { TripSummary } from "@/components/v3/TripSummary";
-import { designV3 } from "@/lib/design-flag";
+import { designV3, designV3Direction, type V3Direction } from "@/lib/design-flag";
+import { DirPlaceRow, DirTripHead } from "@/components/v3/Directions";
+import { leaveLabel } from "@/lib/leave";
+import { GROUND } from "@/components/MapChrome";
 import { MyDataSheet } from "@/components/MyDataSheet";
 import { CommunityAddSheet, CommunityDetailSheet, PlacingBar, type Draft } from "@/components/Community";
 import { loadFilter, saveFilter, DEFAULT_FILTER, type CommunityFilter } from "@/lib/community-store";
@@ -31,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { CITIES, cityById, type City } from "@/lib/cities";
+import { parseShare, shareUrl, withoutShare, type SharedJourney } from "@/lib/share-link";
 import type { Place, PlannedRoute, RouteUnknown } from "@/lib/plan-types";
 import { activeDevice, deviceLabel, FIRST_VISIT, loadDeviceState, saveDeviceState, setTip, tipPending, withActive, withActiveName, withActiveProfile, withDeviceProfile, withFavourite, withoutDevice, withSetup, type DeviceState } from "@/lib/devices";
 import { addRecent, loadRecents } from "@/lib/recents";
@@ -79,11 +83,28 @@ export default function Home() {
   // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
   const [v3, setV3] = useState(false);
   useEffect(() => setV3(designV3()), []);
+  // The bolder directions under exploration (FEAT-88): ?v3&v3dir=line|signal|street.
+  const [dir, setDir] = useState<V3Direction | null>(null);
+  useEffect(() => {
+    const d = designV3Direction();
+    setDir(d);
+    if (d) document.documentElement.dataset.v3dir = d;
+  }, []);
   const [tripOpen, setTripOpen] = useState(false);
   const online = useOnline();
   // Opening hours everywhere follow this city's bank holidays; set before anything below reads them (idempotent).
   setBankHolidays(city.holidays);
+  /** A journey someone shared (WIN-04): applied once the page is up, then cleared from the address bar. */
+  const [sharedJourney, setSharedJourney] = useState<SharedJourney | null>(null);
   useEffect(() => {
+    const s = parseShare(location.search);
+    if (s) {
+      history.replaceState(history.state, "", withoutShare(location.href));
+      setCity(s.city);
+      setFrom(s.from ?? s.city.start);
+      setSharedJourney(s);
+      return;
+    }
     try {
       const saved = localStorage.getItem(CITY_KEY);
       if (saved) {
@@ -293,6 +314,31 @@ export default function Home() {
     setFocusFrom((n) => n + 1);
   };
 
+  // Open a shared journey: planned for your own device. With no start in the link, from where you are.
+  useEffect(() => {
+    const s = sharedJourney;
+    if (!s) return;
+    setSharedJourney(null);
+    if (!s.from) return goTo(s.to);
+    setStart("chosen");
+    setTo(s.to);
+    setView("route");
+    open(SNAP.half);
+    setFocusFrom((n) => n + 1);
+    // goTo and open are recreated each render; this runs once per shared link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared]);
+
+  /**
+   * The link to this journey (WIN-04). The start goes in only when it was picked from search or the map: never
+   * "Your location", and never a saved place, which may be someone's home.
+   */
+  const shareLinkFor = () => {
+    if (!to || typeof location === "undefined") return undefined;
+    const fromShared = start === "chosen" && !saved.some((sp) => sp.place.id === from.id) ? from : null;
+    return shareUrl(location.origin + location.pathname, city.id, to, fromShared);
+  };
+
   const startFrom = (p: Place) => {
     setFrom(p);
     setStart("chosen");
@@ -349,7 +395,8 @@ export default function Home() {
         if (!inArea(lon, lat)) return failed("outside");
         setFrom({ id: "me", name: "Your location", kind: "Current location", lon, lat });
         setStart("here");
-        setFocus({ lon, lat, n: Date.now() });
+        // For a journey the route frames both ends; centring on you as well would zoom the route out of view (SMALL-32).
+        if (!forJourney) setFocus({ lon, lat, n: Date.now() });
         setView((v) => (v === "from" ? "route" : v));
       },
       (e) => failed(e.code === e.PERMISSION_DENIED ? "denied" : "nofix"),
@@ -481,7 +528,13 @@ export default function Home() {
   };
   // Design v3 (FEAT-78): a saved place is a verdict card. The fill is the verdict's, with its word and icon in the pill, so
   // it never rests on colour. Not checked yet: a plain card.
+  const dirRow = (p: Place, title: string, sub: string, value: string) => (
+    <CommandItem key={value} value={value} onSelect={() => goTo(p)} data-dir-place="">
+      <DirPlaceRow dir={dir!} title={title} sub={sub} check={planner.checks[p.id]} />
+    </CommandItem>
+  );
   const savedCard = (sp: SavedPlace) => {
+    if (dir) return dirRow(sp.place, sp.label, sp.place.name === sp.label ? "Saved place" : sp.place.name, `saved:${sp.place.id}`);
     const c = planner.checks[sp.place.id];
     const fill = c ? (c.verdict === "passable" ? "bg-[var(--ok-fill)]" : c.verdict === "passable-with-unknowns" ? "bg-[var(--caution-fill)]" : "bg-[var(--stop-fill)]") : "";
     return (
@@ -507,7 +560,7 @@ export default function Home() {
     <>
       {saved.length ? <CommandGroup heading={groupHeading("Saved")}>{saved.map((s) => (v3 ? savedCard(s) : placeRow(s.place, s.label, s.place.name, `saved:${s.place.id}`)))}</CommandGroup> : null}
       {recentOnly.length ? (
-        <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => placeRow(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
+        <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => (dir ? dirRow : placeRow)(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
       ) : null}
       {planner.ready && !(v3 && (recents.length || saved.length)) ? (
         <CommandGroup heading={<span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">Places in {city.name}</span>}>
@@ -625,7 +678,19 @@ export default function Home() {
           Loading {city.name}…
         </p>
       ) : view === "home" ? (
-        <div className="grid gap-3 [&>*]:min-w-0">
+        <div className="grid gap-3 [&>*]:min-w-0" data-dir-home={dir ?? undefined}>
+          {dir === "line" || dir === "signal" ? (
+            <DirTripHead
+              dir={dir}
+              headingId="trip-h"
+              controls="trip-settings"
+              open={tripOpen}
+              onToggle={() => setTripOpen((o) => !o)}
+              deviceLabel={deviceLabel(routeDevice)}
+              leave={leaveLabel(leaveAt)}
+              ground={GROUND[ground].long}
+            />
+          ) : null}
           {devices.fresh && !v3 ? <p className="m-0 rounded-2xl bg-surface-2 px-4 py-3 text-sm">Tell us how you get around and we&apos;ll plan routes you can actually do.</p> : null}
           <PlaceSearch
             key={`${city.id}-to`}
@@ -645,7 +710,7 @@ export default function Home() {
           />
           {v3 ? (
             <>
-              <TripSummary
+              {dir ? null : <TripSummary
                 headingId="trip-h"
                 controls="trip-settings"
                 open={tripOpen}
@@ -656,7 +721,7 @@ export default function Home() {
                 buses={profile.buses !== false}
                 toiletEvery={profile.maxToiletIntervalM}
                 unit={distanceUnit(profile)}
-              />
+              />}
               <div id="trip-settings" hidden={!tripOpen}>
                 <TripSettings
                   labelledBy="trip-h"
@@ -745,6 +810,7 @@ export default function Home() {
       ) : to ? (
         <RoutePanel
           toilets={toilets}
+          shareLink={shareLinkFor()}
           from={start === "locating" ? { ...from, id: "me", name: "Your location" } : from}
           to={to}
           locating={start === "locating"}
@@ -830,6 +896,7 @@ export default function Home() {
         basemap={basemap}
         blockers={blockers}
         preview={preview}
+        unit={distanceUnit(profile)}
         focus={focus}
         highContrast={highContrast}
         community={communityOnMap}

@@ -43,6 +43,8 @@ export interface StreetBand {
   edgeIds: number[];
   /** Merged unknown streets only: their names in travel order, each once. */
   names?: string[];
+  /** The stretch's line on the map, in travel order, added in the worker (`withLines`, FEAT-83). None for a blocked band. */
+  coords?: [number, number][];
 }
 
 /** What a band needs from a router `Step`. A `Route` from the router fits as it is. */
