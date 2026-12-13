@@ -203,7 +203,7 @@
 .stMin small { font-size: 0.45em; letter-spacing: 0; }
 .stDest { margin: 0.375rem 0 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
 .stDest:focus { outline: none; }
-.stBarWrap { position: relative; margin-top: 3.75rem; padding: 0 20px; }
+.stBarWrap { position: relative; margin-top: 1.25rem; padding: 0 20px; }
 /* The route, to scale, as one bar: the strip that sits on the map line, opened out. */
 .stBar { display: flex; gap: 3px; height: 22px; margin: 0; padding: 0; list-style: none; }
 .stSeg { position: relative; min-width: 6px; flex-basis: 0; background: #111110; }

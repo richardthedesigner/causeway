@@ -174,7 +174,7 @@ function LineWay(p: Inner) {
                   {b.state === "measured" || b.state === "unknown" ? (
                     <>
                       {" / "}
-                      {formatDistance(b.m, p.unit)}
+                      {formatDistance(b.m, p.unit, { precise: true })}
                     </>
                   ) : null}
                 </span>
@@ -236,7 +236,6 @@ function SignalWay(p: Inner) {
 /* C: On the street ------------------------------------------------------- */
 
 function StreetWay(p: Inner) {
-  const at = p.stoneAt !== null ? p.bands[p.stoneAt] : null;
   const walk = p.bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
   const known = p.bands.filter((b) => b.state === "measured").reduce((s, b) => s + b.m, 0);
   return (
@@ -258,25 +257,14 @@ function StreetWay(p: Inner) {
           {p.bands.map((b, i) => (
             <li key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} className={styles.stSeg}>
               <span className="sr-only">{bandLabel(b, p.unit)}</span>
-              {i === p.stoneAt ? <span aria-hidden data-stone-target className={styles.stStone} /> : null}
             </li>
           ))}
         </ol>
-        {p.stone}
         <p aria-hidden className={styles.stEnds}>
           <span>Here</span>
           <span>{p.to}</span>
         </p>
       </div>
-      {at ? (
-        <p className={styles.stCallout} data-state={at.state}>
-          <b>{at.name}</b>
-          <span>
-            {at.condition}
-            {at.state !== "blocked" && at.state !== "ride" ? `, ${formatDistance(at.m, p.unit)}` : ""}
-          </span>
-        </p>
-      ) : null}
       <p className={styles.stSum}>
         {p.flag ? <>{p.flag}. </> : null}
         {walk ? `${Math.round((known / walk) * 100)}% of the way measured.` : null}

@@ -64,14 +64,17 @@ for (const scheme of schemes) for (const dir of dirs) {
   await where.fill(DEST);
   await page.getByRole("option").first().click();
   await page.waitForTimeout(5000);
-  await page.screenshot({ path: join(OUT, `${dir}-moment-${scheme}.png`) });
+  if (dir === "base") await page.screenshot({ path: join(OUT, `${dir}-moment-${scheme}.png`) });
   const pull = page.getByRole("button", { name: "Pull up for the way" });
   if (await pull.isVisible().catch(() => false)) { await pull.click(); await page.waitForTimeout(2200); }
   if (dir === "street") {
     // The position that comes back after the pick eases the map to you at zoom 16 (reported to the map thread);
     // zoom out once, as a person would, so the route shows above the sheet.
     await page.mouse.move(195, 260);
-    await page.mouse.wheel(0, 500);
+    await page.mouse.wheel(0, Number(process.env.WHEEL ?? 500));
+    await page.waitForTimeout(1200);
+    const drag = Number(process.env.DRAG ?? 0);
+    if (drag) { await page.mouse.move(100, 200); await page.mouse.down(); await page.mouse.move(100 + Number(process.env.DRAGX ?? 0), 200 + drag, { steps: 12 }); await page.mouse.up(); }
     await page.waitForTimeout(1500);
   }
   await page.screenshot({ path: join(OUT, `${dir}-route-${scheme}.png`) });
