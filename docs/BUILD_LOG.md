@@ -11,6 +11,11 @@ SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the firs
 - **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
 - **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
 
+## 2026-12-13 (share a journey as a link)
+
+WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
+- **Checked.** Unit tests for the link both ways and its checks (`apps/web/test/share-link.test.ts`). In the built app at 390 px: an Edinburgh link with a start opens straight on the route; a London link without one keeps the destination and asks where you're starting from. axe finds nothing, and every screen reflows at 200% text.
+
 ## 2026-12-13 (the proof, and the north-star roadmap)
 
 WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).
