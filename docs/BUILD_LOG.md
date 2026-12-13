@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (security: the December advisories)
+
+SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the first step of CI, on `main` and every PR.
+- **Next.js** 16.3.8 to 16.4.6: two critical remote code execution holes (the image optimiser with SVGs, GHSA-2464-fhr4-w9xw; `use cache` functions returning typed arrays, GHSA-673q-mjm6-r5xr) and a high denial of service through Server Actions (GHSA-p3m5-59mp-jv5r). None reached production: the site is a static export with `images.unoptimized`, and uses no `use cache` or Server Actions.
+- **zod** 4.6.5 to 4.6.7 (GHSA-mrhx-c7xc-m3w5), pulled in by knip, now 6.56.0. Dev only.
+- **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
+- **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
+
 ## 2026-12-13 (share a journey as a link)
 
 WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
