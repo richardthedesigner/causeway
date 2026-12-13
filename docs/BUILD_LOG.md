@@ -3,6 +3,25 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (design v3: On the street)
+
+FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder directions were built in the app and shot as stills; Richard chose On the street (D-093).
+- **Diagnosis**: everything was loud, the best idea (the streets as bands) was buried in identical green cards, home was the old app in new paint, the stone was a sticker, and a 94% sheet hid the map.
+- **On the street**: the map is the hero under a short sheet. The verdict comes first as a plate, then one bar to scale, one sentence ("278 m nobody has measured / 82% of the way measured for your chair"), the streets as a board with the unknown row inverted and the stone on it, and "Another way fits" when one does. Home is verdict-led rows. Light and dark.
+- **Kept for comparison** behind `?v3dir=line|signal|base` until Jonny's critique (FEAT-95).
+- **Critics**: the first ranked Street above Signal above Line; the second, against Google Maps, Apple Maps and Citymapper, scored Street 6 to 8. Its map points went to PR #106; the rest is FEAT-96.
+- **Checks**: typecheck, tests, web build, `pnpm a11y`, and `node scripts/v3dir-a11y.mjs street` (axe light and dark, 320 px at 200% text). Stills: `node scripts/v3dir-stills.mjs`, in `docs/ux/v3/directions/`.
+
+## 2026-12-13 (design v3: navigation)
+
+FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
+- **The ribbon**: the turn as a big figure with "Then", and below it the way ahead as street bands, you on the first with how much is behind you along its foot. Turns are the joins between bands. The first unmeasured band ahead carries the stone.
+- **The card**, a calmer map-first layout, was built beside it for comparison. Richard chose the ribbon on 2026-12-13 and the card was deleted.
+- **Both**: End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arriving is the Fits stone and "You're there."; the turn's tile takes the fill of the ground you turn into.
+- **Critic.** A fresh-context critic scored the first cut 5/10: numbers that disagreed, a tap at the top, End in tomato, and "car navigation with v3 paint". The fixes and the ribbon came from that.
+- **Checks**: typecheck, tests (15 new in `nav-way.test.ts`), web build. `pnpm a11y` checks the ribbon: axe in light and dark, and at 320 px with 200% text nothing runs off the side, the panels don't cover each other and End is on screen. Stills: `scripts/v3-nav-stills.mjs`, pack in `docs/ux/v3/review/nav/`.
+- **Not done**: stops left on a ride (FEAT-92), arrival's way in and "How was it?" (FEAT-93), a map that follows you (FEAT-94).
+
 ## 2026-12-12 (design v3 across the whole app, behind the flag)
 
 FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).

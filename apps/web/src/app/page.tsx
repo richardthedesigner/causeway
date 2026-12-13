@@ -888,6 +888,8 @@ export default function Home() {
       {navigating && selectedRoute ? (
         <NavView
           route={selectedRoute}
+          v3={v3}
+          to={to?.name}
           speedMps={routeProfile.speedMps}
           roadSpeedMps={routeProfile.roadLegal ? routeProfile.roadSpeedMps : undefined}
           device={
