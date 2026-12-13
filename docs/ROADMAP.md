@@ -118,6 +118,17 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-34 | Help points and toilet tags in the build: `amenity=police`, `amenity=taxi`, pharmacy `opening_hours`, `unisex=yes`, `changing_table` | S | next | todo | Claude | D-085. Survey §12. Feeds FEAT-44 and FEAT-46 |
 | DATA-35 | Write the access requests for every source that needs permission: one short email per owner (safer spaces partners in [SAFE_SPACES.md](plans/SAFE_SPACES.md#partnerships-worth-contacting), and the survey §7 list), a shared template, and a tracker of who was asked, when and the answer | M | next | todo | Claude, Richard | D-085. Claude drafts, Richard sends. Keep the tracker in `docs/plans/ACCESS_REQUESTS.md` |
 | DATA-36 | LiDAR slopes on multi-level ground: find stretches whose slope jumps where a deck, podium or bridge sits over lower ground (Canary Wharf: Upper Bank Street reads 26% downhill) and mark them unknown | M | next | todo | Claude | Found doing WIN-01. Lowers the proof's London figures if they are artefacts |
+| DATA-37 | OpenBenches: UK benches as rest stops, a separate CC BY-SA layer, merged with OSM benches | S | now | doing | Claude | 2026-12-13, `claude/project-thread-ae1p6x`. Survey §4.4 |
+| DATA-38 | National Rail station data (KB Stations): step-free routes, staffed help hours and ramps for Waverley, Newcastle Central and London's National Rail stations | M | now | doing | Claude | 2026-12-13, `claude/project-thread-ae1p6x`. DATA_SOURCES open question 4 (RDG licence) |
+| DATA-39 | Network Rail live lift status (Stations Experience API) for Waverley and the London termini | M | next | blocked | Richard, Claude | Waits on Richard's sign-up by email. Strict wording rules (survey §4.3) |
+| DATA-40 | TfL crowding: "quieter if you leave at 10:40" on Tube legs | S | next | todo | Claude | Survey §4.3 |
+| DATA-41 | Camden pavement data: café tables (daily) and pavement-parking tickets as a "often blocked" signal | S | next | todo | Claude | Survey §4.2, §11. Only if our London area covers Camden |
+| DATA-42 | Strategic noise maps (Round 4) for a quieter route option | M | later | todo | Claude | Survey §4.5 |
+| DATA-43 | Taxi ranks and Cabwise as the "never a dead end" fallback in London | S | next | todo | Claude | Survey §4.3 |
+| DATA-44 | Traveline NextBuses: live Edinburgh bus times (free to 180,000 calls per 6 months) | M | next | blocked | Richard, Claude | Waits on a free key from Traveline. Survey §4.3, DATA-20 |
+| DATA-45 | London Cool Spaces: 250 heat refuges with access details | S | later | todo | Claude | Survey §11 |
+| DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | todo | Claude | Survey §2 #12 |
+| DATA-47 | Ireland: record the 2026-12-13 Ireland findings (NTA GTFS, GSI and NYU Dublin LiDAR, OPW water levels, Met Éireann, Dublin council layers) in the survey before any Dublin work | S | later | todo | Claude | Found in chat; not yet in the repo |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
 ## Research: check our guesses with real people
@@ -425,6 +436,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-13: Added DATA-37 to DATA-47 from a re-rank of the survey's unbuilt UK finds and a first look at Ireland. DATA-37 and DATA-38 claimed.
 - 2026-12-13: FEAT-74, FEAT-89 and FEAT-90 done in PR #106: with the flag on, focusing or hovering a street in the list lights its stretch on the map and puts its tag first; the blocker tag counts what else is in the way; toilets are WC chips that keep off the tags. SMALL-33 fixed; added FEAT-97 and FEAT-98 from the FEAT-88 critic.
 - 2026-12-13: FEAT-83 done in PR #106 (stacked on #105): with the flag on, the map tags the route's streets beside the line and puts the stone on the stretch that decided the verdict; on arrival the stone hops along the route and each tag rises as it passes. Warm paper base map, quieter alternatives, rides as a plain ink line (D-090). SMALL-32 fixed. Added FEAT-89 and FEAT-90.
 - 2026-12-13: FEAT-88 done in PR #108: Richard chose On the street ("good work, move forward"). It is now design v3's home sheet and route result, behind the flag (D-093). Added FEAT-95 and FEAT-96.
