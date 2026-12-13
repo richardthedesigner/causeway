@@ -69,7 +69,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | done (2026-12-13) | Claude | PR #109, D-092. `pnpm proof`, [report](research/proof.md). Public page only with Richard's yes |
 | WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. [Plan](plans/TESTERS.md), drafted 2026-12-13: about £840 with expenses (To confirm). Nothing sent without Richard |
 | WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
-| WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | todo | Claude | FEAT-11, then FEAT-12 |
+| WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | done (2026-12-13) | Claude | FEAT-11 done, D-094. FEAT-12 (live arrival link) still to do |
 | WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
 | WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
 | WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
@@ -154,7 +154,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-08 | Offline city packs: download a city once, with its size shown | L | later | todo | Claude | D-023 caches what's been loaded |
 | FEAT-09 | Step-free routes across all of London's Underground, not only the Jubilee line and DLR | L | later | todo | Claude | Builds on DATA-03 |
 | FEAT-10 | National Rail stations with Passenger Assist details | M | later | todo | Claude | Live trains wait on a key ([#9](https://github.com/richardthedesigner/causeway/issues/9)) |
-| FEAT-11 | Shareable route links | M | later | todo | Claude | |
+| FEAT-11 | Shareable route links | M | later | done (2026-12-13) | Claude | WIN-04, D-094. `lib/share-link.ts` |
 | FEAT-12 | Companion page: a live arrival link for someone meeting you | L | later | todo | Claude | D-004 web scope. Destination and time only, never the profile |
 | FEAT-13 | ETA from the user's own speed over time | M | later | todo | Claude | Pace learning exists per device (D-036) |
 | FEAT-14 | Multi-stop trips (shop, then toilet, then home) | L | later | todo | Claude | |
@@ -419,6 +419,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 
 Newest first. One line per change: date, ID, what happened, link.
 - 2026-12-13: FEAT-88 done in PR #108: Richard chose On the street ("good work, move forward"). It is now design v3's home sheet and route result, behind the flag (D-093). Added FEAT-95 and FEAT-96.
+- 2026-12-13: WIN-04 and FEAT-11 done (D-094): share a journey as a link, places only. WIN-01 merged in PR #109.
 - 2026-12-13: Added "Beat the best" (WIN-01 to WIN-10) from [NORTH_STAR.md](plans/NORTH_STAR.md). WIN-01 done in PR #109 (D-092): [the proof](research/proof.md). Added DATA-36 and RES-13. WIN-02 recruiting plan drafted ([TESTERS.md](plans/TESTERS.md)), nothing sent.
 - 2026-12-13: FEAT-92 done: on a ride, v3 navigation counts the stops left and says "Get off at the next stop" one stop early.
 - 2026-12-13: FEAT-87 done in PR #107: design v3's navigation screen, behind the flag. The way ahead as street bands with you on the first (the ribbon, which Richard chose over a map-first card layout). End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arrival as a moment. D-091. Added FEAT-92 to FEAT-94.

@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { CITIES, cityById, type City } from "@/lib/cities";
+import { parseShare, shareUrl, withoutShare, type SharedJourney } from "@/lib/share-link";
 import type { Place, PlannedRoute, RouteUnknown } from "@/lib/plan-types";
 import { activeDevice, deviceLabel, FIRST_VISIT, loadDeviceState, saveDeviceState, setTip, tipPending, withActive, withActiveName, withActiveProfile, withDeviceProfile, withFavourite, withoutDevice, withSetup, type DeviceState } from "@/lib/devices";
 import { addRecent, loadRecents } from "@/lib/recents";
@@ -93,7 +94,17 @@ export default function Home() {
   const online = useOnline();
   // Opening hours everywhere follow this city's bank holidays; set before anything below reads them (idempotent).
   setBankHolidays(city.holidays);
+  /** A journey someone shared (WIN-04): applied once the page is up, then cleared from the address bar. */
+  const [sharedJourney, setSharedJourney] = useState<SharedJourney | null>(null);
   useEffect(() => {
+    const s = parseShare(location.search);
+    if (s) {
+      history.replaceState(history.state, "", withoutShare(location.href));
+      setCity(s.city);
+      setFrom(s.from ?? s.city.start);
+      setSharedJourney(s);
+      return;
+    }
     try {
       const saved = localStorage.getItem(CITY_KEY);
       if (saved) {
@@ -301,6 +312,31 @@ export default function Home() {
     open(SNAP.half);
     if (start !== "chosen") locate(true);
     setFocusFrom((n) => n + 1);
+  };
+
+  // Open a shared journey: planned for your own device. With no start in the link, from where you are.
+  useEffect(() => {
+    const s = sharedJourney;
+    if (!s) return;
+    setSharedJourney(null);
+    if (!s.from) return goTo(s.to);
+    setStart("chosen");
+    setTo(s.to);
+    setView("route");
+    open(SNAP.half);
+    setFocusFrom((n) => n + 1);
+    // goTo and open are recreated each render; this runs once per shared link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared]);
+
+  /**
+   * The link to this journey (WIN-04). The start goes in only when it was picked from search or the map: never
+   * "Your location", and never a saved place, which may be someone's home.
+   */
+  const shareLinkFor = () => {
+    if (!to || typeof location === "undefined") return undefined;
+    const fromShared = start === "chosen" && !saved.some((sp) => sp.place.id === from.id) ? from : null;
+    return shareUrl(location.origin + location.pathname, city.id, to, fromShared);
   };
 
   const startFrom = (p: Place) => {
@@ -770,6 +806,7 @@ export default function Home() {
       ) : to ? (
         <RoutePanel
           toilets={toilets}
+          shareLink={shareLinkFor()}
           from={start === "locating" ? { ...from, id: "me", name: "Your location" } : from}
           to={to}
           locating={start === "locating"}

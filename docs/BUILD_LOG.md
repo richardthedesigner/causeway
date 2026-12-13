@@ -12,6 +12,12 @@ FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder direct
 - **Critics**: the first ranked Street above Signal above Line; the second, against Google Maps, Apple Maps and Citymapper, scored Street 6 to 8. Its map points went to PR #106; the rest is FEAT-96.
 - **Checks**: typecheck, tests, web build, `pnpm a11y`, and `node scripts/v3dir-a11y.mjs street` (axe light and dark, 320 px at 200% text). Stills: `node scripts/v3dir-stills.mjs`, in `docs/ux/v3/directions/`.
 
+## 2026-12-13 (share a journey as a link)
+
+WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
+- **Checked.** Unit tests for the link both ways and its checks (`apps/web/test/share-link.test.ts`). In the built app at 390 px: an Edinburgh link with a start opens straight on the route; a London link without one keeps the destination and asks where you're starting from. axe finds nothing, and every screen reflows at 200% text.
+
+
 ## 2026-12-13 (the proof, and the north-star roadmap)
 
 WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).

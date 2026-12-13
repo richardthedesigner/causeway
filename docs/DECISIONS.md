@@ -1120,4 +1120,16 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Rejected:** The Line (the route as a line diagram to scale; beautiful, but a long route pushed the answer off screen) and Signal (the verdict drenches the whole sheet; loud on every route, which was v3's problem). Signal's board was kept inside On the street.
 - **Not yet:** the flag stays off for everyone until Richard says (FEAT-84). The other directions go once Jonny has compared them (FEAT-95).
 
+## D-094 Share a journey as a link: places only, planned for whoever opens it
+
+**Decided** (reversible). 2026-12-13. WIN-04, FEAT-11. `apps/web/src/lib/share-link.ts`.
+
+- **The link holds the city, the destination and, sometimes, the start.** Coordinates to five decimal places (about a metre) and the places' names, cut to 80 characters.
+- **Never the device, its limits or its name** (D-009). Whoever opens the link gets the journey planned for their own device. A carer who wants to see it as the sender would picks the sender's device type themselves.
+- **The start goes in only when it was picked from search or the map.** Never "Your location", and never a saved place, which may be someone's home. Without a start, the person opening it starts from where they are.
+- **Checked on the way in.** An unknown city, a point more than 15 km from the city, or a malformed one is ignored; a bad start is dropped and the destination kept. The link is cleared from the address bar once read, so a reload or a copied address doesn't carry it on.
+- **Where.** "Share a link to this journey" under the steps, and the arrival-time share button now adds the link to its message.
+
+**Rejected:** a short-link service (a server and a store of everyone's journeys); putting the device type in the link (health data in a URL that gets forwarded and logged).
+
 
