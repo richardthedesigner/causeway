@@ -1084,6 +1084,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
 - **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
 
+## D-090 Design v3, the map: street tags and the stone on the line
+
+**Decided** by Claude on 2026-12-13 (FEAT-83, PR #106), for Richard's look with FEAT-84. Builds on D-088 and D-089.
+
+- **Tags are page elements over the canvas, not map symbols.** They use the app's own type (Bricolage and Atkinson), colours and text size, and follow the theme and forced colours. Map symbols would need glyphs for both faces and can't size with the page's text. Cost: we place them ourselves (`placeTags`). Reverse by deleting `route-tags.ts`.
+- **Placement:** most important first (the stone's stretch, the destination, what's in the way, unmeasured ground, rides, then streets by length); each tries the sides and corners of its point and is left out if nothing is clear. Never over another tag, the stone, the route's ends or the map's buttons (`data-map-chrome`). At most 3 band tags on a phone and 5 wide, one per street name, none for a stretch under 20 m. The list in the panel holds every band, so the layer is hidden from screen readers.
+- **The stone rests where the list puts it** (`stoneTarget`): the first unmeasured stretch (Unsure), what's in the way (Doesn't fit), the end (Fits). Its base sits on the line so the stretch shows beneath it. On a new journey it hops along the route from the start, and each tag rises as it passes; with reduced motion everything is simply there.
+- **Dots mean one thing.** Rides become a solid ink line as wide as the walked line; dotted is only "nobody has measured" (and steps, in tomato). A critic found the old dotted ride line read as unmeasured ground.
+- **The base map goes warm** (paper, soft green parks, quiet labels at 4.8:1 or more) so the route's fills lead. The high-contrast map is unchanged.
+- **Addendum, 2026-12-13 (FEAT-74, 89, 90):** focusing or hovering a band in the list lights its stretch on the map: a soft halo in the focus colour under the line, its tag placed first and outlined, and the camera moves only if the stretch is out of view. The list and the map talk through `lib/band-focus.ts`, so `RouteUnfold` is untouched. When several things are in the way, the one tag says how many more ("34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text) rather than leaving red dots unexplained. Toilets become "WC" chips in the tag layer, placed after the tags and dropped where they would cover one; the canvas toilet symbols are hidden in v3. Tag effects never use `scale` or `rotate`, since those multiply the inline translate that places them.
+
 ## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
 
 **Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.

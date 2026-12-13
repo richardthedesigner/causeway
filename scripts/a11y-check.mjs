@@ -858,6 +858,115 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     await page.context().close();
   }
 }
+// Design v3, the map (FEAT-83): street name tags on the route line and the stone on the stretch that decided the verdict.
+// For each verdict, on a wide screen in light and dark and on a 390 px phone at 200% text with the sheets out of the way:
+// the layer is hidden from screen readers, the stone and at least one tag show, the stone's own stretch has its tag (the
+// destination's when the route fits), and no shown tag covers another, the stone, the map's buttons or the docked panel,
+// or runs off the map. axe on the wide screen with the tags shown. In forced colours every tag keeps an edge. Flag off,
+// there is no layer. Focusing a band in the list lights its tag (FEAT-74), and leaving the list puts it out.
+{
+  const JOURNEYS = [
+    { word: "Unsure", from: "Warrender Park Road", to: "Grassmarket", stoneBand: "Nobody has measured" },
+    { word: "Fits", from: "Middle Meadow Walk", to: "Breakfast Bothy", stoneBand: "Breakfast Bothy" },
+    { word: "Doesn't fit", from: "St Andrew Square", to: "Advocate's Close", stoneBand: "steps" },
+  ];
+  const open = async (j, { w, h, zoom, search = "?v3", ...rest }) => {
+    const page = await (await browser.newContext({ viewport: { width: w, height: h }, ...rest })).newPage();
+    watchCsp(page, csp);
+    await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
+    await page.clock.setFixedTime(new Date("2026-10-05T12:00:00Z"));
+    await page.goto(`${url}${search}`);
+    if (zoom) await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+    await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(800);
+    await page.getByPlaceholder("Where to?").fill(j.to);
+    await page.waitForTimeout(600);
+    await page.getByRole("option").first().click();
+    await page.getByPlaceholder("Where are you starting from?").fill(j.from);
+    await page.waitForTimeout(600);
+    await page.getByRole("option").first().click();
+    await page.waitForFunction(() => document.querySelector("[data-v3-route-tags] [data-shown]") || !document.documentElement.dataset.design, null, { timeout: 90_000 }).catch(() => {});
+    // The arrival plays in about 1.5 s; the camera's framing in 0.6 s.
+    await page.waitForTimeout(2500);
+    return page;
+  };
+  const measure = (page) =>
+    page.evaluate(() => {
+      const layer = document.querySelector("[data-v3-route-tags]");
+      if (!layer) return null;
+      const map = layer.parentElement.getBoundingClientRect();
+      const box = (e) => e.getBoundingClientRect();
+      const tags = [...layer.children].filter((e) => e.dataset.shown !== undefined && e.dataset.state).map((e) => ({ text: e.textContent, r: box(e), edge: getComputedStyle(e).borderTopStyle }));
+      const stone = [...layer.children].find((e) => e.dataset.shown !== undefined && !e.dataset.state);
+      const chrome = [...document.querySelectorAll("[data-map-chrome]")].map(box).filter((r) => r.width);
+      return { hidden: layer.getAttribute("aria-hidden") === "true", map: { x: map.x, y: map.y, w: map.width, h: map.height }, tags: tags.map((t) => ({ text: t.text, edge: t.edge, x: t.r.x, y: t.r.y, w: t.r.width, h: t.r.height })), stone: stone ? (({ x, y, width: w, height: h }) => ({ x, y, w, h }))(box(stone)) : null, chrome: chrome.map(({ x, y, width: w, height: h }) => ({ x, y, w, h })) };
+    });
+  const hit = (a, b) => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+  const judge = (m, j, wide) => {
+    const problems = [];
+    if (!m) return ["no tag layer"];
+    if (!m.hidden) problems.push("the tag layer is not hidden from screen readers");
+    if (!m.stone) problems.push("no stone on the map");
+    if (!m.tags.length) problems.push("no tags shown");
+    if (wide && !m.tags.some((t) => t.text.includes(j.stoneBand))) problems.push(`the stone's stretch has no tag ("${j.stoneBand}")`);
+    m.tags.forEach((t, i) => {
+      if (m.tags.some((u, k) => k > i && hit(t, u))) problems.push(`"${t.text}" covers another tag`);
+      if (m.stone && hit(t, m.stone)) problems.push(`"${t.text}" covers the stone`);
+      if (m.chrome.some((c) => hit(t, c))) problems.push(`"${t.text}" is under the map's buttons`);
+      if (wide && t.x < m.map.x + 450) problems.push(`"${t.text}" is under the panel`);
+      if (t.x < m.map.x || t.y < m.map.y || t.x + t.w > m.map.x + m.map.w || t.y + t.h > m.map.y + m.map.h) problems.push(`"${t.text}" runs off the map`);
+    });
+    return problems;
+  };
+  for (const j of JOURNEYS) {
+    for (const scheme of ["light", "dark"]) {
+      const page = await open(j, { w: 1440, h: 900, colorScheme: scheme });
+      const m = await measure(page);
+      const problems = judge(m, j, true);
+      // FEAT-74: focusing a band in the list lights its stretch: its tag shows and is marked; leaving the list puts it out.
+      const pullUp = page.getByRole("button", { name: "Pull up for the way" });
+      if (await pullUp.count()) { await pullUp.click(); await page.waitForTimeout(1600); }
+      const bandButtons = page.locator('ol[aria-label="The way, street by street"] button');
+      if ((await bandButtons.count()) > 1) {
+        await bandButtons.nth(1).focus();
+        await page.waitForTimeout(900);
+        if ((await page.locator("[data-v3-route-tags] [data-lit][data-shown]").count()) !== 1) problems.push("a focused band's tag is not lit on the map");
+        const lit = await measure(page);
+        for (const p of judge(lit, j, true)) problems.push(`with a band lit: ${p}`);
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.waitForTimeout(300);
+        if (await page.locator("[data-v3-route-tags] [data-lit]").count()) problems.push("the light stays on after the list loses focus");
+      } else if (await page.locator('ol[aria-label="The way, street by street"]').count()) problems.push("the bands are not buttons");
+      await page.addScriptTag({ content: AXE });
+      const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } })).violations.map((v) => v.id));
+      for (const v of violations) problems.push(`axe: ${v}`);
+      console.log(`${scheme} / v3 map, ${j.word}: ${problems.length ? problems.join("; ") : `${m.tags.length} tags and the stone, none covering another, axe clean`}`);
+      for (const p of problems) failures.push(`${scheme} / v3 map, ${j.word} / ${p}`);
+      await page.context().close();
+    }
+    {
+      const page = await open(j, { w: 390, h: 844, zoom: true, colorScheme: "light", forcedColors: "active" });
+      // The sheets out of the way, as a shorter sheet or a map view would leave the map.
+      await page.evaluate(() => document.querySelectorAll("[data-v3-layer], #v3-unfold, [role=dialog]").forEach((e) => (e.style.display = "none")));
+      await page.mouse.move(195, 300);
+      await page.mouse.wheel(0, -1);
+      await page.waitForTimeout(800);
+      const m = await measure(page);
+      const problems = judge(m, j, false);
+      for (const t of m?.tags ?? []) if (t.edge === "none") problems.push(`"${t.text}" has no edge in forced colours`);
+      console.log(`v3 map, ${j.word}, 390 px at 200% text, forced colours: ${problems.length ? problems.join("; ") : `${m.tags.length} tags, none covering another or the buttons, every one edged`}`);
+      for (const p of problems) failures.push(`v3 map, ${j.word}, phone / ${p}`);
+      await page.context().close();
+    }
+  }
+  {
+    const page = await open(JOURNEYS[0], { w: 1440, h: 900, search: "?v3=0" });
+    const layer = await page.locator("[data-v3-route-tags]").count();
+    console.log(`v3 map, flag off: ${layer ? "the tag layer is there" : "no tag layer"}`);
+    if (layer) failures.push("v3 map, flag off / the tag layer is there");
+    await page.context().close();
+  }
+}
 await browser.close();
 server.close();
 // axe fetches the page's stylesheets itself to check them; the app never fetches the font CSS, it links it.

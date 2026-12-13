@@ -3,6 +3,24 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (design v3: the list lights the map)
+
+FEAT-74, FEAT-89, FEAT-90, PR #106. D-090 addendum.
+- **A street in the list lights its stretch on the map**: halo under the line, its tag first and outlined, camera moves only if it's out of view. `lib/band-focus.ts`.
+- **One blocker tag with a count**: "34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text.
+- **Toilets as WC chips** in the tag layer, kept off the tags.
+- **Fixed**: a lit tag drifted off the map because CSS `scale` multiplied its position; the stone's bob lost its rotate for the same reason.
+
+## 2026-12-13 (design v3: street names and the stone on the map)
+
+FEAT-83, PR #106, stacked on #105. D-090.
+- **Tags on the line**: each stretch's name and condition beside the route ("Bruntsfield Terrace / Nobody has measured, 133 m"), coloured as its band, placed so none covers another, the stone, the ends or the map's buttons. `lib/map-tags.ts` (pure, tested) and `components/v3/route-tags.ts`.
+- **The stone on the map** rests on the stretch that decided the verdict and, on a new journey, hops along the route to it while the tags rise behind it.
+- **The map itself in v3**: warm paper base map, quieter footway network and alternatives, rides as a plain ink line, the ends as rings.
+- **Fixed on the way**: SMALL-32, the map no longer zooms to your location after framing a new route.
+- **Checks**: typecheck, tests (16 new), knip, web build, `pnpm a11y` with a new map block: every verdict, light and dark, axe clean, no tag over another, the stone, the buttons or the panel; 390 px at 200% text in forced colours; no layer with the flag off.
+- **Not done**: a count for extra blockers (FEAT-89); WC badges can sit under tags (FEAT-90); linking a band in the list to its stretch (FEAT-74).
+
 ## 2026-12-13 (design v3: On the street)
 
 FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder directions were built in the app and shot as stills; Richard chose On the street (D-093).
