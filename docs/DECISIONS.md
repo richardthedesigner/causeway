@@ -1084,3 +1084,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
 - **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
 
+## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
+
+**Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.
+
+- **Benchmarks.** Apple Maps (iOS 26): a compact turn card, a "Then" line, voice muted / alerts only / on, a report button in navigation. Google Maps' Immersive Navigation (March 2026): look ahead before a turn, landmarks, the entrance at the end. Citymapper GO: few alerts, a get-off alert, the step you're on. Research with blind and low-vision people (Harvard SEAS, Mobilio): continuous guidance, obstacles early. What we take: the big turn figure and "Then", hazards before you reach them (D-036), the get-off moment, and a report one tap away.
+- **What we break on purpose.** Car navigation puts the map first. Ours puts the ground first: the way ahead as the same street bands the route showed before GO, with you on the first. A turn is the join between two bands. That is where Causewayside differs from every other map, so it is what navigation shows largest.
+- **The ribbon, chosen by Richard on 2026-12-13** (on a decision card, over a calmer map-first "card" layout). The bands take most of the screen, the turn card the rest. Unmeasured ground is drawn in place as its band, so only other hazards (steep, setts, kerbs) get a "coming up" card. The card layout was built, reviewed in stills and deleted; it is in PR #107's history (commit 653aa4e) if wanted again.
+- **One figure per thing.** The turn's distance is the navigator's. A join in the ribbon uses the same turn's distance, so the two never differ. Bands are placed along the route by stretching their metres to the plan's length (`placeBands`); a band without a turn shows its edge, rounded to 10 m.
+- **Every tap at the bottom** (D-035). End sits where GO was, in ink: not tomato, which means blocked, and not the brightest thing on screen. On ground nobody has measured, Report becomes "Tell us" in saffron, the loop of D-084.
+- **The turn's tile** is the fill of the ground you turn into: mint, unlit saffron, or a ride. The words say the same; colour is never alone.
+- **Arriving is a moment**: the Fits stone, "You're there." and the place, and Done.
+- **The panels are the moment's ground in light and dark**, as the unfolded way is.
+- **Rejected:** hold-to-confirm on End (a timed action, WCAG 2.2.1, and slow to stop in a hurry); the map as a toggle only (people still check where they are); speech on by default (it would talk over a screen reader, as SMALL-03 found).
+
