@@ -120,7 +120,7 @@ export function MapChrome(props: Props) {
   return (
     <div ref={root} className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start gap-[8px] px-[12px] pt-[calc(12px+env(safe-area-inset-top,0px))] md:left-[452px]">
       {!props.minimal ? (
-        <div className="flex min-w-0 flex-wrap items-start gap-2">
+        <div data-map-chrome="" className="flex min-w-0 flex-wrap items-start gap-2">
           <div className="relative max-w-full">
             <button type="button" data-menu="city" aria-haspopup="menu" aria-expanded={open === "city"} onClick={() => toggle("city")} className={chip}>
               <span className="sr-only">City: </span>
@@ -147,7 +147,7 @@ export function MapChrome(props: Props) {
           </div>
         </div>
       ) : null}
-      <div className="ml-auto grid shrink-0 gap-2">
+      <div data-map-chrome="" className="ml-auto grid shrink-0 gap-2">
         <div className="relative">
           <button type="button" data-menu="layers" aria-haspopup="menu" aria-expanded={open === "layers"} aria-label="Map layers" onClick={() => toggle("layers")} className={cn(fab, props.showSlopes && "bg-ink text-surface")}>
             <Layers aria-hidden className="size-[24px]" />

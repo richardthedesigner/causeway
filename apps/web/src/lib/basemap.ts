@@ -13,10 +13,12 @@ import { RangeSource } from "./basemap-source";
 import { HIGH_CONTRAST } from "./map-contrast";
 
 /** Recolour a Protomaps flavour to our tokens: warm-neutral ground, soft water, quiet roads, ink labels. */
-function causewaysideFlavor(dark: boolean, highContrast: boolean): Flavor {
+function causewaysideFlavor(dark: boolean, highContrast: boolean, v3: boolean): Flavor {
   const base = namedFlavor(dark ? "dark" : "light");
   const c = highContrast
     ? HIGH_CONTRAST[dark ? "dark" : "light"]
+    : v3
+    ? V3[dark ? "dark" : "light"]
     : dark
     ? { ground: "#141816", earth: "#181c1a", park: "#1d2a22", water: "#16222c", building: "#222825", road: "#2b322e", roadCasing: "#141816", label: "#c9cfc8", labelHalo: "#141816", minor: "#262c29", rail: "#3a423d" }
     : { ground: "#e8ebe5", earth: "#eceee8", park: "#d7e3d2", water: "#c8d8e2", building: "#dcdfd8", road: "#fbfbf8", roadCasing: "#d2d8d0", label: "#3d4540", labelHalo: "#f4f5f1", minor: "#f4f5f1", rail: "#b9c0ba" };
@@ -63,9 +65,19 @@ function causewaysideFlavor(dark: boolean, highContrast: boolean): Flavor {
   };
 }
 
-/** Basemap layers (no POI icons: we draw our own access layers instead). */
-export function basemapLayers(dark: boolean, highContrast = false): LayerSpecification[] {
-  return (layers("basemap", causewaysideFlavor(dark, highContrast), { lang: "en" }) as LayerSpecification[]).filter((l) => l.id !== "pois");
+/**
+ * Design v3 (FEAT-83): the map on the app's warm paper, parks a soft green, labels
+ * quiet, so the route's fills and tags carry the colour. Dark sits on the moment's
+ * ground. Labels keep 4.5:1 on the ground: light 4.9, dark 6.9.
+ */
+const V3 = {
+  light: { ground: "#f3ebde", earth: "#f6efe4", park: "#dcead3", water: "#cddfe4", building: "#ebe0cf", road: "#fffaf2", roadCasing: "#e0d3bf", label: "#6a6157", labelHalo: "#f6efe4", minor: "#fbf5eb", rail: "#cbbfae" },
+  dark: { ground: "#0b0a08", earth: "#100f0c", park: "#12201a", water: "#0e1a20", building: "#1a1713", road: "#2a251f", roadCasing: "#0b0a08", label: "#a39a8d", labelHalo: "#0b0a08", minor: "#1f1b17", rail: "#3b342c" },
+};
+
+/** Basemap layers (no POI icons: we draw our own access layers instead). `v3`: the design v3 palette. */
+export function basemapLayers(dark: boolean, highContrast = false, v3 = false): LayerSpecification[] {
+  return (layers("basemap", causewaysideFlavor(dark, highContrast, v3), { lang: "en" }) as LayerSpecification[]).filter((l) => l.id !== "pois");
 }
 
 const protocol = new Protocol();

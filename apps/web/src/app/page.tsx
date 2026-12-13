@@ -827,6 +827,7 @@ export default function Home() {
         basemap={basemap}
         blockers={blockers}
         preview={preview}
+        unit={distanceUnit(profile)}
         focus={focus}
         highContrast={highContrast}
         community={communityOnMap}

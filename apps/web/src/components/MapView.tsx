@@ -4,7 +4,9 @@ import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
 import { useEffect, useRef, useState } from "react";
 import { basemapLayers, fillBasemap, GLYPHS, loadBasemap, registerProtocols } from "@/lib/basemap";
+import type { DistanceUnit } from "@causeway/profile";
 import type { Place, PlannedRoute } from "@/lib/plan-types";
+import { attachRouteTags } from "./v3/route-tags";
 
 interface Props {
   network: { coords: [number, number][]; bin: number }[] | null;
@@ -26,7 +28,7 @@ interface Props {
   /** What's in the way when nothing fits, marked in red. */
   blockers?: { lon: number; lat: number }[];
   /** A route on offer but not chosen (as close as you can get), drawn faint. */
-  preview?: Pick<PlannedRoute, "coords" | "bands" | "rides"> | null;
+  preview?: Pick<PlannedRoute, "coords" | "bands" | "rides" | "streetBands"> | null;
   /** Centre here (the locate button); `n` changes to re-centre on the same spot. */
   focus?: { lon: number; lat: number; n: number } | null;
   /** The high-contrast map (SMALL-05): plain ground, edged roads, a wider route with an ink edge. */
@@ -40,6 +42,8 @@ interface Props {
   /** A new report's pin while it's being placed: drag it, tap the map, or move it with the arrow keys. */
   draft?: { lon: number; lat: number } | null;
   onDraftMove?: (lon: number, lat: number) => void;
+  /** Design v3 (FEAT-83): the device's distance unit, for the tags on the route line. */
+  unit?: DistanceUnit;
 }
 
 const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -60,7 +64,7 @@ const point = (p: { lon: number; lat: number }, props: Record<string, unknown> =
  * Colours come from the page's CSS tokens and follow theme changes live.
  * The high-contrast map (SMALL-05) swaps the base map palette and widens the route.
  */
-export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove }: Props) {
+export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove, unit = "kmh" }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
@@ -160,7 +164,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       (m.getSource("network") as GeoJSONSource).setData(
         fc((network ?? []).map((n) => line(n.coords, { bin: n.bin, c: showSlopes && n.bin >= 0 && n.bin < 5 ? ramp[n.bin] : n.bin === -1 && showSlopes ? css("--unknown") : neutral }))),
       );
-      m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : 0.22);
+      // Design v3 (FEAT-83): the footway network steps back further, so the route and its tags lead.
+      m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : document.documentElement.dataset.design === "v3" ? 0.1 : 0.22);
     };
     draw();
     drawNetwork.current = draw;
@@ -306,6 +311,37 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     if (!m.getBounds().contains([draft.lon, draft.lat])) m.easeTo({ center: [draft.lon, draft.lat], duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300 });
   }, [draft, mapReady]);
 
+  // Design v3 (FEAT-83): street names as tags on the route line and the stone on the stretch that decided the verdict.
+  // Off the flag, and on the high-contrast map, nothing is attached. Navigating has its own screen, so the tags go then.
+  const tagsLayer = useRef<ReturnType<typeof attachRouteTags> | null>(null);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !mapReady || highContrast || document.documentElement.dataset.design !== "v3") return;
+    tagsLayer.current = attachRouteTags(m);
+    return () => {
+      tagsLayer.current?.destroy();
+      tagsLayer.current = null;
+    };
+  }, [mapReady, highContrast]);
+  useEffect(() => {
+    const sel = routes.find((r) => r.id === selectedId) ?? routes[0];
+    const r = sel ?? preview;
+    const bands = r?.streetBands;
+    tagsLayer.current?.set(
+      r && bands?.length && !me
+        ? {
+            key: `${r.coords[0]?.join()}:${r.coords[r.coords.length - 1]?.join()}:${bands.length}`,
+            bands,
+            verdict: !sel ? "nope" : sel.summary.verdict === "passable" ? "fits" : sel.summary.verdict === "passable-with-unknowns" ? "unsure" : "nope",
+            blocker: blockers[0] ?? null,
+            to: to ? { name: to.name, lon: to.lon, lat: to.lat } : null,
+            from,
+            unit,
+          }
+        : null,
+    );
+  }, [routes, selectedId, preview, blockers, to, from, me, unit, mapReady, highContrast]);
+
   // Theme change while open: our own layers take their colours from CSS tokens, so read them again.
   useEffect(() => {
     const m = map.current;
@@ -344,7 +380,28 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route-unknown", "line-dasharray", [0.2, 1.4]);
       m.setLayoutProperty("route-unknown", "line-cap", "round");
       m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
+      // FEAT-83: the other routes recede, a ride is dots on the same dark casing (you're carried), and the ends are
+      // rings: where you start on the ground, where you're going in saffron. The ride's number is in its tag.
+      m.setPaintProperty("route-alt", "line-color", css("--muted"));
+      m.setPaintProperty("route-alt", "line-opacity", 0.32);
+      m.setPaintProperty("route-alt", "line-width", 5);
+      m.setPaintProperty("ride-casing", "line-color", css("--moment-ground"));
+      m.setPaintProperty("ride-casing", "line-width", 11);
+      m.setPaintProperty("ride", "line-color", css("--moment-ink"));
+      m.setPaintProperty("ride", "line-width", 4);
+      m.setLayoutProperty("ride-labels", "visibility", "none");
+      m.setPaintProperty("markers", "circle-color", ["match", ["get", "end"], 1, css("--caution-fill"), 2, css("--surface"), css("--moment-ink")]);
+      m.setPaintProperty("markers", "circle-stroke-color", css("--moment-ground"));
+      m.setPaintProperty("markers", "circle-stroke-width", 4);
+      m.setPaintProperty("blockers", "circle-color", css("--stop-fill"));
+      m.setPaintProperty("blockers", "circle-stroke-color", css("--moment-ground"));
     } else {
+      m.setPaintProperty("route-alt", "line-opacity", 1);
+      m.setPaintProperty("route-alt", "line-width", 7);
+      m.setPaintProperty("ride-casing", "line-width", 9);
+      m.setPaintProperty("ride", "line-width", 5);
+      m.setLayoutProperty("ride-labels", "visibility", "visible");
+      m.setPaintProperty("markers", "circle-stroke-width", ["match", ["get", "end"], 2, 4, 3]);
       m.setPaintProperty("route", "line-color", ["get", "c"]);
       m.setPaintProperty("route-unknown", "line-dasharray", [0.6, 0.8]);
       m.setLayoutProperty("route-unknown", "line-cap", "butt");
@@ -364,7 +421,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
         for (const l of m.getStyle().layers ?? []) if ((l as { source?: string }).source === "basemap") m.removeLayer(l.id);
         if (m.getSource("basemap")) m.removeSource("basemap");
         m.addSource("basemap", { type: "vector", url, attribution: "© OpenStreetMap contributors, Protomaps" });
-        for (const l of basemapLayers(dark, highContrast)) if (l.type !== "background") m.addLayer(l, "network");
+        for (const l of basemapLayers(dark, highContrast, document.documentElement.dataset.design === "v3")) if (l.type !== "background") m.addLayer(l, "network");
         if (shownKey.current !== basemap.key) {
           m.jumpTo({ center: basemap.center, zoom: 14 });
           fitSaved.current();

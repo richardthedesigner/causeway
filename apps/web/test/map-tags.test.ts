@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { bandLines, halfway, placeTags, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
+
+const step = (id: number, geometry: [number, number][], forward = true): LineStep => ({ edge: { id, geometry }, forward });
+
+describe("bandLines (design v3 map, FEAT-83)", () => {
+  it("joins each band's edges end to end, the way they are walked", () => {
+    const steps = [step(1, [[0, 0], [1, 0]]), step(2, [[2, 0], [1, 0]], false), step(3, [[2, 0], [2, 1]])];
+    expect(bandLines(steps, [{ edgeIds: [1, 2] }, { edgeIds: [3] }])).toEqual([
+      [[0, 0], [1, 0], [2, 0]],
+      [[2, 0], [2, 1]],
+    ]);
+  });
+
+  it("an edge walked twice lands in the band that walks it each time", () => {
+    const steps = [step(1, [[0, 0], [1, 0]]), step(2, [[1, 0], [1, 1]]), step(1, [[0, 0], [1, 0]], false)];
+    const out = bandLines(steps, [{ edgeIds: [1] }, { edgeIds: [2] }, { edgeIds: [1] }]);
+    expect(out[2]).toEqual([[1, 0], [0, 0]]);
+  });
+
+  it("a blocked band has no line", () => {
+    expect(bandLines([step(1, [[0, 0], [1, 0]])], [{ edgeIds: [1] }, { edgeIds: [] }])[1]).toEqual([]);
+  });
+});
+
+describe("halfway", () => {
+  it("finds the point halfway by length, not by vertex count", () => {
+    const p = halfway([[0, 0], [0, 0.0001], [0, 0.0009]])!;
+    expect(p[0]).toBe(0);
+    expect(p[1]).toBeCloseTo(0.00045, 8);
+  });
+  it("is null for no line, the point for one point", () => {
+    expect(halfway([])).toBeNull();
+    expect(halfway([[3, 4]])).toEqual([3, 4]);
+  });
+});
+
+describe("placeTags", () => {
+  const view = { w: 400, h: 400 };
+  it("puts a tag to the right of its point when there is room", () => {
+    const out = placeTags([{ key: "a", x: 100, y: 100, w: 80, h: 30, priority: 1 }], [], view);
+    expect(out.get("a")!.side).toBe("right");
+    expect(out.get("a")!.box).toEqual({ x: 112, y: 85, w: 80, h: 30 });
+  });
+
+  it("moves a tag to another side rather than cover one placed first, and the more important goes first", () => {
+    const out = placeTags(
+      [
+        { key: "low", x: 100, y: 110, w: 80, h: 30, priority: 1 },
+        { key: "high", x: 100, y: 100, w: 80, h: 30, priority: 9 },
+      ],
+      [],
+      view,
+    );
+    expect(out.get("high")!.side).toBe("right");
+    expect(out.get("low")!.side).toBe("left");
+  });
+
+  it("never covers a box kept clear (the stone), and leaves a tag out when nothing fits", () => {
+    const stone = { x: 0, y: 0, w: 400, h: 400 };
+    expect(placeTags([{ key: "a", x: 100, y: 100, w: 80, h: 30, priority: 1 }], [stone], view).size).toBe(0);
+  });
+
+  it("stays out of the part of the map a panel covers", () => {
+    const out = placeTags([{ key: "a", x: 380, y: 100, w: 80, h: 30, priority: 1 }], [], { ...view, clear: { left: 300 } });
+    expect(out.size).toBe(0);
+  });
+
+  it("no two placed tags overlap, however many there are", () => {
+    const items = Array.from({ length: 40 }, (_, i) => ({ key: String(i), x: 150 + (i % 5) * 20, y: 150 + Math.floor(i / 5) * 15, w: 90, h: 34, priority: i }));
+    const boxes = [...placeTags(items, [], view).values()].map((v) => v.box);
+    for (const a of boxes) for (const b of boxes) if (a !== b) expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false);
+  });
+});
+
+describe("tag words and order", () => {
+  it("a measured band says its condition; unmeasured ground says so with its length", () => {
+    expect(tagLines({ name: "Marchmont Road", state: "measured", condition: "About 5% down" }, "204 m")).toEqual({ name: "Marchmont Road", line: "About 5% down" });
+    expect(tagLines({ name: "Bruntsfield Terrace", state: "unknown", condition: "Nobody has measured" }, "133 m")).toEqual({ name: "Bruntsfield Terrace", line: "Nobody has measured, 133 m" });
+  });
+  it("the stone's band, then the blocker, unmeasured ground, rides, then streets by length", () => {
+    const order = [tagPriority({ state: "measured", m: 6 }, true), tagPriority({ state: "blocked", m: 0 }, false), tagPriority({ state: "unknown", m: 20 }, false), tagPriority({ state: "ride", m: 900 }, false), tagPriority({ state: "measured", m: 300 }, false), tagPriority({ state: "measured", m: 6 }, false)];
+    expect([...order].sort((a, b) => b - a)).toEqual(order);
+  });
+});
+
+describe("placeTags beside a box", () => {
+  it("sits beside the box it is given (the stone), never over it", () => {
+    const stone = { x: 100, y: 100, w: 60, h: 50 };
+    const out = placeTags([{ key: "a", x: 130, y: 140, w: 80, h: 30, priority: 1, around: stone }], [stone], { w: 400, h: 400 });
+    expect(out.get("a")).toEqual({ side: "right", box: { x: 172, y: 110, w: 80, h: 30 } });
+  });
+});

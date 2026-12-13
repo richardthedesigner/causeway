@@ -1,0 +1,170 @@
+/**
+ * Design v3, the map (FEAT-83): where the street bands sit on the map, and
+ * where their name tags go so that none covers another, the stone or the
+ * route's ends. Pure: no map, no DOM. `components/v3/route-tags.ts` draws
+ * what this decides.
+ */
+import type { StreetBand } from "./street-bands";
+
+export type LonLat = [number, number];
+
+/** What `bandLines` needs from a router step. A `Route`'s steps fit as they are. */
+export interface LineStep {
+  edge: { id: number; geometry: readonly (readonly [number, number])[] };
+  forward: boolean;
+}
+
+/**
+ * Each band's line on the map, in travel order: its edges' geometry, each the
+ * way it is walked, joined end to end. Bands take the route's steps in order,
+ * as `streetBands()` built them, so an edge walked twice lands in the right
+ * band. A blocked band has no edges and no line.
+ */
+export function bandLines(steps: readonly LineStep[], bands: readonly Pick<StreetBand, "edgeIds">[]): LonLat[][] {
+  let at = 0;
+  return bands.map((b) => {
+    const out: LonLat[] = [];
+    for (const id of b.edgeIds) {
+      // Bands hold the steps in order; look ahead only if something was skipped.
+      let i = at;
+      while (i < steps.length && steps[i]!.edge.id !== id) i++;
+      if (i >= steps.length) continue;
+      at = i + 1;
+      const s = steps[i]!;
+      const g = s.forward ? s.edge.geometry : [...s.edge.geometry].reverse();
+      for (const p of g) {
+        const last = out[out.length - 1];
+        if (!last || last[0] !== p[0] || last[1] !== p[1]) out.push([p[0], p[1]]);
+      }
+    }
+    return out;
+  });
+}
+
+/** The bands with their lines on the map, as the worker sends them (`StreetBand.coords`). */
+export function withLines<B extends Pick<StreetBand, "edgeIds">>(steps: readonly LineStep[], bands: B[]): (B & { coords: LonLat[] })[] {
+  const lines = bandLines(steps, bands);
+  return bands.map((b, i) => ({ ...b, coords: lines[i]! }));
+}
+
+/** Metres between two points, flat-earth: good to a centimetre over a street. */
+function metres(a: LonLat, b: LonLat): number {
+  const k = Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180);
+  return Math.hypot((b[0] - a[0]) * k, b[1] - a[1]) * 111_320;
+}
+
+/** The point halfway along a line, by length. Null for an empty line. */
+export function halfway(coords: readonly LonLat[]): LonLat | null {
+  if (!coords.length) return null;
+  if (coords.length === 1) return coords[0]!;
+  const legs = coords.slice(1).map((p, i) => metres(coords[i]!, p));
+  let left = legs.reduce((t, d) => t + d, 0) / 2;
+  for (let i = 0; i < legs.length; i++) {
+    const d = legs[i]!;
+    if (left <= d) {
+      const t = d ? left / d : 0;
+      const [a, b] = [coords[i]!, coords[i + 1]!];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    }
+    left -= d;
+  }
+  return coords[coords.length - 1]!;
+}
+
+/** A box on screen, in CSS px from the map's top left. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * A tag to place: its point on screen, its size, and how much it matters
+ * (higher goes first). `around`: a box the tag sits beside instead of its
+ * point, such as the stone on the tag's own stretch.
+ */
+export interface TagItem {
+  key: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  priority: number;
+  around?: Box;
+}
+
+/** Which side of its point a tag sits on. `on` sits over the point itself. */
+export type Side = "right" | "left" | "above" | "below" | "on";
+
+/** Space between the line and the tag's near edge: room for the tag's notch and the line's casing. */
+const GAP = 12;
+/** Kept clear inside the map's edge. */
+const MARGIN = 6;
+
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+function at(t: TagItem, side: Side): Box {
+  const a = t.around ?? { x: t.x, y: t.y, w: 0, h: 0 };
+  const cx = a.x + a.w / 2;
+  const cy = a.y + a.h / 2;
+  switch (side) {
+    case "right":
+      return { x: a.x + a.w + GAP, y: cy - t.h / 2, w: t.w, h: t.h };
+    case "left":
+      return { x: a.x - GAP - t.w, y: cy - t.h / 2, w: t.w, h: t.h };
+    case "above":
+      return { x: cx - t.w / 2, y: a.y - GAP - t.h, w: t.w, h: t.h };
+    case "below":
+      return { x: cx - t.w / 2, y: a.y + a.h + GAP, w: t.w, h: t.h };
+    case "on":
+      return { x: cx - t.w / 2, y: cy - t.h / 2, w: t.w, h: t.h };
+  }
+}
+
+const SIDES: Side[] = ["right", "left", "above", "below", "on"];
+
+/**
+ * Place tags most important first. Each tries the right of its point, then
+ * the left, above, below and over the point, and takes the first spot that
+ * stays inside `view` (less `clear`, the part a panel covers) and touches no
+ * tag already placed and no `keepClear` box (the stone, the route's ends). A
+ * tag with no such spot is left out: the list holds every band, the map shows
+ * what fits.
+ */
+export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], view: { w: number; h: number; clear?: Partial<Record<"top" | "bottom" | "left" | "right", number>> }): Map<string, { box: Box; side: Side }> {
+  const c = { top: 0, bottom: 0, left: 0, right: 0, ...view.clear };
+  const inside = (b: Box) => b.x >= c.left + MARGIN && b.y >= c.top + MARGIN && b.x + b.w <= view.w - c.right - MARGIN && b.y + b.h <= view.h - c.bottom - MARGIN;
+  const taken: Box[] = [...keepClear];
+  const out = new Map<string, { box: Box; side: Side }>();
+  for (const t of [...items].sort((a, b) => b.priority - a.priority)) {
+    // Beside a box, the tag never goes over it.
+    for (const side of t.around ? SIDES.slice(0, 4) : SIDES) {
+      const box = at(t, side);
+      if (!inside(box) || taken.some((k) => overlaps(box, k))) continue;
+      taken.push(box);
+      out.set(t.key, { box, side });
+      break;
+    }
+  }
+  return out;
+}
+
+/** What a band's tag says: its name, and one short line under it. */
+export function tagLines(b: Pick<StreetBand, "name" | "state" | "condition">, distance: string): { name: string; line: string } {
+  if (b.state === "unknown") return { name: b.name, line: `Nobody has measured, ${distance}` };
+  return { name: b.name, line: b.condition };
+}
+
+/**
+ * How much a band's tag matters. The band the stone sits on comes first, then
+ * what's in the way, then ground nobody has measured, then rides, then
+ * measured streets by length, so a 6 m link gives way to a long street.
+ */
+export function tagPriority(b: Pick<StreetBand, "state" | "m">, holdsStone: boolean): number {
+  if (holdsStone) return 1000;
+  if (b.state === "blocked") return 900;
+  if (b.state === "unknown") return 800 + Math.min(b.m, 99);
+  if (b.state === "ride") return 600;
+  return Math.min(b.m, 500);
+}
