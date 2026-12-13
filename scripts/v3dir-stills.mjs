@@ -79,11 +79,12 @@ for (const scheme of schemes) for (const dir of dirs) {
   }
   await page.screenshot({ path: join(OUT, `${dir}-route-${scheme}.png`) });
   if (dir === "street") {
-    // Pulled up: the board, street by street.
-    await page.locator("[data-vaul-drawer]").evaluate(() => {});
-    const handle = page.locator("[data-vaul-handle], [data-vaul-drawer] > div").first();
-    const box = await page.locator("#v3-unfold").boundingBox();
-    if (box) { await page.mouse.move(195, box.y + 10); await page.mouse.down(); await page.mouse.move(195, 60, { steps: 15 }); await page.mouse.up(); }
+    // Pulled up: keyboard focus inside the sheet opens it fully (page.tsx), then back to the top of the way.
+    await page.locator("#v3-unfold-h").focus();
+    await page.keyboard.press("Tab");
+    await page.waitForTimeout(900);
+    await page.locator("[data-route-panel]").evaluate((el) => el.scrollTo(0, 0));
+    await page.locator(":focus").evaluate((el) => el.blur());
     await page.waitForTimeout(1200);
     await page.screenshot({ path: join(OUT, `${dir}-board-${scheme}.png`) });
   }
