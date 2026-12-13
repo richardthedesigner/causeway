@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { PlannedRoute } from "@/lib/plan-types";
 import { NoSignal } from "@/components/NoSignal";
 import { useOnline } from "@/lib/use-online";
+import { NavWay } from "@/components/v3/NavWay";
 import { loadSpeak, saveSpeak, shouldSpeak, SPEAK_LABEL, SPEAK_NEXT, type SpeakMode } from "@/lib/speak";
 
 
@@ -33,6 +34,10 @@ interface Props {
   onPace: (observedMps: number) => void;
   /** Who this route is for, and the other saved devices. Switching mid-journey asks first (D-036 step 7). */
   device?: { label: string; others: { id: string; label: string }[]; onSwitch: (id: string) => void };
+  /** Design v3 (FEAT-87): its own layout. Read after mount by the page. */
+  v3?: boolean;
+  /** Where the journey ends, for v3's arrival. */
+  to?: string;
 }
 
 /** How far ahead the "coming up" card looks: far enough to choose to stop or turn back. */
@@ -46,7 +51,7 @@ const AHEAD_M = 300;
  * screen readers; speech is opt-in so it never talks over one, and can be
  * hazards only (SMALL-03).
  */
-export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPosition, onReport, onNote, onPace, device }: Props) {
+export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPosition, onReport, onNote, onPace, device, v3 = false, to }: Props) {
   const online = useOnline();
   const unit = route.nav.unit ?? "kmh";
   const fmt = (m: number) => formatDistance(Math.max(0, m), unit);
@@ -159,6 +164,42 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   const ahead = route.nav.hazards.find((h) => h.at + h.length > along && h.at - along <= AHEAD_M) ?? null;
   const aheadIn = ahead ? Math.max(0, Math.round((ahead.at - along) / 10) * 10) : 0;
   const Icon = !next ? Flag : next.type === "board" || next.type === "alight" || next.type === "change" ? TrainFront : /left/i.test(next.short) ? CornerUpLeft : /right/i.test(next.short) ? CornerUpRight : next.type === "arrive" ? Flag : ArrowUp;
+
+  if (v3)
+    return (
+      <>
+        <p className="sr-only" aria-live="assertive">
+          {said}
+        </p>
+        <NavWay
+          route={route}
+          unit={unit}
+          to={to}
+          along={along}
+          toNext={p ? p.distanceToNext : (next?.at ?? 0)}
+          next={next}
+          arrived={!!p?.arrived}
+          offRoute={!!p?.offRoute}
+          onHazard={!!p?.hazard}
+          ahead={ahead}
+          aheadIn={aheadIn}
+          eta={eta}
+          minutes={minutes}
+          remaining={remaining}
+          mode={mode}
+          online={online}
+          speak={speak}
+          onSpeak={() => setSpeak(SPEAK_NEXT[speak])}
+          onNote={() => onNote(me.current)}
+          onReport={() => onReport(me.current)}
+          onEnd={() => {
+            reportPace();
+            onEnd();
+          }}
+          device={device}
+        />
+      </>
+    );
 
   return (
     <>

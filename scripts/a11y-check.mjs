@@ -576,6 +576,31 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     for (const p of problems) failures.push(`v3 route / ${p}`);
     await page.context().close();
   }
+  // Design v3 navigation (FEAT-87), in both layouts: axe light and dark, then 320 px at 200% text: nothing off the side, the
+  // next instruction and the journey panel apart, End in reach. No location, so the preview moves along the route.
+  // Both layouts while Richard chooses: the ribbon (default) and the card (`?nav=card`).
+  const big = { viewport: { width: 320, height: 640 }, zoom: true };
+  for (const [scheme, options, search] of [["ribbon, light", { colorScheme: "light" }], ["ribbon, dark", { colorScheme: "dark" }], ["ribbon, 320 px at 200% text", big], ["card, light", { colorScheme: "light" }, "?v3&nav=card"], ["card, dark", { colorScheme: "dark" }, "?v3&nav=card"], ["card, 320 px at 200% text", big, "?v3&nav=card"]]) {
+    const { page } = await route(options, search);
+    const problems = [];
+    await page.getByRole("button", { name: "Pull up for the way" }).click({ timeout: 90_000 });
+    await page.waitForTimeout(1600);
+    await page.getByRole("button", { name: "GO", exact: true }).click();
+    await page.getByRole("region", { name: "Next instruction" }).waitFor();
+    await page.waitForTimeout(1500);
+    if (options.zoom) {
+      const off = await offSide(page);
+      if (off) problems.push(`${off} element(s) run off the side: ${await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".maplibregl-map")).map((e) => `${e.tagName}.${e.className}`.slice(0, 60)).join(", "))}`);
+      const [top, bottom] = await page.evaluate(() => ["Next instruction", "Journey progress"].map((n) => document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().toJSON()));
+      if (top.bottom > bottom.top) problems.push(`the journey panel covers the next instruction (${Math.round(top.bottom)} > ${Math.round(bottom.top)})`);
+      const end = await page.getByRole("button", { name: "End", exact: true }).boundingBox();
+      if (!end) problems.push("End is not on screen");
+    } else await axe(page, `${scheme} / v3 navigation`);
+    if (!(await page.locator('[aria-label="The street you\'re on"]').count())) problems.push("no street band");
+    console.log(`v3 navigation, ${scheme}: ${problems.length ? problems.join("; ") : "fits, the band shows, End in reach"}`);
+    for (const p of problems) failures.push(`v3 navigation, ${scheme} / ${p}`);
+    await page.context().close();
+  }
   {
     const { page, asked } = await route({}, "");
     await page.getByText("Why this way?").waitFor({ timeout: 90_000 });
