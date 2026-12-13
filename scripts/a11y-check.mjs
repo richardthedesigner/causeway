@@ -506,7 +506,7 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
 // With the flag off the same route asks for no stone and no display face.
 {
   const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-  const route = async (options, search = "?v3") => {
+  const route = async (options, search = "?v3&v3dir=base") => {
     const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, ...options })).newPage();
     watchCsp(page, csp);
     const asked = [];
@@ -637,7 +637,7 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     watchCsp(page, csp);
     await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
     await page.clock.setFixedTime(new Date("2026-10-05T12:00:00Z"));
-    await page.goto(`${url}?v3`);
+    await page.goto(`${url}?v3&v3dir=base`);
     if (zoom) await page.addStyleTag({ content: "html { font-size: 200% !important }" });
     await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
     await page.waitForTimeout(800);
@@ -815,7 +815,7 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     const page = await (await browser.newContext({ ...options, ...hereIn("edinburgh") })).newPage();
     watchCsp(page, csp);
     await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
-    await page.goto(`${url}?v3`);
+    await page.goto(`${url}?v3&v3dir=base`);
     if (options.zoom) await page.addStyleTag({ content: "html { font-size: 200% !important }" });
     await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
     await page.waitForTimeout(1200);

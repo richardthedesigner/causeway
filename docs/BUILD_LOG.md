@@ -3,6 +3,15 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (design v3: On the street)
+
+FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder directions were built in the app and shot as stills; Richard chose On the street (D-093).
+- **Diagnosis**: everything was loud, the best idea (the streets as bands) was buried in identical green cards, home was the old app in new paint, the stone was a sticker, and a 94% sheet hid the map.
+- **On the street**: the map is the hero under a short sheet. The verdict comes first as a plate, then one bar to scale, one sentence ("278 m nobody has measured / 82% of the way measured for your chair"), the streets as a board with the unknown row inverted and the stone on it, and "Another way fits" when one does. Home is verdict-led rows. Light and dark.
+- **Kept for comparison** behind `?v3dir=line|signal|base` until Jonny's critique (FEAT-95).
+- **Critics**: the first ranked Street above Signal above Line; the second, against Google Maps, Apple Maps and Citymapper, scored Street 6 to 8. Its map points went to PR #106; the rest is FEAT-96.
+- **Checks**: typecheck, tests, web build, `pnpm a11y`, and `node scripts/v3dir-a11y.mjs street` (axe light and dark, 320 px at 200% text). Stills: `node scripts/v3dir-stills.mjs`, in `docs/ux/v3/directions/`.
+
 ## 2026-12-13 (security: the December advisories)
 
 SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the first step of CI, on `main` and every PR.
@@ -11,10 +20,12 @@ SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the firs
 - **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
 - **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
 
+
 ## 2026-12-13 (share a journey as a link)
 
 WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.
 - **Checked.** Unit tests for the link both ways and its checks (`apps/web/test/share-link.test.ts`). In the built app at 390 px: an Edinburgh link with a start opens straight on the route; a London link without one keeps the destination and asks where you're starting from. axe finds nothing, and every screen reflows at 200% text.
+
 
 ## 2026-12-13 (the proof, and the north-star roadmap)
 
@@ -22,6 +33,7 @@ WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.
 - **What it does.** 150 random trips of 300 m to 1.5 km per area, plus the acceptance journeys, same seed every run. Routes each with a general map's step-free option, then checks every stretch against six presets. Counts mapped barriers, ground we can't judge, and whether Causeway finds a way that fits. About a minute for all three areas.
 - **What it found.** For a manual wheelchair, the step-free way crosses a mapped barrier on 77% of trips in central Edinburgh and in Newcastle, and 66% in London's zone. Slopes are most of it. Causeway finds a way that fits for 56%, 61% and 83% of those, and says plainly when none does.
 - **Doubts.** LiDAR on multi-level ground (Canary Wharf reads Upper Bank Street as 26% downhill) and the steepest-10-m rule may push these up: DATA-36 and RES-13. Leaving out slopes on stretches under 15 m lowers them by 2 to 13 points.
+
 ## 2026-12-13 (navigation: stops left on a ride)
 
 FEAT-92. The nav plan's rides carry their stops. The navigator counts the stops left and, once the stop before yours has gone by, says "Get off at the next stop, Dean Bridge." rather than warning by distance alone. The v3 ride band counts down "4 stops" to "Get off next".

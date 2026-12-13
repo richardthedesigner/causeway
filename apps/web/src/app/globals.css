@@ -252,3 +252,46 @@ h1, h2, h3 { text-wrap: balance; }
 }
 :root[data-design="v3"] .v3-drench-ok { background: var(--ok-fill); }
 :root[data-design="v3"] .v3-drench-stop { background: var(--stop-fill); }
+
+/*
+  The bolder v3 directions (FEAT-88), exploration only: ?v3&v3dir=line|signal|street sets data-v3dir on <html>.
+  line and street: white paper and ink, no cream. signal: the home is a night departure board.
+*/
+:root[data-design="v3"]:is([data-v3dir="line"], [data-v3dir="street"]) {
+  --ground: #f2f1ee; --surface: #ffffff; --surface-2: #f2f1ee; --ink: #111110; --muted: #4f4c47; --line: #cfccc5;
+  --accent: #111110; --accent-ink: #ffffff; --focus: #111110; --glass: rgb(255 255 255 / 0.94);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-design="v3"][data-v3dir="street"]:not([data-theme="light"]) {
+    --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #4a423a;
+    --accent: #f5efe4; --accent-ink: #141210; --focus: #ffb800; --glass: rgb(20 18 16 / 0.94);
+    --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f;
+  }
+}
+:root[data-design="v3"][data-v3dir="signal"] {
+  --ground: #0b0a08; --surface: #0b0a08; --surface-2: #1d1a16; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
+  --accent: #f5efe4; --accent-ink: #0b0a08; --focus: #ffb800; --glass: rgb(11 10 8 / 0.94);
+  --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; color-scheme: dark;
+}
+/* Quick searches: plain words joined by slashes (filter words), not a run of outlined pills. */
+:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { flex-wrap: wrap; row-gap: 0; }
+:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] > button {
+  min-height: 44px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
+}
+:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { column-gap: 1.25rem; row-gap: 0; }
+/* Group headings: plain, never mono capitals. */
+:root[data-v3dir] [data-dir-home] [cmdk-group-heading] > span { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
+:root[data-v3dir] [data-dir-place] { padding-block: 0.625rem; }
+
+/* line: the search is the line's terminus: no box, a big question on a heavy rule. */
+:root[data-v3dir="line"] [data-dir-home] [cmdk-input-wrapper], :root[data-v3dir="line"] [data-dir-home] .border-2 {
+  border-width: 0 0 4px; border-radius: 0; background: none;
+}
+:root[data-v3dir="line"] [data-dir-home] [cmdk-input] { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; }
+
+/* signal: the question in huge type, saffron on night. */
+:root[data-v3dir="signal"] [data-dir-home] [cmdk-input] { font-family: var(--font-display); font-size: 2.25rem; font-weight: 800; font-stretch: 75%; }
+:root[data-v3dir="signal"] [data-dir-home] [cmdk-input]::placeholder { color: var(--muted); opacity: 1; font-weight: 700; }
+:root[data-v3dir="signal"] [data-dir-home] [cmdk-item][data-dir-place] { border-bottom: 1px solid #3b342c; border-radius: 0; }
+
+/* street: a floating search pill, and the places as a strip you swipe. */
