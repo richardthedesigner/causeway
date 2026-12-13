@@ -150,7 +150,7 @@
 .lineCond { margin-top: 0.125rem; font-size: 0.9375rem; color: var(--muted); }
 .lineBand[data-state="unknown"] .lineName { font-weight: 800; }
 .lineBand[data-state="unknown"] .lineCond { color: var(--ink); font-weight: 700; }
-.lineStone { flex: none; width: 76px; height: 64px; margin-top: 0.25rem; }
+.lineStone { flex: none; width: 60px; height: 50px; margin-top: 0.25rem; }
 .lineStart, .lineEnd { min-height: 2.25rem; align-items: center !important; }
 .lineStart::before, .lineEnd::before {
   content: ""; position: absolute; left: 8px; top: 50%; width: 24px; height: 24px; margin-top: -12px; box-sizing: border-box;
