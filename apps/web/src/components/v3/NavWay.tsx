@@ -39,6 +39,8 @@ export interface NavWayProps {
   onHazard: boolean;
   ahead: Hazard | null;
   aheadIn: number;
+  /** Stops left on the ride you're on, counting yours (FEAT-92). Null when not riding or the stops aren't known. */
+  stopsLeft?: number | null;
   eta: string;
   minutes: number;
   remaining: number;
@@ -145,7 +147,7 @@ export function NavWay(p: NavWayProps) {
           {p.arrived ? null : way ? (
             <ol role="list" aria-label="The way ahead, street by street" className={styles.way}>
               <li>
-                <NowBand placed={way.now} along={p.along} leftText={fmt(Math.round((ahead[0]?.inM ?? way.leftM) / 10) * 10)} />
+                <NowBand placed={way.now} along={p.along} leftText={fmt(Math.round((ahead[0]?.inM ?? way.leftM) / 10) * 10)} stopsLeft={p.stopsLeft} />
               </li>
               {ahead.map((a, i) => (
                 <AheadBand key={a.placed.i} a={a} fmt={fmt} stone={i === firstUnknown} />
@@ -230,7 +232,7 @@ export function NavWay(p: NavWayProps) {
 }
 
 /** The street you're on, as a band, with how much of it is behind you along its foot. */
-function NowBand({ placed, along, leftText }: { placed: PlacedBand; along: number; leftText: string }) {
+function NowBand({ placed, along, leftText, stopsLeft }: { placed: PlacedBand; along: number; leftText: string; stopsLeft?: number | null }) {
   const b = placed.band;
   const done = Math.min(100, Math.max(0, ((along - placed.from) / Math.max(1, placed.to - placed.from)) * 100));
   return (
@@ -242,7 +244,7 @@ function NowBand({ placed, along, leftText }: { placed: PlacedBand; along: numbe
       {b.state === "ride" ? (
         <span className={styles.left}>
           <Bus aria-hidden className="mr-1 inline size-5 align-[-2px]" strokeWidth={2.4} />
-          Ride
+          {stopsLeft === 1 ? "Get off next" : stopsLeft ? `${stopsLeft} stops` : "Ride"}
         </span>
       ) : (
         <span className={styles.left}>
