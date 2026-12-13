@@ -39,8 +39,8 @@ export interface NavPlan {
   length: number;
   maneuvers: Maneuver[];
   hazards: Hazard[];
-  /** Stretches where you're carried (bus, tram, train): [from, to] metres along, and where you get off. */
-  rides?: { from: number; to: number; alight: string }[];
+  /** Stretches where you're carried (bus, tram, train): [from, to] metres along, and where you get off. `stops`: metres along of each stop the vehicle calls at after you board, the last being yours (FEAT-92). */
+  rides?: { from: number; to: number; alight: string; stops?: number[] }[];
   /** Stretches a road-legal scooter drives on the carriageway, at road speed: [from, to] metres along. */
   roads?: { from: number; to: number }[];
   /** How this person reads distances, so the plan and what is said use the same one (D-074). Absent: kilometres. */
@@ -193,10 +193,14 @@ export function buildNavPlan(r: Route, p: Profile): NavPlan {
   hazards.sort((a, b) => a.at - b.at);
   const rides: NonNullable<NavPlan["rides"]> = [];
   let rideFrom: number | null = null;
+  let stops: number[] = [];
   r.steps.forEach((s, i) => {
-    if (s.edge.kind === "board" && s.forward) rideFrom = starts[i]!;
+    if (s.edge.kind === "board" && s.forward) {
+      rideFrom = starts[i]!;
+      stops = [];
+    } else if (s.edge.kind === "transit" && rideFrom !== null) stops.push(starts[i]! + s.edge.lengthM);
     else if (s.edge.kind === "board" && !s.forward && rideFrom !== null) {
-      rides.push({ from: rideFrom, to: starts[i]!, alight: (s.edge.name ?? "").split(", ")[0]! });
+      rides.push({ from: rideFrom, to: starts[i]!, alight: (s.edge.name ?? "").split(", ")[0]!, stops });
       rideFrom = null;
     }
   });
@@ -237,6 +241,8 @@ export interface Progress {
   announceKind: "arrive" | "alight" | "off-route" | "hazard" | "turn" | null;
   /** The hazard within warning range, for the banner. */
   hazard: (Hazard & { inM: number }) | null;
+  /** On a ride whose stops are known: how many stops until yours, counting yours (1 = get off at the next one). Otherwise null. */
+  stopsLeft: number | null;
 }
 
 const OFF_ROUTE_M = 25;
@@ -279,7 +285,11 @@ export class Navigator {
     const offRoute = this.offCount >= 2;
     const rideNow = (this.plan.rides ?? []).find((r) => this.along >= r.from - 5 && this.along < r.to);
     const alightKey = rideNow ? `alight:${rideNow.to}` : null;
-    const alightSoon = rideNow && rideNow.to - this.along <= ALIGHT_WARN_M && !this.said.has(alightKey!);
+    // Stops still ahead; one passes when you are within a few metres of it, as the bus pulls in.
+    const stopsLeft = rideNow?.stops?.length ? rideNow.stops.filter((x) => x > this.along + 20).length || 1 : null;
+    // Warn once, at whichever comes first: the stop before yours, or ALIGHT_WARN_M out.
+    const nextIsYours = stopsLeft === 1 && (rideNow?.stops?.length ?? 0) > 1;
+    const alightSoon = rideNow && (rideNow.to - this.along <= ALIGHT_WARN_M || nextIsYours) && !this.said.has(alightKey!);
     const arrived = this.plan.length - this.along < 15;
     const next = this.plan.maneuvers.find((m) => m.at > this.along + 2) ?? null;
     const distanceToNext = next ? Math.max(0, next.at - this.along) : 0;
@@ -294,7 +304,7 @@ export class Navigator {
       announceKind = "arrive";
       this.said.add("arrive");
     } else if (alightSoon) {
-      announce = `Get ready to get off. Your stop is ${rideNow!.alight}.`;
+      announce = nextIsYours ? `Get off at the next stop, ${rideNow!.alight}.` : `Get ready to get off. Your stop is ${rideNow!.alight}.`;
       announceKind = "alight";
       this.said.add(alightKey!);
     } else if (offRoute && !this.said.has(`off:${Math.round(this.along / 50)}`)) {
@@ -327,6 +337,7 @@ export class Navigator {
       announce,
       announceKind,
       hazard: banner ? { ...banner, inM: Math.max(0, Math.round(banner.at - this.along)) } : null,
+      stopsLeft,
     };
   }
 }

@@ -183,6 +183,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
           onHazard={!!p?.hazard}
           ahead={ahead}
           aheadIn={aheadIn}
+          stopsLeft={p?.stopsLeft ?? null}
           eta={eta}
           minutes={minutes}
           remaining={remaining}
