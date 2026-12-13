@@ -576,12 +576,10 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     for (const p of problems) failures.push(`v3 route / ${p}`);
     await page.context().close();
   }
-  // Design v3 navigation (FEAT-87), in both layouts: axe light and dark, then 320 px at 200% text: nothing off the side, the
+  // Design v3 navigation (FEAT-87, the ribbon): axe light and dark, then 320 px at 200% text: nothing off the side, the
   // next instruction and the journey panel apart, End in reach. No location, so the preview moves along the route.
-  // Both layouts while Richard chooses: the ribbon (default) and the card (`?nav=card`).
-  const big = { viewport: { width: 320, height: 640 }, zoom: true };
-  for (const [scheme, options, search] of [["ribbon, light", { colorScheme: "light" }], ["ribbon, dark", { colorScheme: "dark" }], ["ribbon, 320 px at 200% text", big], ["card, light", { colorScheme: "light" }, "?v3&nav=card"], ["card, dark", { colorScheme: "dark" }, "?v3&nav=card"], ["card, 320 px at 200% text", big, "?v3&nav=card"]]) {
-    const { page } = await route(options, search);
+  for (const [scheme, options] of [["light", { colorScheme: "light" }], ["dark", { colorScheme: "dark" }], ["320 px at 200% text", { viewport: { width: 320, height: 640 }, zoom: true }]]) {
+    const { page } = await route(options);
     const problems = [];
     await page.getByRole("button", { name: "Pull up for the way" }).click({ timeout: 90_000 });
     await page.waitForTimeout(1600);
@@ -596,7 +594,7 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
       const end = await page.getByRole("button", { name: "End", exact: true }).boundingBox();
       if (!end) problems.push("End is not on screen");
     } else await axe(page, `${scheme} / v3 navigation`);
-    if (!(await page.locator('[aria-label="The street you\'re on"]').count())) problems.push("no street band");
+    if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
     console.log(`v3 navigation, ${scheme}: ${problems.length ? problems.join("; ") : "fits, the band shows, End in reach"}`);
     for (const p of problems) failures.push(`v3 navigation, ${scheme} / ${p}`);
     await page.context().close();

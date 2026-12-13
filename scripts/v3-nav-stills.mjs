@@ -1,14 +1,13 @@
 /**
  * Stills of design v3's navigation screen (FEAT-87): Warrender Park Road to the
  * Grassmarket in preview, light and dark, 390 px and 320 px at 200% text.
- *   pnpm web:build && LAYOUT=card|ribbon node scripts/v3-nav-stills.mjs [outdir] [destination] [start]
+ *   pnpm web:build && node scripts/v3-nav-stills.mjs [outdir] [destination] [start]
  */
 import { hereIn, launchBrowser, serveOut } from "./serve-out.mjs";
 
 const out = process.argv[2] ?? "/tmp/stills";
 const dest = process.argv[3] ?? "Grassmarket";
 const from = process.argv[4] ?? "Warrender Park Road";
-const layout = process.env.LAYOUT ?? "card";
 const server = await serveOut();
 const browser = await launchBrowser();
 const shoot = async (scheme, width, height, big, times) => {
@@ -21,7 +20,7 @@ const shoot = async (scheme, width, height, big, times) => {
     const si = window.setInterval.bind(window);
     window.setInterval = (fn, ms, ...a) => si(fn, ms === 500 && window.__fast ? 25 : ms, ...a);
   });
-  await page.goto(`${server.url}?v3&nav=${layout}`);
+  await page.goto(`${server.url}?v3`);
   if (big) await page.addStyleTag({ content: "html{font-size:200% !important}" });
   await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
   await page.waitForTimeout(800);
@@ -39,7 +38,7 @@ const shoot = async (scheme, width, height, big, times) => {
   for (const t of times) {
     await page.waitForTimeout((t - t0) / 20);
     t0 = t;
-    const name = `${out}/nav-${layout}-${scheme}-${width}${big ? "-200" : ""}-${String(Math.round(t / 1000)).padStart(3, "0")}s.png`;
+    const name = `${out}/nav-${scheme}-${width}${big ? "-200" : ""}-${String(Math.round(t / 1000)).padStart(3, "0")}s.png`;
     await page.screenshot({ path: name });
     console.log(name);
   }

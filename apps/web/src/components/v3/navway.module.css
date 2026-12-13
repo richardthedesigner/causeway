@@ -185,15 +185,6 @@
   font-size: 1.125rem;
   line-height: 1.15;
 }
-/* Unmeasured ground ahead: the unlit band, with the stone. */
-.ahead[data-kind="unknown"] {
-  border-color: var(--unknown-edge);
-  background: var(--moment-ground) repeating-linear-gradient(135deg, transparent 0 10px, var(--unknown-hatch) 10px 20px);
-  color: var(--caution-fill);
-}
-.ahead[data-kind="unknown"] .in {
-  color: var(--moment-ink);
-}
 /* On unmeasured ground now: an invitation to say what it's like. */
 .tell {
   min-height: 48px;
@@ -290,34 +281,6 @@
   height: 5px;
   background: currentColor;
   opacity: 0.55;
-}
-.next {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding: 0.25rem 0.25rem 0;
-  color: var(--moment-muted);
-  font-size: 0.9375rem;
-}
-.next b {
-  color: var(--moment-ink);
-  font-family: var(--font-display);
-  overflow-wrap: anywhere;
-}
-.chip {
-  flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  border: 2px solid transparent;
-  border-radius: 4px;
-  background: var(--ok-fill);
-}
-.chip[data-state="unknown"] {
-  border-color: var(--caution-fill);
-  background: transparent;
-}
-.chip[data-state="ride"] {
-  background: var(--moment-muted);
 }
 
 /* ------------------------------------------------------------ arrive by */

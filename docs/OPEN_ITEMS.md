@@ -10,7 +10,6 @@ Last updated: 2026-12-12.
 |---|---|---|---|
 | Overturn any of the design v3 defaults if you disagree: controls at the bottom, Bricolage for display, no mono section labels on v3, the moment for new results only, Undo in, measured-stretch alert out, mint measured bands, the blocked band last, no "Adds n min" ([D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults)) | The build starts on these defaults behind a flag; changing one later is cheap | A decision, when you like | [DESIGN_V3_HANDOFF.md](handoff/DESIGN_V3_HANDOFF.md) |
 | Look at design v3 across the app (open the site with `?v3`), then pass the build to Jonny for a critique (FEAT-84). Then say when it defaults on for everyone | Until then only people who open `?v3` see it | 15 minutes, then a word | [D-089](DECISIONS.md#d-089-design-v3-for-the-whole-app-build-first-jonny-critiques-after) |
-| Pick v3's navigation layout: the ribbon (the way as bands, the default) or the card (`?nav=card`). Stills on PR #107 (FEAT-87) | The other one is deleted before the flag defaults on | 5 minutes, then a word | [D-091](DECISIONS.md#d-091-design-v3-navigation-the-way-ahead-as-bands-two-layouts-until-richard-picks) |
 | Try design v3 with VoiceOver (iPhone, Safari) and TalkBack (Android, Chrome): the moment and the unfolded way for a route that fits, one that's unsure and one that doesn't fit (STAB-27) | Only Chromium's accessibility tree and axe were checked (FEAT-69). A real screen reader is the test that counts, and it needs a phone | About 20 minutes | [ROADMAP](ROADMAP.md) STAB-27 |
 | Enable more sign-in methods in Supabase Auth: email with our own sender, passkeys, then Apple and Google (FEAT-60 to FEAT-62) | Accounts (FEAT-27, FEAT-28, FEAT-33) need them. Not before the go-ahead on accounts (FEAT-26) | About 15 minutes each, Apple needs a developer account | [ROADMAP](ROADMAP.md) FEAT-60 |
 | Name who checks flagged community reports and photos each week (SEC-11) | Photos stay hidden and flagged reports stay down until someone looks | A decision | [BACKEND.md](BACKEND.md) |
@@ -77,6 +76,7 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-13: Richard chose the ribbon for v3 navigation; the card layout is deleted (D-091, FEAT-87, PR #107).
 - 2026-12-12: Richard chose to build v3 for the whole app now and have Jonny critique the build, instead of waiting for Jonny's handoff (D-089, FEAT-80).
 - 2026-11-24: Richard watched the v3 design review on PR #97 and approved the route result as built. The flag stays off by default until the whole app is in v3 (FEAT-80).
 - 2026-10-09: the Causeway Supabase project exists (`rlcppigbsggjrhkvexmb`, London) with migrations 0001 to 0010, anonymous sign-ins and the two Vercel variables. The Turnstile site key is noted on SEC-09; CAPTCHA protection stays off until the app sends a token.

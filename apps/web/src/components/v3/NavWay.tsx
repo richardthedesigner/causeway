@@ -2,7 +2,7 @@
 import type { Hazard, Maneuver } from "@causeway/router";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
 import { Accessibility, ArrowUp, Bus, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TriangleAlert, Undo2, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { NoSignal } from "@/components/NoSignal";
 import { RouteStrip } from "@/components/RouteStrip";
 import type { PlannedRoute } from "@/lib/plan-types";
@@ -53,18 +53,18 @@ export interface NavWayProps {
 }
 
 /**
- * Turn-by-turn in design v3 (FEAT-87). Its own layout, not today's screen on
- * new tokens. Three things at a glance, top to bottom of importance:
+ * Turn-by-turn in design v3 (FEAT-87, D-091): the ribbon. Its own layout, not
+ * today's screen on new tokens.
  *
  * 1. The next turn: the distance as a large figure (the route moment's time
  *    treatment), what to do in words, and "Then" when the turn after follows
  *    close behind (Apple Maps, Google Maps). The glyph sits on the fill of
  *    the ground you turn into, so a turn into unmeasured ground looks it.
- * 2. What's coming: a hazard within 300 m, or an unmeasured stretch, drawn as
- *    the unfolded way draws it, with the stone. Before you reach it, so you
- *    can choose to stop or turn back (D-036).
- * 3. The street you're on, as a band, with what's left of it and the next
- *    street underneath. The way you saw before GO, now walked.
+ * 2. A hazard within 300 m (steep, setts, a kerb), before you reach it, so
+ *    you can choose to stop or turn back (D-036).
+ * 3. The way ahead as street bands, the ones you saw before GO, with you on
+ *    the first and what's left of it. Turns are the joins between bands; the
+ *    first unmeasured band ahead carries the stone.
  *
  * End sits where GO was. Arriving is a moment of its own. Every control is
  * at the bottom (D-035). Colour never says anything alone: each band, tile
@@ -82,14 +82,12 @@ export function NavWay(p: NavWayProps) {
   const ThenGlyph = then ? GLYPH[turnGlyph(then)] : null;
   const unknownAhead = p.ahead?.kind === "unknown";
   const here = p.aheadIn <= 5;
-  const layout = useLayout();
-  const ribbon = layout === "ribbon";
   // On ground nobody has measured: Report becomes the invitation to say what it's like (the loop, D-084).
   const onUnknown = way?.now.band.state === "unknown" || (unknownAhead && here);
-  const ahead = ribbon ? bandsAhead(placed, route.nav.maneuvers, p.along) : [];
+  const ahead = bandsAhead(placed, route.nav.maneuvers, p.along);
   const firstUnknown = ahead.findIndex((a) => a.placed.band.state === "unknown");
-  // In the ribbon the unlit band ahead is drawn in place, so only other hazards get a card.
-  const card = p.ahead && !p.arrived && !(ribbon && unknownAhead) ? p.ahead : null;
+  // Unmeasured ground is drawn in place in the ribbon, so only other hazards get a card.
+  const card = p.ahead && !p.arrived && !unknownAhead ? p.ahead : null;
 
   return (
     <>
@@ -128,38 +126,30 @@ export function NavWay(p: NavWayProps) {
           </div>
         )}
         {card ? (
-          <div className={styles.ahead} data-kind={unknownAhead ? "unknown" : "hazard"} data-here={here || p.onHazard ? "" : undefined}>
-            {unknownAhead ? null : <TriangleAlert aria-hidden className="size-7 shrink-0" strokeWidth={2.4} />}
+          <div className={styles.ahead} data-kind="hazard" data-here={here || p.onHazard ? "" : undefined}>
+            <TriangleAlert aria-hidden className="size-7 shrink-0" strokeWidth={2.4} />
             <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               <p>
-                <b>{unknownAhead ? (here ? "Nobody has measured this" : "Nobody has measured") : card.title}</b>
+                <b>{card.title}</b>
                 {card.detail ? <span className="block text-[0.9375rem]">{card.detail[0]!.toUpperCase() + card.detail.slice(1)}</span> : null}
                 <span className={styles.in}>{here ? "Here now" : `In ${fmt(p.aheadIn)}`}</span>
               </p>
             </div>
-            {unknownAhead ? <Stone state="unsure" size={72} idle={!here} /> : null}
           </div>
         ) : null}
       </section>
 
-      <section aria-label="Journey progress" className={styles.bottom} data-layout={p.arrived ? "arrived" : layout}>
+      <section aria-label="Journey progress" className={styles.bottom} data-layout={p.arrived ? "arrived" : "ribbon"}>
         {/* Focusable so the way ahead can be scrolled from the keyboard (axe: scrollable-region-focusable). */}
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="The way ahead">
           {p.arrived ? null : way ? (
-            <ol role="list" aria-label="The street you're on" className={styles.way}>
+            <ol role="list" aria-label="The way ahead, street by street" className={styles.way}>
               <li>
-                <NowBand placed={way.now} along={p.along} big={ribbon} leftText={fmt(Math.round((ahead[0]?.inM ?? way.leftM) / 10) * 10)} />
+                <NowBand placed={way.now} along={p.along} leftText={fmt(Math.round((ahead[0]?.inM ?? way.leftM) / 10) * 10)} />
               </li>
-              {ribbon
-                ? ahead.map((a, i) => <AheadBand key={a.placed.i} a={a} fmt={fmt} stone={i === firstUnknown} />)
-                : way.next ? (
-                    <li className={styles.next}>
-                      <span aria-hidden className={styles.chip} data-state={way.next.band.state} />
-                      <span className="min-w-0">
-                        Next <b>{way.next.band.name}</b> / {way.next.band.state === "unknown" ? "nobody has measured" : way.next.band.condition.toLowerCase()}
-                      </span>
-                    </li>
-                  ) : null}
+              {ahead.map((a, i) => (
+                <AheadBand key={a.placed.i} a={a} fmt={fmt} stone={i === firstUnknown} />
+              ))}
             </ol>
           ) : (
             <RouteStrip strip={route.strip} along={p.along} unit={unit} />
@@ -239,28 +229,12 @@ export function NavWay(p: NavWayProps) {
   );
 }
 
-/** Which navigation layout to show: "ribbon" (default) or "card". `?nav=card` or `?nav=ribbon` sets it and it is remembered on this phone. A review toggle until Richard picks one (FEAT-87). */
-const LAYOUT_KEY = "cw-nav-layout";
-function useLayout(): "card" | "ribbon" {
-  const [layout, setLayout] = useState<"card" | "ribbon">("ribbon");
-  useEffect(() => {
-    try {
-      const asked = new URLSearchParams(location.search).get("nav");
-      if (asked === "ribbon" || asked === "card") localStorage.setItem(LAYOUT_KEY, asked);
-      setLayout(localStorage.getItem(LAYOUT_KEY) === "card" ? "card" : "ribbon");
-    } catch {
-      setLayout("ribbon");
-    }
-  }, []);
-  return layout;
-}
-
 /** The street you're on, as a band, with how much of it is behind you along its foot. */
-function NowBand({ placed, along, big, leftText }: { placed: PlacedBand; along: number; big: boolean; leftText: string }) {
+function NowBand({ placed, along, leftText }: { placed: PlacedBand; along: number; leftText: string }) {
   const b = placed.band;
   const done = Math.min(100, Math.max(0, ((along - placed.from) / Math.max(1, placed.to - placed.from)) * 100));
   return (
-    <div className={styles.now} data-state={b.state} data-big={big ? "" : undefined}>
+    <div className={styles.now} data-state={b.state} data-big="">
       <span className="min-w-0 flex-[1_1_9rem]">
         <span className={styles.name}>{b.name}</span>
         <span className={styles.cond}>{b.condition}</span>
@@ -270,14 +244,12 @@ function NowBand({ placed, along, big, leftText }: { placed: PlacedBand; along: 
           <Bus aria-hidden className="mr-1 inline size-5 align-[-2px]" strokeWidth={2.4} />
           Ride
         </span>
-      ) : big ? (
+      ) : (
         <span className={styles.left}>
           <span className="sr-only">, </span>
           <Big text={leftText} />
           <span className="sr-only"> left on this street</span>
         </span>
-      ) : (
-        <span className="sr-only">, about {leftText} left on this street</span>
       )}
       <span aria-hidden className={styles.done} style={{ width: `${done}%` }} />
     </div>
