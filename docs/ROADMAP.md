@@ -262,6 +262,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SEC-25 | Score the headers on securityheaders.com | S | later | todo | Richard | Split from SEC-12. Unblocked by DEP-07: score `causeway.richardthedesigner.com`. The scorer refuses cloud sessions (403), so it needs a browser. All six headers it grades are sent |
 | SEC-26 | Pin `search_path` on trigger functions: `extensions` for the community report trigger (PostGIS), `public` for the rest | S | now | done (2026-10-09) | Claude | Migration `0010`. 0009's trigger couldn't find `st_intersects` on Supabase, so no community report saved; fixed live by hand first |
 | SEC-27 | Serve Atkinson Hyperlegible from our own origin, then drop Google Fonts from `layout.tsx` and the Content Security Policy | S | later | todo | Claude | Found doing FEAT-65. Every visit asks Google for the typeface, and it is not cached for offline. Bricolage already ships this way (`apps/web/src/app/type/`) |
+| SEC-28 | Patch the December 2026 advisories that fail `pnpm audit`: Next.js 16.4.0 and below (two critical RCEs, one high DoS), zod via knip, vite via vitest | S | now | doing (2026-12-13, `claude/project-thread-jezkvn`) | Claude | Production is a static export (`output: "export"`), so no Next server runs there. Also clears STAB-24 if nothing else fails the audit |
 | SEC-11 | Name the weekly reviewer for flags, photos and reports | S | later | blocked | Richard | [BACKEND.md](BACKEND.md). Only once sharing is on |
 
 ## Stability and testing
