@@ -274,7 +274,7 @@ h1, h2, h3 { text-wrap: balance; }
   --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; color-scheme: dark;
 }
 /* Quick searches: plain words joined by slashes (filter words), not a run of outlined pills. */
-:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { gap: 0; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { flex-wrap: wrap; row-gap: 0; }
 :root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] > button {
   min-height: 44px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
 }
