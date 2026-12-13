@@ -278,7 +278,7 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] > button {
   min-height: 44px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
 }
-:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { gap: 1.25rem; }
+:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { column-gap: 1.25rem; row-gap: 0; }
 /* Group headings: plain, never mono capitals. */
 :root[data-v3dir] [data-dir-home] [cmdk-group-heading] > span { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
 :root[data-v3dir] [data-dir-place] { padding-block: 0.625rem; }
