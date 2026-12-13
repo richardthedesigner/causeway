@@ -78,11 +78,12 @@ jobs:
           pnpm build:footways || echo "::warning::council footways failed"
           pnpm build:floods || echo "::warning::flood areas failed"
         continue-on-error: true
-      - name: Park gates, OSM notes, the Toilet Map and bank holidays
+      - name: Park gates, OSM notes, the Toilet Map, OpenBenches and bank holidays
         run: |
           pnpm build:greenspace || echo "::warning::park gates failed"
           pnpm build:osm-notes || echo "::warning::OSM notes failed"
           pnpm build:toilets || echo "::warning::Toilet Map failed"
+          pnpm build:benches || echo "::warning::OpenBenches failed"
           pnpm build:holidays || echo "::warning::bank holidays failed"
         continue-on-error: true
 
@@ -139,6 +140,7 @@ jobs:
             data/places/*.greenspace.json
             data/places/*.osm-notes.json
             data/places/*.toiletmap.json
+            data/places/*.openbenches.json
             data/transit/*/bus.json
             data/live/*.works.json
             data/live/*.flood-areas.json

@@ -27,6 +27,8 @@ export interface City {
   osmNotes?: string;
   /** The Great British Public Toilet Map, cut to this city (DATA-09). */
   toiletMap?: string;
+  /** OpenBenches, cut to this city (DATA-37): benches OSM lacks join the rest stops. */
+  benches?: string;
   /** UKHSA region for heat and cold health alerts (England only, D-066). */
   ukhsaRegion?: { code: string; name: string };
   /** SEPA's Water of Leith level at Murrayfield (Edinburgh, D-066). */
@@ -40,7 +42,7 @@ export interface City {
   credit: string;
 }
 
-const OSM = "Map data © OpenStreetMap contributors (ODbL). Base map: Protomaps. Extra places: Overture Maps Foundation (CDLA Permissive 2.0). Bus timetables: Bus Open Data Service, Open Government Licence v3.0. Toilets: Great British Public Toilet Map, Public Convenience Ltd (CC BY 4.0). Starting limits for kerbs and rest stops: Inclusive Mobility (Department for Transport, 2021), Open Government Licence v3.0. Weather and gusts: Open-Meteo (CC BY 4.0). Air quality, pollen and UV: Copernicus Atmosphere Monitoring Service, via Open-Meteo.";
+const OSM = "Map data © OpenStreetMap contributors (ODbL). Base map: Protomaps. Extra places: Overture Maps Foundation (CDLA Permissive 2.0). Bus timetables: Bus Open Data Service, Open Government Licence v3.0. Toilets: Great British Public Toilet Map, Public Convenience Ltd (CC BY 4.0). Extra benches: OpenBenches contributors (CC BY-SA 4.0). Starting limits for kerbs and rest stops: Inclusive Mobility (Department for Transport, 2021), Open Government Licence v3.0. Weather and gusts: Open-Meteo (CC BY 4.0). Air quality, pollen and UV: Copernicus Atmosphere Monitoring Service, via Open-Meteo.";
 const UKHSA = "Heat and cold health alerts: UK Health Security Agency, Open Government Licence v3.0.";
 
 export const CITIES: City[] = [
@@ -57,6 +59,7 @@ export const CITIES: City[] = [
     greenspace: "places/edinburgh-central.greenspace.json",
     osmNotes: "places/edinburgh-central.osm-notes.json",
     toiletMap: "places/edinburgh-central.toiletmap.json",
+    benches: "places/edinburgh-central.openbenches.json",
     riverLevel: true,
     holidays: "scotland",
     liveLifts: false,
@@ -85,6 +88,7 @@ export const CITIES: City[] = [
     greenspace: "places/newcastle-gateshead.greenspace.json",
     osmNotes: "places/newcastle-gateshead.osm-notes.json",
     toiletMap: "places/newcastle-gateshead.toiletmap.json",
+    benches: "places/newcastle-gateshead.openbenches.json",
     ukhsaRegion: { code: "E12000001", name: "North East" },
     holidays: "england-and-wales",
     liveLifts: false,
@@ -111,6 +115,7 @@ export const CITIES: City[] = [
     greenspace: "places/london-jubilee.greenspace.json",
     osmNotes: "places/london-jubilee.osm-notes.json",
     toiletMap: "places/london-jubilee.toiletmap.json",
+    benches: "places/london-jubilee.openbenches.json",
     holidays: "england-and-wales",
     network: "graph/london-network.json",
     ukhsaRegion: { code: "E12000007", name: "London" },
