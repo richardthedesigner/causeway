@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (OpenBenches, new data rows, Ireland)
+
+DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.
+- **OpenBenches as rest stops**: `pnpm build:benches` cuts OpenBenches (CC BY-SA 4.0) to each city. Benches OSM lacks join the graph before the router indexes rest stops, so "More benches" counts them. Added to the weekly refresh; openbenches.org is blocked from the cloud container, so the first data comes from the refresh.
+- **Roadmap**: DATA-37 to DATA-47 from re-ranking the survey's unbuilt finds. DATA-38 (National Rail station data) waits on Rail Data Marketplace registration.
+- **Ireland**: first look recorded in [DATA_SURVEY_UK §13](DATA_SURVEY_UK.md#13-ireland-first-look).
+- **Licence emails**: Edinburgh and Glasgow drafted in [ACCESS_REQUESTS.md](plans/ACCESS_REQUESTS.md) for Richard to send.
+
 ## 2026-12-13 (design v3: the list lights the map)
 
 FEAT-74, FEAT-89, FEAT-90, PR #106. D-090 addendum.
