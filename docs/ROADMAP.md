@@ -59,6 +59,22 @@ The next five things to pick up, in order.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
+## Beat the best
+
+Richard, 2026-12-13: be the best product in the industry, above Google Maps. Benchmark, strategy and ranking: [NORTH_STAR.md](plans/NORTH_STAR.md). In rank order.
+
+| ID | Task | Size | Priority | Status | Who | Notes |
+|---|---|---|---|---|---|---|
+| WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | doing | Claude | 2026-12-13, branch `claude/project-thread-xyhx6d`. Public page only with Richard's yes |
+| WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. Roughly £400 to £640 (To confirm) |
+| WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
+| WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | todo | Claude | FEAT-11, then FEAT-12 |
+| WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
+| WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
+| WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
+| WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
+| WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
+
 ## Data and coverage
 
 Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day of work (survey §8).
@@ -383,6 +399,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-13: Added "Beat the best" (WIN-01 to WIN-09) from [NORTH_STAR.md](plans/NORTH_STAR.md). WIN-01 claimed.
 - 2026-11-24: FEAT-64 done in PR #97: design v3's route result built (FEAT-65 to FEAT-69, D-088) and approved by Richard as built. The flag stays off by default until FEAT-80. FEAT-73 (the expressive stone) waits on Jonny.
 - 2026-11-23: Added FEAT-80: v3 only reaches the route result, so the rest of the app goes back to Jonny for a full redesign.
 - 2026-11-23: FEAT-64: removed duplicate DEF-04 to DEF-07 rows left by a merge; kept the newest of each.
