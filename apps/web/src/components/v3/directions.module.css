@@ -219,3 +219,6 @@
 .stCallout[data-state="measured"] { border-color: var(--ok-fill); background: #dff6ea; }
 .stCallout b { font-family: var(--font-display); font-size: 1.25rem; }
 .stSum { margin: 0.75rem 20px 0; font-size: 0.9375rem; color: var(--muted); }
+/* Notes under the way: muted ink of each ground, never the night screen's muted (which fails on white). */
+.rest :global(p) { color: var(--muted); }
+.way_signal .rest :global(p) { color: var(--fill-ink); }
