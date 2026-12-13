@@ -48,9 +48,7 @@ export function DirTripHead(p: { dir: V3Direction; deviceLabel: string; leave: s
       <button type="button" aria-expanded={p.open} aria-controls={p.controls} onClick={p.onToggle}>
         {p.dir === "line" ? <span aria-hidden className={styles.origin} /> : null}
         <span className={styles.tripWords}>
-          <span>From here</span>
-          <span>{p.deviceLabel}</span>
-          <span>{p.leave === "now" ? "Leaving now" : `Leaving ${p.leave}`}</span>
+          <span>{p.leave === "now" ? "Leaving now" : `Leaving ${p.leave}`}, from here</span>
           <span>{p.ground}</span>
         </span>
         <ChevronDown aria-hidden className={cn("size-5 shrink-0 transition-transform", p.open && "rotate-180")} />
@@ -134,8 +132,8 @@ function Heading(p: Inner & { className?: string; children?: ReactNode }) {
 /** Each stretch's height on the line: to scale, with a floor so a short street still holds its name. */
 function scale(bands: StreetBand[]) {
   const walk = bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0) || 1;
-  const k = 440 / walk;
-  return (b: StreetBand) => (b.state === "ride" ? 96 : b.state === "blocked" ? 72 : Math.max(52, Math.min(220, b.m * k)));
+  const k = 900 / walk;
+  return (b: StreetBand) => (b.state === "ride" ? 96 : b.state === "blocked" ? 72 : Math.max(56, Math.min(480, b.m * k)));
 }
 
 function LineWay(p: Inner) {
@@ -169,16 +167,13 @@ function LineWay(p: Inner) {
                   {b.state === "blocked" ? <CircleX className="mr-1 inline size-5 align-[-3px]" strokeWidth={2.4} /> : null}
                   {b.name}
                 </span>
-                <span className={styles.lineCond}>
-                  {b.condition}
-                  {b.state === "measured" || b.state === "unknown" ? (
-                    <>
-                      {" / "}
-                      {formatDistance(b.m, p.unit, { precise: true })}
-                    </>
-                  ) : null}
-                </span>
+                <span className={styles.lineCond}>{b.condition}</span>
               </span>
+              {b.state === "measured" || b.state === "unknown" ? (
+                <span aria-hidden className={styles.lineM}>
+                  <Dist m={b.m} unit={p.unit} />
+                </span>
+              ) : null}
               {i === p.stoneAt ? <span aria-hidden data-stone-target className={styles.lineStone} /> : null}
             </li>
           ))}
@@ -195,6 +190,7 @@ function LineWay(p: Inner) {
 /* B: Signal -------------------------------------------------------------- */
 
 function SignalWay(p: Inner) {
+  const most = Math.max(1, ...p.bands.filter((b) => b.state !== "ride").map((b) => b.m));
   return (
     <>
       <header className={styles.sigHead}>
@@ -219,6 +215,7 @@ function SignalWay(p: Inner) {
                 {b.state === "ride" ? <Bus className="mr-1.5 inline size-6 align-[-3px]" strokeWidth={2.6} /> : null}
                 {b.name}
                 <small>{b.condition}</small>
+                {b.state === "measured" || b.state === "unknown" ? <i className={styles.sigScale} style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
               </span>
               <span aria-hidden className={styles.sigRight}>
                 {i === p.stoneAt ? <span data-stone-target className={styles.sigStone} /> : null}
@@ -241,16 +238,11 @@ function StreetWay(p: Inner) {
   return (
     <>
       <header className={styles.stHead}>
-        <div className={styles.stTop}>
-          <span className={styles.stWord}>{p.word}</span>
-          {p.minutes !== null ? (
-            <span className={cn(styles.stMin, "tabular")}>
-              {p.minutes}
-              <small> min</small>
-            </span>
-          ) : null}
-        </div>
-        <Heading {...p} className={styles.stDest} />
+        <p className={styles.stWord}>{p.word}</p>
+        <Heading {...p} className={styles.stDest}>
+          {p.to}
+          {p.minutes !== null ? <span className="tabular">, {p.minutes} min</span> : null}
+        </Heading>
       </header>
       <div className={styles.stBarWrap}>
         <ol role="list" aria-label="The way, street by street" className={styles.stBar}>
