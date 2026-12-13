@@ -128,6 +128,35 @@ describe("Navigator on a bus", () => {
   });
 });
 
+describe("Navigator counts the stops (FEAT-92)", () => {
+  const M = 1 / (111_320 * Math.cos((55.95 * Math.PI) / 180));
+  const xs = [0, 200, 2000, 2200];
+  // Four stops after boarding: 600, 1100, 1500 and yours at 2000. Far apart, so the stop before yours comes first.
+  const plan = {
+    coords: xs.map((x) => [-3.2 + x * M, 55.95] as [number, number]),
+    cum: xs,
+    length: 2200,
+    maneuvers: [],
+    hazards: [],
+    rides: [{ from: 200, to: 2000, alight: "Dean Bridge", stops: [600, 1100, 1500, 2000] }],
+  };
+  const at = (x: number) => [-3.2 + x * M, 55.95] as const;
+  it("counts down, and says to get off at the next stop once the one before yours has passed", () => {
+    const nav = new Navigator(plan);
+    expect(nav.update(...at(100)).stopsLeft).toBeNull();
+    expect(nav.update(...at(300)).stopsLeft).toBe(4);
+    expect(nav.update(...at(700)).stopsLeft).toBe(3);
+    const before = nav.update(...at(1400));
+    expect(before.stopsLeft).toBe(2);
+    expect(before.announce).toBeNull();
+    const after = nav.update(...at(1520));
+    expect(after.stopsLeft).toBe(1);
+    expect(after.announceKind).toBe("alight");
+    expect(after.announce).toBe("Get off at the next stop, Dean Bridge.");
+    expect(nav.update(...at(1700)).announce).toBeNull(); // said once
+  });
+});
+
 describe("navigation in miles mode (SMALL-02)", () => {
   const mph = { ...PRESETS["manual-wheelchair"], speedUnit: "mph" as const };
   it("plans and says distances in yards and miles, never metres", () => {
