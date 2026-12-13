@@ -1,0 +1,221 @@
+/*
+  The bolder v3 directions (FEAT-88). Exploration, drawn only with ?v3&v3dir=line|signal|street.
+  One rule across all three: the action colour is ink, never a verdict colour, so a verdict colour
+  means one thing only (the approved v3 used saffron for both GO and Unsure).
+*/
+
+.dist small { margin-left: 0.1em; font-size: 0.55em; letter-spacing: 0; }
+
+/* ================================================================ home */
+
+.tripHead { margin: 0; font-size: 1rem; }
+.tripHead button {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.tripWords { display: flex; flex-wrap: wrap; gap: 0 0.4em; min-width: 0; flex: 1; font-family: var(--font-sans); font-weight: 400; }
+.tripWords > span + span::before { content: "/ "; color: var(--muted); }
+.tripWords > span:first-child { font-weight: 700; }
+
+/* A: the trip starts a line: a hollow disc, and the line runs down into "Where to?". */
+.tripHead_line { position: relative; }
+.origin {
+  position: relative; flex: none; width: 22px; height: 22px; margin-left: 9px;
+  border: 5px solid var(--ink); border-radius: 50%; background: var(--surface); box-sizing: border-box;
+}
+.origin::after {
+  content: ""; position: absolute; left: 50%; top: 100%; width: 6px; height: 40px; margin-left: -3px; background: var(--ink);
+}
+
+/* B: the board's header, small and lit. */
+.tripHead_signal .tripWords { font-size: 0.9375rem; color: var(--muted); }
+.tripHead_signal .tripWords > span:first-child { color: var(--caution-fill); }
+
+.place { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-width: 0; }
+.placeWords { display: grid; min-width: 0; flex: 1; }
+.placeTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.placeSub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.875rem; color: var(--muted); }
+.placeAnswer { display: grid; justify-items: end; flex: none; }
+.placeMin { font-family: var(--font-display); font-weight: 800; line-height: 1; }
+.placeWord { font-size: 0.875rem; font-weight: 700; }
+
+/* A: each place is a stop on the line, ringed in its verdict. */
+.place_line .stop {
+  flex: none; width: 22px; height: 22px; margin-left: 9px; box-sizing: border-box;
+  border: 5px solid var(--ink); border-radius: 50%; background: var(--surface);
+}
+.place_line[data-verdict="fits"] .stop { background: var(--ok-fill); }
+.place_line[data-verdict="unsure"] .stop { background: var(--caution-fill); }
+.place_line[data-verdict="nope"] .stop { background: var(--stop-fill); }
+.place_line .placeTitle { font-family: var(--font-display); font-size: 1.25rem; font-stretch: 85%; }
+.place_line .placeMin { font-size: 1.5rem; }
+
+/* B: departures. Big names, big minutes, the verdict lit in its colour. */
+.place_signal { padding: 0.5rem 0; }
+.place_signal .placeTitle { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; font-stretch: 75%; line-height: 1.05; }
+.place_signal .placeMin { font-size: 2.25rem; font-stretch: 75%; }
+.place_signal[data-verdict="fits"] .placeWord { color: var(--ok-fill); }
+.place_signal[data-verdict="unsure"] .placeWord { color: var(--caution-fill); }
+.place_signal[data-verdict="nope"] .placeWord { color: #ff6a4f; }
+
+/* C: a quick pill per place, for the strip under the search. */
+.place_street { gap: 0.5rem; }
+.place_street .placeSub { display: none; }
+.place_street .placeAnswer { display: flex; align-items: baseline; gap: 0.4rem; }
+.place_street .placeMin { font-size: 1.125rem; }
+.place_street .placeWord { display: none; }
+.place_street::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+.place_street[data-verdict="fits"]::before { background: var(--ok-fill); }
+.place_street[data-verdict="unsure"]::before { background: var(--caution-fill); }
+.place_street[data-verdict="nope"]::before { background: var(--stop-fill); }
+
+/* =============================================================== route */
+
+.way { position: relative; }
+.rest { display: grid; gap: 0.75rem; margin-top: 1.25rem; padding: 0 20px; }
+.rest :global(ul button) { border-color: var(--line) !important; color: var(--ink) !important; }
+.rest :global(ul button .tabular.block) { color: var(--muted) !important; }
+
+/* The section and the bar take each direction's ground. Doubled to win over unfold.module.css. */
+.sec_line.sec_line {
+  --ink: #111110; --muted: #4f4c47; --surface: #ffffff; --surface-2: #f2f1ee; --line: #cfccc5; --focus: #111110;
+  --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b;
+  background: #ffffff; color: #111110; color-scheme: light; border-radius: 0;
+}
+.sec_signal.sec_signal {
+  --ink: var(--fill-ink); --muted: var(--fill-ink); --surface: transparent; --line: rgb(23 19 15 / 0.45); --focus: var(--fill-ink);
+  --ok: var(--fill-ink); --caution: var(--fill-ink); --stop: var(--fill-ink);
+  color: var(--fill-ink); color-scheme: light; border-radius: 0; margin-top: -1.25rem; padding-top: 1.5rem;
+}
+.sec_signal.sec_signal[data-verdict="fits"] { background: var(--ok-fill); }
+.sec_signal.sec_signal[data-verdict="unsure"] { background: var(--caution-fill); }
+.sec_signal.sec_signal[data-verdict="nope"] { background: var(--stop-fill); }
+.sec_street.sec_street {
+  --ink: #111110; --muted: #4f4c47; --surface: #ffffff; --surface-2: #f2f1ee; --line: #cfccc5; --focus: #111110;
+  --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b;
+  background: #ffffff; color: #111110; color-scheme: light; padding-top: 0.5rem;
+}
+
+.bar_line.bar_line, .bar_street.bar_street { background: #ffffff; color: #111110; border-top: 2px solid #111110; }
+.bar_signal.bar_signal { color: var(--fill-ink); border-top: 3px solid var(--fill-ink); }
+.bar_signal.bar_signal[data-verdict="fits"] { background: var(--ok-fill); }
+.bar_signal.bar_signal[data-verdict="unsure"] { background: var(--caution-fill); }
+.bar_signal.bar_signal[data-verdict="nope"] { background: var(--stop-fill); }
+.bar_line :global(button), .bar_street :global(button), .bar_signal :global(button) { color: inherit; background: rgb(17 17 16 / 0.08); }
+.bar_line :global(button:last-child), .bar_street :global(button:last-child), .bar_signal :global(button:last-child) {
+  background: #111110 !important; color: #ffffff;
+}
+
+/* A: The Line ------------------------------------------------------------ */
+
+.lineHead { padding: 0.25rem 20px 0; }
+.lineDest { margin: 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; line-height: 1.15; }
+.lineDest:focus { outline: none; }
+.lineAnswer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.875rem; margin: 0.25rem 0 0; }
+.lineMin { font-family: var(--font-display); font-size: 4.75rem; font-weight: 800; font-stretch: 75%; line-height: 0.95; letter-spacing: -0.02em; }
+.lineMin small { margin-left: 0.15em; font-size: 0.32em; font-stretch: 100%; letter-spacing: 0; }
+/* A signage plate: the verdict word on its colour, square-cornered, like the yellow band on a Legible London sign. */
+.lineWord {
+  padding: 0.3rem 0.75rem 0.35rem; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; font-stretch: 80%;
+  line-height: 1; color: var(--fill-ink);
+}
+.way_line[data-verdict="fits"] .lineWord { background: var(--ok-fill); }
+.way_line[data-verdict="unsure"] .lineWord { background: var(--caution-fill); }
+.way_line[data-verdict="nope"] .lineWord { background: var(--stop-fill); }
+.lineFlag { margin: 0.5rem 0 0; font-size: 1.0625rem; font-weight: 700; }
+
+.lineWrap { position: relative; margin-top: 1.25rem; padding: 0 20px; }
+.line { margin: 0; padding: 0; list-style: none; }
+.line > li { position: relative; display: flex; align-items: flex-start; gap: 0.75rem; padding-left: 52px; }
+.lineBand { min-height: var(--h); }
+/* The line itself: 8 px of ink, to scale. */
+.lineBand::before {
+  content: ""; position: absolute; left: 16px; top: 0; bottom: 0; width: 8px; background: #111110;
+}
+/* A tick where each street starts, like a station on a diagram. */
+.lineBand::after {
+  content: ""; position: absolute; left: 10px; top: -2px; width: 20px; height: 4px; background: #111110;
+}
+/* Unmeasured: the line breaks into dashes, lit in the verdict's colour. The only colour on the line. */
+.lineBand[data-state="unknown"]::before {
+  left: 13px; width: 14px; background: repeating-linear-gradient(to bottom, var(--caution-fill) 0 12px, transparent 12px 18px);
+  outline: 0;
+}
+.way_line[data-verdict="nope"] .lineBand[data-state="unknown"]::before { background: repeating-linear-gradient(to bottom, #6d655b 0 12px, transparent 12px 18px); }
+.lineBand[data-state="blocked"]::before { left: 13px; width: 14px; bottom: 50%; background: var(--stop-fill); }
+.lineBand[data-state="ride"]::before { left: 14px; width: 12px; background: none; border-inline: 3px solid #111110; box-sizing: border-box; }
+.lineText { display: grid; min-width: 0; flex: 1; padding: 0.375rem 0 0.75rem; }
+.lineName { font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; font-stretch: 85%; line-height: 1.1; overflow-wrap: anywhere; }
+.lineCond { margin-top: 0.125rem; font-size: 0.9375rem; color: var(--muted); }
+.lineBand[data-state="unknown"] .lineName { font-weight: 800; }
+.lineBand[data-state="unknown"] .lineCond { color: var(--ink); font-weight: 700; }
+.lineStone { flex: none; width: 76px; height: 64px; margin-top: 0.25rem; }
+.lineStart, .lineEnd { min-height: 2.25rem; align-items: center !important; }
+.lineStart::before, .lineEnd::before {
+  content: ""; position: absolute; left: 8px; top: 50%; width: 24px; height: 24px; margin-top: -12px; box-sizing: border-box;
+  border: 6px solid #111110; border-radius: 50%; background: #fff;
+}
+.lineEnd::before { left: 4px; width: 32px; height: 32px; margin-top: -16px; border-width: 0; background: #111110; }
+.way_line[data-verdict="fits"] .lineEnd::before { background: var(--ok-fill); border: 6px solid #111110; }
+.lineStart .lineName { font-family: var(--font-sans); font-size: 1rem; font-weight: 400; color: var(--muted); }
+.lineEnd .lineName { font-size: 1.5rem; font-weight: 800; }
+
+/* B: Signal -------------------------------------------------------------- */
+
+.sigHead { padding: 0 20px; }
+.sigWord {
+  margin: 0; font-family: var(--font-display); font-size: min(7.5rem, 30vw); font-weight: 800; font-stretch: 75%;
+  line-height: 0.86; letter-spacing: -0.03em; overflow-wrap: anywhere;
+}
+.sigDest { margin: 0.75rem 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
+.sigDest:focus { outline: none; }
+.sigMin { font-weight: 800; white-space: nowrap; }
+.sigFlag { margin: 0.375rem 0 0; font-size: 1.125rem; font-weight: 700; }
+.sigBoardWrap { position: relative; margin-top: 1.25rem; }
+.sigBoard { margin: 0; padding: 0; list-style: none; border-top: 4px solid var(--fill-ink); }
+.sigRow {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 0.5rem 20px;
+  border-bottom: 2px solid var(--fill-ink);
+}
+.sigName { display: grid; min-width: 0; flex: 1; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; font-stretch: 75%; line-height: 1; overflow-wrap: anywhere; }
+.sigName small { margin-top: 0.25rem; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 400; font-stretch: 100%; line-height: 1.2; }
+.sigRight { display: flex; align-items: center; gap: 0.5rem; flex: none; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; font-stretch: 75%; }
+/* The one row that decides it, inverted: ink, lit in the verdict's colour. */
+.sigRow[data-state="unknown"], .sigRow[data-state="blocked"] { background: var(--fill-ink); }
+.way_signal[data-verdict="unsure"] .sigRow[data-state="unknown"] { color: var(--caution-fill); }
+.way_signal[data-verdict="nope"] .sigRow[data-state="blocked"], .way_signal[data-verdict="nope"] .sigRow[data-state="unknown"] { color: var(--stop-fill); }
+.way_signal[data-verdict="fits"] .sigRow[data-state="unknown"] { color: var(--ok-fill); }
+.sigStone { width: 76px; height: 62px; }
+.way_signal .rest :global(p), .way_signal .rest :global(ul button) { color: var(--fill-ink) !important; }
+
+/* C: On the street ------------------------------------------------------- */
+
+.stHead { padding: 0 20px; }
+.stTop { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.stWord {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 0.875rem; border-radius: 999px;
+  font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; color: var(--fill-ink);
+}
+.way_street[data-verdict="fits"] .stWord { background: var(--ok-fill); }
+.way_street[data-verdict="unsure"] .stWord { background: var(--caution-fill); }
+.way_street[data-verdict="nope"] .stWord { background: var(--stop-fill); }
+.stMin { font-family: var(--font-display); font-size: 2.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+.stMin small { font-size: 0.45em; letter-spacing: 0; }
+.stDest { margin: 0.375rem 0 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.stDest:focus { outline: none; }
+.stBarWrap { position: relative; margin-top: 3.75rem; padding: 0 20px; }
+/* The route, to scale, as one bar: the strip that sits on the map line, opened out. */
+.stBar { display: flex; gap: 3px; height: 22px; margin: 0; padding: 0; list-style: none; }
+.stSeg { position: relative; min-width: 6px; flex-basis: 0; background: #111110; }
+.stSeg:first-child { border-radius: 11px 0 0 11px; }
+.stSeg:last-child { border-radius: 0 11px 11px 0; }
+.stSeg[data-state="unknown"] { background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, #f6dd8f 6px 10px); min-width: 28px; }
+.stSeg[data-state="blocked"] { background: var(--stop-fill); min-width: 22px; }
+.stSeg[data-state="ride"] { background: repeating-linear-gradient(90deg, #111110 0 6px, transparent 6px 10px); }
+.stStone { position: absolute; left: 50%; bottom: calc(100% + 2px); width: 64px; height: 52px; margin-left: -32px; }
+.stEnds { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
+.stCallout { display: grid; margin: 0.75rem 20px 0; padding: 0.75rem 1rem; border-left: 6px solid var(--caution-fill); background: #fbf3dc; }
+.stCallout[data-state="blocked"] { border-color: var(--stop-fill); background: #ffe0d8; }
+.stCallout[data-state="measured"] { border-color: var(--ok-fill); background: #dff6ea; }
+.stCallout b { font-family: var(--font-display); font-size: 1.25rem; }
+.stSum { margin: 0.75rem 20px 0; font-size: 0.9375rem; color: var(--muted); }

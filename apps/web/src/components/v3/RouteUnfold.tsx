@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
 import { bandDelayMs, easeHop, easeOut, journeyKey, openingView, seenThisVisit, stoneTarget, type RouteView } from "./route-moment";
 import { Stone, type StoneState } from "./Stone";
 import { StreetBandList } from "./StreetBand";
+import { DirWay } from "./Directions";
+import dstyles from "./directions.module.css";
+import { designV3Direction } from "@/lib/design-flag";
 import styles from "./unfold.module.css";
 
 /** The stone's renders are 676 by 550. */
@@ -199,6 +202,9 @@ export function RouteUnfold(p: Props) {
     view = openingView(journey, seenThisVisit, true, p.planning);
     if (view !== "loading") setPhase({ key: journey, view });
   }
+  // The bolder directions (FEAT-88) have no separate moment: the answer and the way are one screen.
+  const [dir] = useState(() => designV3Direction());
+  if (dir && view === "moment") view = "open";
 
   const verdict = routeVerdict(result, route);
   const bands = route?.streetBands ?? [];
@@ -246,7 +252,7 @@ export function RouteUnfold(p: Props) {
   useEffect(() => {
     if (!shownKey) return;
     seenThisVisit.add(shownKey);
-    sheetFull.current?.();
+    if (dir !== "street") sheetFull.current?.();
     if (phase?.view === "moment") focusNext.current = "word";
     setStoneAt(phase?.view === "open" ? "band" : "moment");
   }, [shownKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -462,8 +468,48 @@ export function RouteUnfold(p: Props) {
         data-state={view}
         data-vaul-no-drag
         inert={!open}
-        className={styles.unfold}
+        data-verdict={verdict.stone}
+        className={cn(styles.unfold, dir && dstyles[`sec_${dir}`])}
       >
+        {dir ? (
+          <DirWay
+            dir={dir}
+            result={result}
+            route={route}
+            to={p.to}
+            unit={unit}
+            stoneAt={at}
+            headingRef={dest}
+            headingId="v3-unfold-h"
+            title={p.title}
+            stone={<PlacedStone state={verdict.stone} layoutKey={`${dir}:${layoutKey}`} stoneRef={landed} />}
+            rest={
+              <>
+                {note ? <p className={styles.note}>{note}</p> : null}
+                {p.lines}
+                {p.others.length ? (
+                  <ul aria-label="Other ways" className="m-0 grid list-none gap-2 p-0">
+                    {p.others.map((o) => (
+                      <li key={o.id}>
+                        <button type="button" onClick={() => p.onSelect(o.id)} className={styles.other}>
+                          <span className="sr-only">Switch to </span>
+                          <span className="tabular text-lg font-bold">{o.minutes} min</span>
+                          <span className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
+                            <span className="block font-bold">{o.title}</span>
+                            <span className="tabular block text-sm">{o.meta}</span>
+                          </span>
+                          <VerdictPill variant="fill" v={o.verdict} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {p.whatYouCanDo}
+              </>
+            }
+          />
+        ) : (
+        <>
         <header className={styles.head}>
           <h2 ref={dest} id="v3-unfold-h" tabIndex={-1} className={styles.dest}>
             {p.to}
@@ -509,9 +555,11 @@ export function RouteUnfold(p: Props) {
           ) : null}
           {p.whatYouCanDo}
         </div>
+        </>
+        )}
       </section>
 
-      {layer
+      {layer && !dir
         ? createPortal(
             <div ref={momentRef} data-v3-layer="" data-state={view} inert={open} className={styles.moment}>
               <div aria-hidden className={styles.ground} />
@@ -541,7 +589,7 @@ export function RouteUnfold(p: Props) {
 
       {layer
         ? createPortal(
-            <div ref={bar} data-v3-layer="" data-state={view} inert={!open} className={styles.bar}>
+            <div ref={bar} data-v3-layer="" data-state={view} data-verdict={verdict.stone} inert={!open} className={cn(styles.bar, dir && dstyles[`bar_${dir}`])}>
               <button type="button" onClick={fold} aria-label="Back to the verdict" title="Back" className={styles.iconBtn}>
                 <ChevronLeft aria-hidden className="size-7" strokeWidth={2.6} />
               </button>

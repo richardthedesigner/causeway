@@ -68,3 +68,30 @@ export function designV3(): boolean {
   }
   return cached;
 }
+
+/** The bolder v3 directions under exploration (FEAT-88). Only with the v3 flag on. */
+export type V3Direction = "line" | "signal" | "street";
+export const DESIGN_V3_DIR_KEY = "cw-design-v3dir";
+const DIRECTIONS: readonly V3Direction[] = ["line", "signal", "street"];
+
+/**
+ * Which exploratory direction to draw, if any: `?v3dir=line|signal|street`, remembered on this phone;
+ * `?v3dir=0` forgets it. Read after mount, like the flag. Null when v3 is off.
+ */
+export function designV3Direction(): V3Direction | null {
+  if (typeof window === "undefined" || !designV3()) return null;
+  const store = defaultStore();
+  let asked: string | null = null;
+  try {
+    asked = new URLSearchParams(window.location.search).get("v3dir");
+  } catch {
+    asked = null;
+  }
+  try {
+    if (asked !== null) store?.setItem(DESIGN_V3_DIR_KEY, asked);
+    const v = asked ?? store?.getItem(DESIGN_V3_DIR_KEY) ?? null;
+    return DIRECTIONS.includes(v as V3Direction) ? (v as V3Direction) : null;
+  } catch {
+    return DIRECTIONS.includes(asked as V3Direction) ? (asked as V3Direction) : null;
+  }
+}
