@@ -60,6 +60,23 @@ The next five things to pick up, in order.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
+## Beat the best
+
+Richard, 2026-12-13: be the best product in the industry, above Google Maps. Benchmark, strategy and ranking: [NORTH_STAR.md](plans/NORTH_STAR.md). In rank order.
+
+| ID | Task | Size | Priority | Status | Who | Notes |
+|---|---|---|---|---|---|---|
+| WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | done (2026-12-13) | Claude | PR #109, D-092. `pnpm proof`, [report](research/proof.md). Public page only with Richard's yes |
+| WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. [Plan](plans/TESTERS.md), drafted 2026-12-13: about £840 with expenses (To confirm). Nothing sent without Richard |
+| WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
+| WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | todo | Claude | FEAT-11, then FEAT-12 |
+| WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
+| WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
+| WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
+| WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
+| WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
+| WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
+
 ## Data and coverage
 
 Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day of work (survey §8).
@@ -100,6 +117,7 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-33 | Street lighting as data: read Edinburgh's imported lamp columns (`highway=street_lamp`, OGL) into the graph build; add council lighting where it is open (Camden, others) and ask Newcastle for theirs | M | next | todo | Claude | D-085. Survey §12. Feeds FEAT-43 |
 | DATA-34 | Help points and toilet tags in the build: `amenity=police`, `amenity=taxi`, pharmacy `opening_hours`, `unisex=yes`, `changing_table` | S | next | todo | Claude | D-085. Survey §12. Feeds FEAT-44 and FEAT-46 |
 | DATA-35 | Write the access requests for every source that needs permission: one short email per owner (safer spaces partners in [SAFE_SPACES.md](plans/SAFE_SPACES.md#partnerships-worth-contacting), and the survey §7 list), a shared template, and a tracker of who was asked, when and the answer | M | next | todo | Claude, Richard | D-085. Claude drafts, Richard sends. Keep the tracker in `docs/plans/ACCESS_REQUESTS.md` |
+| DATA-36 | LiDAR slopes on multi-level ground: find stretches whose slope jumps where a deck, podium or bridge sits over lower ground (Canary Wharf: Upper Bank Street reads 26% downhill) and mark them unknown | M | next | todo | Claude | Found doing WIN-01. Lowers the proof's London figures if they are artefacts |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
 ## Research: check our guesses with real people
@@ -119,6 +137,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | RES-09 | Choose where to go next with census disability data, Blue Badge statistics and station usage | M | later | done (2026-10-05) | Claude | §5. [where-next.md](research/where-next.md): Glasgow, then Leeds. Wales scores last. Richard chose Glasgow, then Leeds (D-072) |
 | RES-10 | Ask road scooter riders whether they want routes on roads, and whether to avoid busy ones | S | next | todo | Richard | D-051: routes now move onto roads at 8 mph |
 | RES-11 | Scottish council-level census disability and Blue Badge figures for Scotland and Wales; a proper data pass on Birmingham and Liverpool; then rerun the RES-09 scores | S | later | todo | Claude | [where-next.md](research/where-next.md), \"What the sources do not give us\". Scotland's UV303 tables need a browser download |
+| RES-13 | Check the rule that a stretch's steepest 10 m decides whether it passes, against testers on the proof's named streets (Side, Pilgrim Street, Piper's Walk, Bank Street) | S | next | todo | Richard, Claude | Found doing WIN-01. Slopes are most of the proof's barriers |
 | RES-12 | Ask women, LGBTQ+ and disabled people about getting about at night: what helps, main streets or not, what to call the layer | S | next | todo | Richard, Claude | D-085. [Plan](plans/SAFE_SPACES.md). With partner groups |
 
 ## Features
@@ -204,6 +223,11 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-95 | Design v3, map: one language for unmeasured ground. The sheet's bar hatches it in saffron, the map dots it green and white; match them, and consider measured stretches neutral (ink with casing) so colour means verdict only | S | next | todo | | Raised 2026-12-13 by the FEAT-88 critic. Changes D-090; needs Richard's eye with FEAT-84 |
 | FEAT-96 | Design v3, map: some tags sit over the route line and hide it (Summerhall, East Sciennes Street). Label along the line, or by default tag only the unmeasured stretch and the ends | S | next | todo | | Raised 2026-12-13 by the FEAT-88 critic |
 | SMALL-33 | Design v3, dark: the city chip and map buttons had no 3:1 edge against the dark map (WCAG 1.4.11) | XS | now | done (2026-12-13) | Claude | PR #106. `--chrome-edge` ring in `globals.css`, v3 dark only |
+| FEAT-86 | Design v3: saved place cards and "Saved." in `pnpm a11y`, and the navigation screen's strip and bar in v3 fills | S | next | todo | Claude | Found doing FEAT-81. Saved cards need a checked place, so a planned route first. The navigation half is done in FEAT-87 |
+| FEAT-87 | Design v3, navigation: a layout of its own, not a reskin. The next turn as a big figure with "Then", the way ahead as street bands with you on the first, the unmeasured stretch with the stone, End where GO was, arrival as a moment | M | now | done (2026-12-13) | Claude | PR #107. D-091. Richard chose the ribbon over a map-first card layout on 2026-12-13; the card was deleted. `components/v3/NavWay.tsx`, `lib/nav-way.ts`. Benchmarked Apple Maps, Google Maps, Citymapper and blind-navigation research; a fresh-eyes critic scored the first cut 5/10, which led to the ribbon. Did FEAT-86's navigation half. Found FEAT-92 to FEAT-94 |
+| FEAT-92 | Design v3, navigation: on a ride, count the stops left and say "Get off next" one stop before | S | now | done (2026-12-13) | Claude | The nav plan's `rides` now carry `stops` (where each stop after boarding is along the route); the navigator gives `stopsLeft` and, once the stop before yours has passed, says "Get off at the next stop, X." instead of the 150 m warning. The ride band reads "4 stops" counting down to "Get off next". Tested in `navigate.test.ts`. Stop positions come from the transit edges, so a stop the router merged into one edge is not counted |
+| FEAT-93 | Design v3, navigation: on arrival, show the step-free way in where we know it, and ask "How was it?" in one tap that feeds the route's notes | S | later | todo | Claude, Richard | Found doing FEAT-87 (critic). Entrances are only known for parks (DATA-08). Needs Richard's word on what we ask, as it is a new prompt after every journey |
+| FEAT-94 | Design v3, navigation: the map follows you and looks ahead (heading up, zoom out before a turn), so it earns its half of the screen | M | later | todo | Claude | Found doing FEAT-87 (critic). Today the map frames the whole route once and stays. Shares the map with PRs #81, #94 and #106 |
 
 ## Small features
 
@@ -398,6 +422,9 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 Newest first. One line per change: date, ID, what happened, link.
 - 2026-12-13: FEAT-74, FEAT-89 and FEAT-90 done in PR #106: with the flag on, focusing or hovering a street in the list lights its stretch on the map and puts its tag first; the blocker tag counts what else is in the way; toilets are WC chips that keep off the tags. SMALL-33 fixed; added FEAT-95 and FEAT-96 from the FEAT-88 critic.
 - 2026-12-13: FEAT-83 done in PR #106 (stacked on #105): with the flag on, the map tags the route's streets beside the line and puts the stone on the stretch that decided the verdict; on arrival the stone hops along the route and each tag rises as it passes. Warm paper base map, quieter alternatives, rides as a plain ink line (D-090). SMALL-31 fixed. Added FEAT-89 and FEAT-90.
+- 2026-12-13: Added "Beat the best" (WIN-01 to WIN-10) from [NORTH_STAR.md](plans/NORTH_STAR.md). WIN-01 done in PR #109 (D-092): [the proof](research/proof.md). Added DATA-36 and RES-13. WIN-02 recruiting plan drafted ([TESTERS.md](plans/TESTERS.md)), nothing sent.
+- 2026-12-13: FEAT-92 done: on a ride, v3 navigation counts the stops left and says "Get off at the next stop" one stop early.
+- 2026-12-13: FEAT-87 done in PR #107: design v3's navigation screen, behind the flag. The way ahead as street bands with you on the first (the ribbon, which Richard chose over a map-first card layout). End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arrival as a moment. D-091. Added FEAT-92 to FEAT-94.
 - 2026-12-12: FEAT-81 done in PR #105: design v3 reaches the whole app behind the flag. Richard chose to build the screens Jonny hadn't designed and have Jonny critique the build (D-089). One token layer reskins every screen (FEAT-82); device, saved, report and the map line follow the phase 2 stills (FEAT-76 to FEAT-79); the home sheet is cut to "Where to?" and one trip row (FEAT-85). SMALL-29 fixed on the way. Added FEAT-83, FEAT-84 and FEAT-86.
 - 2026-11-24: FEAT-64 done in PR #97: design v3's route result built (FEAT-65 to FEAT-69, D-088) and approved by Richard as built. The flag stays off by default until FEAT-80. FEAT-73 (the expressive stone) waits on Jonny.
 - 2026-11-23: Added FEAT-80: v3 only reaches the route result, so the rest of the app goes back to Jonny for a full redesign.

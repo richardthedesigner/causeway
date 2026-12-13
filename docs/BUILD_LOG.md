@@ -21,6 +21,26 @@ FEAT-83, PR #106, stacked on #105. D-090.
 - **Checks**: typecheck, tests (16 new), knip, web build, `pnpm a11y` with a new map block: every verdict, light and dark, axe clean, no tag over another, the stone, the buttons or the panel; 390 px at 200% text in forced colours; no layer with the flag off.
 - **Not done**: a count for extra blockers (FEAT-89); WC badges can sit under tags (FEAT-90); linking a band in the list to its stretch (FEAT-74).
 
+## 2026-12-13 (the proof, and the north-star roadmap)
+
+WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).
+- **What it does.** 150 random trips of 300 m to 1.5 km per area, plus the acceptance journeys, same seed every run. Routes each with a general map's step-free option, then checks every stretch against six presets. Counts mapped barriers, ground we can't judge, and whether Causeway finds a way that fits. About a minute for all three areas.
+- **What it found.** For a manual wheelchair, the step-free way crosses a mapped barrier on 77% of trips in central Edinburgh and in Newcastle, and 66% in London's zone. Slopes are most of it. Causeway finds a way that fits for 56%, 61% and 83% of those, and says plainly when none does.
+- **Doubts.** LiDAR on multi-level ground (Canary Wharf reads Upper Bank Street as 26% downhill) and the steepest-10-m rule may push these up: DATA-36 and RES-13. Leaving out slopes on stretches under 15 m lowers them by 2 to 13 points.
+## 2026-12-13 (navigation: stops left on a ride)
+
+FEAT-92. The nav plan's rides carry their stops. The navigator counts the stops left and, once the stop before yours has gone by, says "Get off at the next stop, Dean Bridge." rather than warning by distance alone. The v3 ride band counts down "4 stops" to "Get off next".
+
+## 2026-12-13 (design v3: navigation)
+
+FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
+- **The ribbon**: the turn as a big figure with "Then", and below it the way ahead as street bands, you on the first with how much is behind you along its foot. Turns are the joins between bands. The first unmeasured band ahead carries the stone.
+- **The card**, a calmer map-first layout, was built beside it for comparison. Richard chose the ribbon on 2026-12-13 and the card was deleted.
+- **Both**: End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arriving is the Fits stone and "You're there."; the turn's tile takes the fill of the ground you turn into.
+- **Critic.** A fresh-context critic scored the first cut 5/10: numbers that disagreed, a tap at the top, End in tomato, and "car navigation with v3 paint". The fixes and the ribbon came from that.
+- **Checks**: typecheck, tests (15 new in `nav-way.test.ts`), web build. `pnpm a11y` checks the ribbon: axe in light and dark, and at 320 px with 200% text nothing runs off the side, the panels don't cover each other and End is on screen. Stills: `scripts/v3-nav-stills.mjs`, pack in `docs/ux/v3/review/nav/`.
+- **Not done**: stops left on a ride (FEAT-92), arrival's way in and "How was it?" (FEAT-93), a map that follows you (FEAT-94).
+
 ## 2026-12-12 (design v3 across the whole app, behind the flag)
 
 FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).

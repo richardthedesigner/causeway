@@ -1094,3 +1094,29 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Dots mean one thing.** Rides become a solid ink line as wide as the walked line; dotted is only "nobody has measured" (and steps, in tomato). A critic found the old dotted ride line read as unmeasured ground.
 - **The base map goes warm** (paper, soft green parks, quiet labels at 4.8:1 or more) so the route's fills lead. The high-contrast map is unchanged.
 - **Addendum, 2026-12-13 (FEAT-74, 89, 90):** focusing or hovering a band in the list lights its stretch on the map: a soft halo in the focus colour under the line, its tag placed first and outlined, and the camera moves only if the stretch is out of view. The list and the map talk through `lib/band-focus.ts`, so `RouteUnfold` is untouched. When several things are in the way, the one tag says how many more ("34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text) rather than leaving red dots unexplained. Toilets become "WC" chips in the tag layer, placed after the tags and dropped where they would cover one; the canvas toilet symbols are hidden in v3. Tag effects never use `scale` or `rotate`, since those multiply the inline translate that places them.
+
+## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
+
+**Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.
+
+- **Benchmarks.** Apple Maps (iOS 26): a compact turn card, a "Then" line, voice muted / alerts only / on, a report button in navigation. Google Maps' Immersive Navigation (March 2026): look ahead before a turn, landmarks, the entrance at the end. Citymapper GO: few alerts, a get-off alert, the step you're on. Research with blind and low-vision people (Harvard SEAS, Mobilio): continuous guidance, obstacles early. What we take: the big turn figure and "Then", hazards before you reach them (D-036), the get-off moment, and a report one tap away.
+- **What we break on purpose.** Car navigation puts the map first. Ours puts the ground first: the way ahead as the same street bands the route showed before GO, with you on the first. A turn is the join between two bands. That is where Causewayside differs from every other map, so it is what navigation shows largest.
+- **The ribbon, chosen by Richard on 2026-12-13** (on a decision card, over a calmer map-first "card" layout). The bands take most of the screen, the turn card the rest. Unmeasured ground is drawn in place as its band, so only other hazards (steep, setts, kerbs) get a "coming up" card. The card layout was built, reviewed in stills and deleted; it is in PR #107's history (commit 653aa4e) if wanted again.
+- **One figure per thing.** The turn's distance is the navigator's. A join in the ribbon uses the same turn's distance, so the two never differ. Bands are placed along the route by stretching their metres to the plan's length (`placeBands`); a band without a turn shows its edge, rounded to 10 m.
+- **Every tap at the bottom** (D-035). End sits where GO was, in ink: not tomato, which means blocked, and not the brightest thing on screen. On ground nobody has measured, Report becomes "Tell us" in saffron, the loop of D-084.
+- **The turn's tile** is the fill of the ground you turn into: mint, unlit saffron, or a ride. The words say the same; colour is never alone.
+- **Arriving is a moment**: the Fits stone, "You're there." and the place, and Done.
+- **The panels are the moment's ground in light and dark**, as the unfolded way is.
+- **Rejected:** hold-to-confirm on End (a timed action, WCAG 2.2.1, and slow to stop in a hurry); the map as a toggle only (people still check where they are); speech on by default (it would talk over a screen reader, as SMALL-03 found).
+
+## D-092 North star: depth over breadth, proof before claims
+
+**Decided** (reversible). 2026-12-13. Richard asked for the best product in the industry, above Google Maps. Plan: [NORTH_STAR.md](plans/NORTH_STAR.md). Roadmap: WIN-01 to WIN-09.
+
+- **Depth in the cities we cover, not breadth.** A broad map can't match per-person limits street by street; we can't match its reach. Breadth (Glasgow, WIN-09) waits until the proof and testers show the depth holds.
+- **Proof before claims.** We don't say "better than Google" anywhere public until the proof (WIN-01) and testers (WIN-02) back it. The proof compares against a general map's step-free option as we model it (walking, no steps), not Google's router, and says so.
+- **What counts as a barrier in the proof.** Only the router's exclusions: mapped facts. Missing data and inferred kerbs are counted apart. Buses are left out, so it compares ground; London's trains stay in.
+- **"Your reach" (WIN-08) waits for RES-01.** A shaded map of where you can go would present unchecked costs with more confidence than a single route does. A critic pass moved it from first to eighth.
+
+**Rejected:** chasing parity features first (arrive by, install) as the lead: Google already has them, so they can't be why someone switches. Publishing the proof before testers check its worst cases.
+
