@@ -199,6 +199,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-84 | Design v3 for the whole app: Richard's look, then Jonny's critique of the build; then the flag defaults on | S | now | todo | Richard | Richard, 2026-12-12. Review pack on PR #105. In OPEN_ITEMS.md |
 | FEAT-85 | Design v3, home sheet: "Where to?" first, "This trip" folded to one summary row that opens the settings in place, the report button and Your data secondary, "Places in" the city only when nothing is saved or recent, and then 4 | S | now | done (2026-12-12) | Claude | PR #105. Richard, 2026-12-12: "a long scroll with no hierarchy". `components/v3/TripSummary.tsx`. The first-visit note goes in v3 ("Set up" says it), as PR #79 also proposed |
 | FEAT-86 | Design v3: saved place cards and "Saved." in `pnpm a11y`, and the navigation screen's strip and bar in v3 fills | S | next | todo | Claude | Found doing FEAT-81. Saved cards need a checked place, so a planned route first. Navigation takes the tokens but keeps today's layout |
+| FEAT-87 | Design v3, navigation: a layout of its own, not a reskin. The next turn as a big figure, the street you're on and the next one as bands, the unmeasured stretch ahead with the stone, End where GO was, arrival as a moment | M | now | doing | Claude | 2026-12-13, branch `claude/project-thread-w9goe8`, stacked on PR #105. Benchmarked Apple Maps, Google Maps, Citymapper and blind-navigation research. Takes in FEAT-86's navigation half |
 
 ## Small features
 
