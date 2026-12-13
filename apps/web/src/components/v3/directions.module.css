@@ -241,3 +241,7 @@
 .stRow[data-state="unknown"] small, .stRow[data-state="blocked"] small { color: #f5efe4; }
 :global(:root:not([data-theme="light"])) .stRow[data-state="unknown"] { outline: 2px solid var(--caution-fill); outline-offset: -2px; }
 .stStone { width: 64px; height: 52px; }
+/* At large text a place pill wraps rather than running off the side. */
+.place_street { flex-wrap: wrap; min-width: 0; }
+.place_street .placeTitle { white-space: normal; }
+.place_street .placeAnswer { flex-wrap: wrap; }
