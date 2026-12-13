@@ -165,7 +165,7 @@
 
 .sigHead { padding: 0 20px; }
 .sigWord {
-  margin: 0; font-family: var(--font-display); font-size: min(7.5rem, 30vw); font-weight: 800; font-stretch: 75%;
+  margin: 0; font-family: var(--font-display); font-size: min(6.25rem, 26vw); font-weight: 800; font-stretch: 75%;
   line-height: 0.86; letter-spacing: -0.03em; overflow-wrap: anywhere;
 }
 .sigDest { margin: 0.75rem 0 0; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; line-height: 1.1; }
@@ -175,7 +175,7 @@
 .sigBoardWrap { position: relative; margin-top: 1.25rem; }
 .sigBoard { margin: 0; padding: 0; list-style: none; border-top: 4px solid var(--fill-ink); }
 .sigRow {
-  display: flex; align-items: center; gap: 0.75rem; min-height: 4rem; padding: 0.5rem 20px;
+  display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.375rem 20px;
   border-bottom: 2px solid var(--fill-ink);
 }
 .sigName { display: grid; min-width: 0; flex: 1; font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; font-stretch: 75%; line-height: 1; overflow-wrap: anywhere; }
@@ -226,5 +226,5 @@
 
 .lineM { flex: none; padding-top: 0.375rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; font-stretch: 85%; }
 .lineBand[data-state="unknown"] .lineM { order: 3; }
-.sigScale { display: block; height: 6px; margin-top: 0.5rem; background: currentColor; }
+.sigScale { display: block; height: 5px; margin-top: 0.3rem; background: currentColor; }
 .bar_signal :global(button:not(:last-child)) { border: 2px solid var(--fill-ink) !important; background: transparent !important; }
