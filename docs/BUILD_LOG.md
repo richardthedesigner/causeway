@@ -11,6 +11,16 @@ SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the firs
 - **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
 - **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
 
+## 2026-12-13 (design v3: navigation)
+
+FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
+- **The ribbon**: the turn as a big figure with "Then", and below it the way ahead as street bands, you on the first with how much is behind you along its foot. Turns are the joins between bands. The first unmeasured band ahead carries the stone.
+- **The card**, a calmer map-first layout, was built beside it for comparison. Richard chose the ribbon on 2026-12-13 and the card was deleted.
+- **Both**: End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arriving is the Fits stone and "You're there."; the turn's tile takes the fill of the ground you turn into.
+- **Critic.** A fresh-context critic scored the first cut 5/10: numbers that disagreed, a tap at the top, End in tomato, and "car navigation with v3 paint". The fixes and the ribbon came from that.
+- **Checks**: typecheck, tests (15 new in `nav-way.test.ts`), web build. `pnpm a11y` checks the ribbon: axe in light and dark, and at 320 px with 200% text nothing runs off the side, the panels don't cover each other and End is on screen. Stills: `scripts/v3-nav-stills.mjs`, pack in `docs/ux/v3/review/nav/`.
+- **Not done**: stops left on a ride (FEAT-92), arrival's way in and "How was it?" (FEAT-93), a map that follows you (FEAT-94).
+
 ## 2026-12-12 (design v3 across the whole app, behind the flag)
 
 FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).

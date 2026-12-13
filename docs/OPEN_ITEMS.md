@@ -76,6 +76,7 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-13: Richard chose the ribbon for v3 navigation; the card layout is deleted (D-091, FEAT-87, PR #107).
 - 2026-12-12: Richard chose to build v3 for the whole app now and have Jonny critique the build, instead of waiting for Jonny's handoff (D-089, FEAT-80).
 - 2026-11-24: Richard watched the v3 design review on PR #97 and approved the route result as built. The flag stays off by default until the whole app is in v3 (FEAT-80).
 - 2026-10-09: the Causeway Supabase project exists (`rlcppigbsggjrhkvexmb`, London) with migrations 0001 to 0010, anonymous sign-ins and the two Vercel variables. The Turnstile site key is noted on SEC-09; CAPTCHA protection stays off until the app sends a token.
