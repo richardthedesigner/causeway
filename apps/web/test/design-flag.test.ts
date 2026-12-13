@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DESIGN_V3_KEY, readDesignV3 } from "../src/lib/design-flag";
+import { DESIGN_V3_KEY, readDesignV3, pickDirection } from "../src/lib/design-flag";
 
 /** An in-memory stand-in for localStorage. */
 function memory(init: Record<string, string> = {}) {
@@ -112,5 +112,19 @@ describe("designV3(), the read-once wrapper", () => {
       if (had) Object.defineProperty(globalThis, "localStorage", had);
       else delete (globalThis as { localStorage?: unknown }).localStorage;
     }
+  });
+});
+
+describe("pickDirection (FEAT-88)", () => {
+  it("defaults to On the street", () => {
+    expect(pickDirection(null)).toBe("street");
+    expect(pickDirection("nonsense")).toBe("street");
+  });
+  it("keeps the other directions for comparison", () => {
+    expect(pickDirection("line")).toBe("line");
+    expect(pickDirection("signal")).toBe("signal");
+  });
+  it("base shows the earlier v3", () => {
+    expect(pickDirection("base")).toBeNull();
   });
 });

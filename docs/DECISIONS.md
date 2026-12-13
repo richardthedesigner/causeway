@@ -1120,6 +1120,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 
 **Rejected:** chasing parity features first (arrive by, install) as the lead: Google already has them, so they can't be why someone switches. Publishing the proof before testers check its worst cases.
 
+## D-093 Design v3: On the street, the map first and the verdict as one plate
+
+**Decided** by Richard on 2026-12-13 ("good work, move forward"), from three directions built in the app. Row FEAT-88. PR #108. Code: `apps/web/src/components/v3/Directions.tsx`, `directions.module.css`, `designV3Direction()` in `apps/web/src/lib/design-flag.ts`. Builds on D-088 and D-089; with the flag off nothing changes.
+
+- **Benchmarks.** Apple Maps (iOS 26) and Google Maps (2025 sheets): the map stays in view under a short sheet. Citymapper and Transit: one strip to scale for the whole journey. Departure boards (SBB, Legible London, the MTA's 2025 map): rows you read at a glance. Flighty and CARROT: one big answer first.
+- **What we break on purpose.** Route apps lead with time. Ours leads with whether the way fits your chair, as one plate in the verdict colour, then the minutes. The unknown stretch is the one row drawn inverted, ink with saffron words, because that is what nobody else shows.
+- **One colour, one job.** The action colour is ink, never a verdict colour. Verdict colours fill only the plate and the bands.
+- **One figure per thing.** The sentence's unmeasured metres are summed from the same bands the board shows.
+- **Rejected:** The Line (the route as a line diagram to scale; beautiful, but a long route pushed the answer off screen) and Signal (the verdict drenches the whole sheet; loud on every route, which was v3's problem). Signal's board was kept inside On the street.
+- **Not yet:** the flag stays off for everyone until Richard says (FEAT-84). The other directions go once Jonny has compared them (FEAT-95).
+
 ## D-094 Share a journey as a link: places only, planned for whoever opens it
 
 **Decided** (reversible). 2026-12-13. WIN-04, FEAT-11. `apps/web/src/lib/share-link.ts`.
@@ -1131,4 +1142,5 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Where.** "Share a link to this journey" under the steps, and the arrival-time share button now adds the link to its message.
 
 **Rejected:** a short-link service (a server and a store of everyone's journeys); putting the device type in the link (health data in a URL that gets forwarded and logged).
+
 
