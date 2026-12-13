@@ -12,6 +12,15 @@ FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder direct
 - **Critics**: the first ranked Street above Signal above Line; the second, against Google Maps, Apple Maps and Citymapper, scored Street 6 to 8. Its map points went to PR #106; the rest is FEAT-96.
 - **Checks**: typecheck, tests, web build, `pnpm a11y`, and `node scripts/v3dir-a11y.mjs street` (axe light and dark, 320 px at 200% text). Stills: `node scripts/v3dir-stills.mjs`, in `docs/ux/v3/directions/`.
 
+## 2026-12-13 (security: the December advisories)
+
+SEC-28, PR #110. New advisories failed `pnpm audit --audit-level high`, the first step of CI, on `main` and every PR.
+- **Next.js** 16.3.8 to 16.4.6: two critical remote code execution holes (the image optimiser with SVGs, GHSA-2464-fhr4-w9xw; `use cache` functions returning typed arrays, GHSA-673q-mjm6-r5xr) and a high denial of service through Server Actions (GHSA-p3m5-59mp-jv5r). None reached production: the site is a static export with `images.unoptimized`, and uses no `use cache` or Server Actions.
+- **zod** 4.6.5 to 4.6.7 (GHSA-mrhx-c7xc-m3w5), pulled in by knip, now 6.56.0. Dev only.
+- **vite** 8.3.2 to 8.4.2 (GHSA-587h-7wmj-h5pm, Windows only), vitest's peer. Added as a direct dev dependency, because a pnpm override does not reach an auto-installed peer. Dev only.
+- **Checks**: audit clean at high, typecheck, 556 tests, knip, web build, `pnpm a11y`.
+
+
 ## 2026-12-13 (share a journey as a link)
 
 WIN-04, FEAT-11. D-094. A link opens the same journey on someone else's phone, planned for their own needs. Places only, never the device.

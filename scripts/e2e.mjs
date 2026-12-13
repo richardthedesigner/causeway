@@ -603,10 +603,17 @@ for (const j of JOURNEYS) {
   watchPosition(page, "london", problems);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   const fixture = (f) => readFileSync(new URL(`../packages/live/test/fixtures/${f}`, import.meta.url), "utf8");
+  // TfL's station messages carry their own dates, and the worker drops any that have ended by the real clock (a page clock
+  // doesn't reach workers). Move the fixture's dates forward to today, as if it had been fetched now (STAB-23).
+  const stationsNow = () => {
+    const shift = Date.now() - Date.parse("2026-10-04T12:00:00Z");
+    const move = (d) => (d ? new Date(Date.parse(d) + shift).toISOString() : d);
+    return JSON.stringify(JSON.parse(fixture("tfl-station-disruptions-2026-10-04.json")).map((d) => ({ ...d, fromDate: move(d.fromDate), toDate: move(d.toDate) })));
+  };
   await page.route(/open-meteo\.com|environment\.data\.gov\.uk|ukhsa-dashboard\.data\.gov\.uk/, (r) => r.abort());
   await page.route(/api\.tfl\.gov\.uk/, (r) => {
     const u = r.request().url();
-    const body = /Disruptions\/Lifts/.test(u) ? fixture("tfl-lifts-2026-10-04.json") : /StopPoint\/Mode/.test(u) ? fixture("tfl-station-disruptions-2026-10-04.json") : "[]";
+    const body = /Disruptions\/Lifts/.test(u) ? fixture("tfl-lifts-2026-10-04.json") : /StopPoint\/Mode/.test(u) ? stationsNow() : "[]";
     return r.fulfill({ contentType: "application/json", body });
   });
   await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "london"));
