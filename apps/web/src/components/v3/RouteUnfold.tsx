@@ -482,6 +482,8 @@ export function RouteUnfold(p: Props) {
             headingRef={dest}
             headingId="v3-unfold-h"
             title={p.title}
+            better={verdict.stone !== "fits" ? (p.others.find((o) => o.verdict === "passable") ?? null) : null}
+            onSelect={p.onSelect}
             stone={<PlacedStone state={verdict.stone} layoutKey={`${dir}:${layoutKey}`} stoneRef={landed} />}
             rest={
               <>

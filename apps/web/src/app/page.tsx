@@ -161,10 +161,6 @@ export default function Home() {
     saveMapContrast(v);
   };
   const [snap, setSnap] = useState<number | string | null>(SNAP.half);
-  // FEAT-88, "On the street": the map is the hero, so home rests at the peek.
-  useEffect(() => {
-    if (dir === "street" && view === "home") setSnap(SNAP.peek);
-  }, [dir, view]);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [focus, setFocus] = useState<{ lon: number; lat: number; n: number } | null>(null);

@@ -279,7 +279,6 @@ h1, h2, h3 { text-wrap: balance; }
   min-height: 44px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
 }
 :root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { gap: 1.25rem; }
-:root[data-v3dir="street"] [data-dir-home] [aria-label="Quick searches"] { display: none; }
 /* Group headings: plain, never mono capitals. */
 :root[data-v3dir] [data-dir-home] [cmdk-group-heading] > span { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
 :root[data-v3dir] [data-dir-place] { padding-block: 0.625rem; }
@@ -296,7 +295,3 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-v3dir="signal"] [data-dir-home] [cmdk-item][data-dir-place] { border-bottom: 1px solid #3b342c; border-radius: 0; }
 
 /* street: a floating search pill, and the places as a strip you swipe. */
-:root[data-v3dir="street"] [data-dir-home] [cmdk-list-sizer] { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-:root[data-v3dir="street"] [data-dir-home] [cmdk-group-items] { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-bottom: 0.25rem; }
-:root[data-v3dir="street"] [data-dir-home] [cmdk-item][data-dir-place] { flex: 0 1 auto; max-width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.375rem 0.875rem; border: 1.5px solid var(--line); border-radius: 999px; }
-:root[data-v3dir="street"] [data-dir-home] [cmdk-group-heading] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

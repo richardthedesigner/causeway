@@ -245,3 +245,23 @@
 .place_street { flex-wrap: wrap; min-width: 0; }
 .place_street .placeTitle { white-space: normal; }
 .place_street .placeAnswer { flex-wrap: wrap; }
+
+/* Street home: full-width rows, the verdict first as a plate, as on the route. */
+.plate, .plateFits {
+  flex: none; padding: 0.2rem 0.5rem 0.25rem; border-radius: 8px; font-family: var(--font-display); font-weight: 800; font-size: 1rem;
+  line-height: 1.1; color: var(--fill-ink); background: var(--surface-2);
+}
+.place_street[data-verdict="fits"] .plate, .plateFits { background: var(--ok-fill); }
+.place_street[data-verdict="unsure"] .plate { background: var(--caution-fill); }
+.place_street[data-verdict="nope"] .plate { background: var(--stop-fill); }
+.place_street[data-verdict="none"] .plate { color: var(--ink); font-weight: 400; }
+.place_street::before { display: none; }
+.place_street .placeSub { display: block; }
+.place_street .placeTitle { font-family: var(--font-display); font-size: 1.125rem; }
+.place_street .placeMin { font-size: 1.375rem; }
+/* The way that fits, offered under an answer that doesn't quite. */
+.stBetter {
+  display: flex; align-items: center; gap: 0.75rem; width: calc(100% - 40px); box-sizing: border-box; margin: 0.875rem 20px 0;
+  min-height: 3.5rem; padding: 0.5rem 0.875rem; border: 2px solid var(--st-ink); border-radius: 14px;
+  background: none; color: var(--st-ink); font: inherit; text-align: left; cursor: pointer;
+}

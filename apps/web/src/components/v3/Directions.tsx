@@ -63,6 +63,7 @@ export function DirPlaceRow({ dir, title, sub, check }: { dir: V3Direction; titl
   return (
     <span className={cn(styles.place, styles[`place_${dir}`])} data-verdict={v ?? "none"}>
       {dir === "line" ? <span aria-hidden className={styles.stop} /> : null}
+      {dir === "street" ? <span className={styles.plate}>{v ? WORD[v] : "Not checked"}</span> : null}
       <span className={styles.placeWords}>
         <span className={styles.placeTitle}>{title}</span>
         <span className={styles.placeSub}>{sub}</span>
@@ -75,7 +76,7 @@ export function DirPlaceRow({ dir, title, sub, check }: { dir: V3Direction; titl
               <small> min</small>
             </span>
           ) : null}
-          <span className={styles.placeWord}>{WORD[v]}</span>
+          {dir === "street" ? null : <span className={styles.placeWord}>{WORD[v]}</span>}
         </span>
       ) : null}
     </span>
@@ -99,6 +100,9 @@ interface WayProps {
   title: string;
   /** Notes, today's lines and the other ways. */
   rest: ReactNode;
+  /** Another way that fits, when this one doesn't quite: offered under the answer. */
+  better?: { id: string; minutes: number; title: string } | null;
+  onSelect?: (id: string) => void;
 }
 
 export function DirWay(p: WayProps) {
@@ -236,6 +240,9 @@ function StreetWay(p: Inner) {
   const walk = p.bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
   const known = p.bands.filter((b) => b.state === "measured").reduce((s, b) => s + b.m, 0);
   const most = Math.max(1, ...p.bands.filter((b) => b.state !== "ride").map((b) => b.m));
+  // The unknown metres from the bands themselves, so the sentence and the rows agree (SMALL-31).
+  const unknownM = p.bands.filter((b) => b.state === "unknown").reduce((s, b) => s + b.m, 0);
+  const say = p.v === "unsure" && unknownM ? `${formatDistance(unknownM, p.unit, { precise: true })} nobody has measured` : p.flag;
   return (
     <>
       <header className={styles.stHead}>
@@ -257,9 +264,21 @@ function StreetWay(p: Inner) {
         </p>
       </div>
       <p className={styles.stSum}>
-        {p.flag ? <b>{p.flag}. </b> : null}
+        {say ? <b>{say}. </b> : null}
         {walk ? `${Math.round((known / walk) * 100)}% of the way measured for your chair.` : null}
       </p>
+      {p.better && p.onSelect ? (
+        <button type="button" className={styles.stBetter} onClick={() => p.onSelect!(p.better!.id)}>
+          <span className={styles.plateFits}>Fits</span>
+          <span className="min-w-0 flex-1">
+            <b>Another way fits</b>
+            <span className="block text-sm">
+              {p.better.title}, {p.better.minutes} min
+              {p.minutes !== null && p.better.minutes > p.minutes ? `, ${p.better.minutes - p.minutes} min longer` : ""}
+            </span>
+          </span>
+        </button>
+      ) : null}
       <div className={styles.stBoardWrap}>
         <ol role="list" aria-label="The way, street by street" className={styles.stBoard}>
           {p.bands.map((b, i) => (
