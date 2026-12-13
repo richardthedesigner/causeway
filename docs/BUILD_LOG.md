@@ -3,6 +3,16 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (design v3: street names and the stone on the map)
+
+FEAT-83, PR #106, stacked on #105. D-090.
+- **Tags on the line**: each stretch's name and condition beside the route ("Bruntsfield Terrace / Nobody has measured, 133 m"), coloured as its band, placed so none covers another, the stone, the ends or the map's buttons. `lib/map-tags.ts` (pure, tested) and `components/v3/route-tags.ts`.
+- **The stone on the map** rests on the stretch that decided the verdict and, on a new journey, hops along the route to it while the tags rise behind it.
+- **The map itself in v3**: warm paper base map, quieter footway network and alternatives, rides as a plain ink line, the ends as rings.
+- **Fixed on the way**: SMALL-31, the map no longer zooms to your location after framing a new route.
+- **Checks**: typecheck, tests (16 new), knip, web build, `pnpm a11y` with a new map block: every verdict, light and dark, axe clean, no tag over another, the stone, the buttons or the panel; 390 px at 200% text in forced colours; no layer with the flag off.
+- **Not done**: a count for extra blockers (FEAT-89); WC badges can sit under tags (FEAT-90); linking a band in the list to its stretch (FEAT-74).
+
 ## 2026-12-12 (design v3 across the whole app, behind the flag)
 
 FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).

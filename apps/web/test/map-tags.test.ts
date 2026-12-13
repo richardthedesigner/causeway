@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLines, halfway, placeTags, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
+import { bandLines, halfway, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
 
 const step = (id: number, geometry: [number, number][], forward = true): LineStep => ({ edge: { id, geometry }, forward });
 
@@ -89,5 +89,33 @@ describe("placeTags beside a box", () => {
     const stone = { x: 100, y: 100, w: 60, h: 50 };
     const out = placeTags([{ key: "a", x: 130, y: 140, w: 80, h: 30, priority: 1, around: stone }], [stone], { w: 400, h: 400 });
     expect(out.get("a")).toEqual({ side: "right", box: { x: 172, y: 110, w: 80, h: 30 } });
+  });
+});
+
+describe("stoneWalk", () => {
+  // Three lines along the equator, 0.001 degrees (about 111 m) each, the second after a gap of the same.
+  const a: [number, number][] = [[0, 0], [0.001, 0]];
+  const b: [number, number][] = [[0.002, 0], [0.003, 0]];
+  const c: [number, number][] = [[0.003, 0], [0.004, 0]];
+  it("walks to halfway along the band the stone rests on, and reaches earlier tags on the way", () => {
+    const w = stoneWalk([a, b, c], 1);
+    expect(w.length).toBeCloseTo(111.32 * 2.5, 0);
+    expect(w.reach[0]).toBeCloseTo(0.2, 2);
+    expect(w.reach[1]).toBe(1);
+    expect(w.reach[2]).toBe(1);
+    expect(pointAt(w.path, w.length)![0]).toBeCloseTo(0.0025, 6);
+  });
+  it("walks the whole way to the end when the route fits; a band with no line is reached at the end", () => {
+    const w = stoneWalk([a, [], c], "end");
+    expect(w.length).toBeCloseTo(111.32 * 4, 0);
+    expect(w.reach[1]).toBe(1);
+    expect(w.reach[2]).toBeCloseTo(3.5 / 4, 2);
+  });
+});
+
+describe("placeTags budget", () => {
+  it("places at most `max` tags, the most important first", () => {
+    const items = [1, 2, 3, 4].map((i) => ({ key: String(i), x: 50 + i * 80, y: 50 + i * 70, w: 40, h: 20, priority: i }));
+    expect([...placeTags(items, [], { w: 600, h: 600 }, 2).keys()]).toEqual(["4", "3"]);
   });
 });

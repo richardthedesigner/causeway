@@ -1084,3 +1084,12 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
 - **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
 
+## D-090 Design v3, the map: street tags and the stone on the line
+
+**Decided** by Claude on 2026-12-13 (FEAT-83, PR #106), for Richard's look with FEAT-84. Builds on D-088 and D-089.
+
+- **Tags are page elements over the canvas, not map symbols.** They use the app's own type (Bricolage and Atkinson), colours and text size, and follow the theme and forced colours. Map symbols would need glyphs for both faces and can't size with the page's text. Cost: we place them ourselves (`placeTags`). Reverse by deleting `route-tags.ts`.
+- **Placement:** most important first (the stone's stretch, the destination, what's in the way, unmeasured ground, rides, then streets by length); each tries the sides and corners of its point and is left out if nothing is clear. Never over another tag, the stone, the route's ends or the map's buttons (`data-map-chrome`). At most 3 band tags on a phone and 5 wide, one per street name, none for a stretch under 20 m. The list in the panel holds every band, so the layer is hidden from screen readers.
+- **The stone rests where the list puts it** (`stoneTarget`): the first unmeasured stretch (Unsure), what's in the way (Doesn't fit), the end (Fits). Its base sits on the line so the stretch shows beneath it. On a new journey it hops along the route from the start, and each tag rises as it passes; with reduced motion everything is simply there.
+- **Dots mean one thing.** Rides become a plain ink line; dotted is only "nobody has measured" (and steps, in tomato). A critic found the old dotted ride line read as unmeasured ground.
+- **The base map goes warm** (paper, soft green parks, quiet labels at 4.8:1 or more) so the route's fills lead. The high-contrast map is unchanged.

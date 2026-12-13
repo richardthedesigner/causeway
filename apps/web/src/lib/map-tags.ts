@@ -53,22 +53,62 @@ function metres(a: LonLat, b: LonLat): number {
   return Math.hypot((b[0] - a[0]) * k, b[1] - a[1]) * 111_320;
 }
 
-/** The point halfway along a line, by length. Null for an empty line. */
-export function halfway(coords: readonly LonLat[]): LonLat | null {
+/** A line's length in metres. */
+export function lineLength(coords: readonly LonLat[]): number {
+  let t = 0;
+  for (let i = 1; i < coords.length; i++) t += metres(coords[i - 1]!, coords[i]!);
+  return t;
+}
+
+/** The point `d` metres along a line, held to its ends. Null for an empty line. */
+export function pointAt(coords: readonly LonLat[], d: number): LonLat | null {
   if (!coords.length) return null;
-  if (coords.length === 1) return coords[0]!;
-  const legs = coords.slice(1).map((p, i) => metres(coords[i]!, p));
-  let left = legs.reduce((t, d) => t + d, 0) / 2;
-  for (let i = 0; i < legs.length; i++) {
-    const d = legs[i]!;
-    if (left <= d) {
-      const t = d ? left / d : 0;
-      const [a, b] = [coords[i]!, coords[i + 1]!];
+  let left = Math.max(0, d);
+  for (let i = 1; i < coords.length; i++) {
+    const [a, b] = [coords[i - 1]!, coords[i]!];
+    const leg = metres(a, b);
+    if (left <= leg) {
+      const t = leg ? left / leg : 0;
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     }
-    left -= d;
+    left -= leg;
   }
   return coords[coords.length - 1]!;
+}
+
+/** The point halfway along a line, by length. Null for an empty line. */
+export function halfway(coords: readonly LonLat[]): LonLat | null {
+  return pointAt(coords, lineLength(coords) / 2);
+}
+
+/**
+ * The stone's walk (FEAT-83): from the start of the route along every band's
+ * line to where the stone rests, and how far along it each band's tag is
+ * reached (its halfway point), as a share of the walk, 0 to 1. A tag past
+ * the stone's rest is reached at the end. `rest`: the band the stone rests on,
+ * halfway along it, or `end` for the end of the last line.
+ */
+export function stoneWalk(lines: readonly (readonly LonLat[])[], rest: number | "end"): { path: LonLat[]; length: number; reach: number[] } {
+  const path: LonLat[] = [];
+  const mids: number[] = [];
+  let run = 0;
+  let stopAt: number | null = null;
+  lines.forEach((l, i) => {
+    // A gap between one line and the next (a ride's ends) is walked too.
+    const last = path[path.length - 1];
+    if (last && l.length) run += metres(last, l[0]!);
+    const len = lineLength(l);
+    mids.push(l.length ? run + len / 2 : Number.NaN);
+    if (rest === i) stopAt = run + len / 2;
+    for (const p of l) {
+      const prev = path[path.length - 1];
+      if (!prev || prev[0] !== p[0] || prev[1] !== p[1]) path.push(p);
+    }
+    run += len;
+  });
+  const length = stopAt ?? run;
+  const reach = mids.map((m) => (Number.isNaN(m) || !length ? 1 : Math.min(1, m / length)));
+  return { path, length, reach };
 }
 
 /** A box on screen, in CSS px from the map's top left. */
@@ -95,7 +135,7 @@ export interface TagItem {
 }
 
 /** Which side of its point a tag sits on. `on` sits over the point itself. */
-export type Side = "right" | "left" | "above" | "below" | "on";
+export type Side = "right" | "left" | "above" | "below" | "above-right" | "below-right" | "above-left" | "below-left" | "on";
 
 /** Space between the line and the tag's near edge: room for the tag's notch and the line's casing. */
 const GAP = 12;
@@ -117,29 +157,38 @@ function at(t: TagItem, side: Side): Box {
       return { x: cx - t.w / 2, y: a.y - GAP - t.h, w: t.w, h: t.h };
     case "below":
       return { x: cx - t.w / 2, y: a.y + a.h + GAP, w: t.w, h: t.h };
+    case "above-right":
+      return { x: a.x + a.w + GAP / 2, y: a.y - GAP / 2 - t.h, w: t.w, h: t.h };
+    case "below-right":
+      return { x: a.x + a.w + GAP / 2, y: a.y + a.h + GAP / 2, w: t.w, h: t.h };
+    case "above-left":
+      return { x: a.x - GAP / 2 - t.w, y: a.y - GAP / 2 - t.h, w: t.w, h: t.h };
+    case "below-left":
+      return { x: a.x - GAP / 2 - t.w, y: a.y + a.h + GAP / 2, w: t.w, h: t.h };
     case "on":
       return { x: cx - t.w / 2, y: cy - t.h / 2, w: t.w, h: t.h };
   }
 }
 
-const SIDES: Side[] = ["right", "left", "above", "below", "on"];
+const SIDES: Side[] = ["right", "left", "above", "below", "above-right", "below-right", "above-left", "below-left", "on"];
 
 /**
  * Place tags most important first. Each tries the right of its point, then
- * the left, above, below and over the point, and takes the first spot that
+ * the left, above, below, the four corners and over the point, and takes the first spot that
  * stays inside `view` (less `clear`, the part a panel covers) and touches no
  * tag already placed and no `keepClear` box (the stone, the route's ends). A
  * tag with no such spot is left out: the list holds every band, the map shows
- * what fits.
+ * what fits. `max`: at most this many tags, so the line stays the thing you see.
  */
-export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], view: { w: number; h: number; clear?: Partial<Record<"top" | "bottom" | "left" | "right", number>> }): Map<string, { box: Box; side: Side }> {
+export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], view: { w: number; h: number; clear?: Partial<Record<"top" | "bottom" | "left" | "right", number>> }, max = Infinity): Map<string, { box: Box; side: Side }> {
   const c = { top: 0, bottom: 0, left: 0, right: 0, ...view.clear };
   const inside = (b: Box) => b.x >= c.left + MARGIN && b.y >= c.top + MARGIN && b.x + b.w <= view.w - c.right - MARGIN && b.y + b.h <= view.h - c.bottom - MARGIN;
   const taken: Box[] = [...keepClear];
   const out = new Map<string, { box: Box; side: Side }>();
   for (const t of [...items].sort((a, b) => b.priority - a.priority)) {
+    if (out.size >= max) break;
     // Beside a box, the tag never goes over it.
-    for (const side of t.around ? SIDES.slice(0, 4) : SIDES) {
+    for (const side of t.around ? SIDES.slice(0, -1) : SIDES) {
       const box = at(t, side);
       if (!inside(box) || taken.some((k) => overlaps(box, k))) continue;
       taken.push(box);

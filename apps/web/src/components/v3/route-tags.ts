@@ -14,9 +14,9 @@
  */
 import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import { halfway, placeTags, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
+import { halfway, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
 import type { StreetBand } from "@/lib/street-bands";
-import { stoneTarget } from "./route-moment";
+import { easeOut, stoneTarget } from "./route-moment";
 import styles from "./route-tags.module.css";
 
 export interface RouteTagsInput {
@@ -39,10 +39,21 @@ const MIN_ZOOM = 12.5;
 const END_R = 10;
 /** The docked panel on a wide screen covers the map's left. */
 const PANEL_PX = 450;
+/** At most this many band tags at once, besides the destination's: the stone's stretch and what's in the way first. */
+const BUDGET = { phone: 3, wide: 5 };
+/** A stretch shorter than this gets no tag unless the stone sits on it: the list has it. */
+const MIN_TAG_M = 20;
+/** The walk: it waits for the camera to frame the route (600 ms), then takes 1.1 to 2.4 s by length, hopping every 260 ms. */
+const WALK_WAIT_MS = 650;
+const HOP_MS = 260;
+const HOP_PX = 12;
+const walkMs = (m: number) => Math.min(2400, Math.max(1100, m * 0.9));
 const BUS = '<svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>';
 
 interface Tag {
   key: string;
+  /** How far along the stone's walk this tag is reached, 0 to 1. */
+  reach: number;
   el: HTMLElement;
   at: LonLat;
   priority: number;
@@ -52,11 +63,10 @@ interface Tag {
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function tagEl(state: string, name: string, line: string | null, i: number): HTMLElement {
+function tagEl(state: string, name: string, line: string | null): HTMLElement {
   const el = document.createElement("div");
   el.className = styles.tag!;
   el.dataset.state = state;
-  el.style.setProperty("--i", String(i));
   const n = document.createElement("span");
   n.className = styles.name!;
   if (state === "ride") n.innerHTML = BUS;
@@ -84,6 +94,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   let ends: LonLat[] = [];
   let shownKey: string | null = null;
   let frame = 0;
+  /** The stone walking the route to its stretch: a new journey's arrival. Null once it rests, or with reduced motion. */
+  let walk: { start: number; path: LonLat[]; length: number; ms: number } | null = null;
 
   const measure = () => {
     for (const t of tags) {
@@ -94,6 +106,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
 
   const layout = () => {
     frame = 0;
+    let progress = 1;
     const c = m.getContainer();
     const view = { w: c.clientWidth, h: c.clientHeight, clear: { left: c.clientWidth >= 768 ? PANEL_PX : 0 } };
     const keep: Box[] = ends.map((e) => {
@@ -111,11 +124,24 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const w = view.w >= 768 ? 76 : 60;
       const h = Math.round(w * RATIO);
       const p = m.project(stone.at);
-      // The stone sits on its stretch: its base a little below the line, its eyes above it.
-      const box = { x: p.x - w / 2, y: p.y - h * 0.78, w, h };
+      // The stone sits on its stretch, its base on the line, so the stretch still shows under it. Tags keep clear of where
+      // it rests, so none moves while it walks there.
+      const box = { x: p.x - w / 2, y: p.y - h * 0.94, w, h };
       stone.el.style.width = `${w}px`;
       stone.el.style.height = `${h}px`;
-      stone.el.style.transform = `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px)`;
+      let shown = box;
+      if (walk) {
+        const t = Math.min(1, (performance.now() - walk.start) / walk.ms);
+        const here = t <= 0 ? walk.path[0] : pointAt(walk.path, walk.length * easeOut(t));
+        if (here) {
+          const q = m.project(here);
+          const hop = t > 0 && t < 1 ? Math.abs(Math.sin((Math.PI * (performance.now() - walk.start)) / HOP_MS)) * HOP_PX : 0;
+          shown = { ...box, x: q.x - w / 2, y: q.y - h * 0.94 - hop };
+        }
+        progress = Math.max(0, t);
+        if (t >= 1) walk = null;
+      }
+      stone.el.style.transform = `translate(${Math.round(shown.x)}px, ${Math.round(shown.y)}px)`;
       keep.push(box);
       stoneBox = box;
     }
@@ -127,10 +153,11 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
           return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
         })
       : [];
-    const placed = placeTags(items, keep, view);
+    const placed = placeTags(items, keep, view, view.w >= 768 ? BUDGET.wide + 1 : BUDGET.phone + 1);
     for (const t of tags) {
       const at = placed.get(t.key);
-      if (!at) {
+      // While the stone walks, a tag shows once the stone has passed its stretch.
+      if (!at || t.reach > progress) {
         delete t.el.dataset.shown;
         continue;
       }
@@ -138,6 +165,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       t.el.style.transform = `translate(${Math.round(at.box.x)}px, ${Math.round(at.box.y)}px)`;
       t.el.dataset.shown = "";
     }
+    if (walk) schedule();
   };
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(layout);
@@ -162,16 +190,29 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     }
     const { bands, verdict, unit } = input;
     const target = stoneTarget(bands, verdict);
+    const route = stoneWalk(
+      bands.map((b) => b.coords ?? []),
+      verdict === "fits" || target === null ? "end" : bands[target]!.state === "blocked" ? "end" : target,
+    );
+    // One tag per name: a street the route comes back to is tagged once, where it matters most.
+    const best = new Map<string, number>();
     bands.forEach((b, i) => {
+      const k = `${b.state === "ride" ? "ride" : "walk"}:${b.name}`;
+      const j = best.get(k);
+      if (j === undefined || tagPriority(b, i === target) > tagPriority(bands[j]!, j === target)) best.set(k, i);
+    });
+    bands.forEach((b, i) => {
+      if (best.get(`${b.state === "ride" ? "ride" : "walk"}:${b.name}`) !== i) return;
+      if (i !== target && b.state !== "blocked" && b.state !== "ride" && b.m < MIN_TAG_M) return;
       const at = b.state === "blocked" ? (input.blocker ? ([input.blocker.lon, input.blocker.lat] as LonLat) : null) : halfway(b.coords ?? []);
       if (!at) return;
       const words = tagLines(b, formatDistance(b.m, unit, { precise: true }));
-      const el = tagEl(b.state, words.name, words.line, i);
-      tags.push({ key: `band-${i}`, el, at, priority: tagPriority(b, i === target), w: 0, h: 0 });
+      const el = tagEl(b.state, words.name, words.line);
+      tags.push({ key: `band-${i}`, el, at, reach: route.reach[i] ?? 1, priority: tagPriority(b, i === target), w: 0, h: 0 });
     });
     if (input.to) {
-      const el = tagEl("end", input.to.name, null, 0);
-      tags.push({ key: "end", el, at: [input.to.lon, input.to.lat], priority: 2000, w: 0, h: 0 });
+      const el = tagEl("end", input.to.name, null);
+      tags.push({ key: "end", el, at: [input.to.lon, input.to.lat], reach: 1, priority: 2000, w: 0, h: 0 });
       ends.push([input.to.lon, input.to.lat]);
     }
     if (input.from) ends.push([input.from.lon, input.from.lat]);
@@ -195,8 +236,14 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       el.dataset.shown = "";
     }
     for (const t of tags) layer.append(t.el);
-    // A new journey arrives: the tags rise in turn and the stone drops on. The same journey redrawn doesn't.
-    layer.classList.toggle(styles.enter!, input.key !== shownKey && !reduced());
+    // A new journey arrives: the stone walks the route from the start to its stretch, hopping, and each tag rises as
+    // it passes. The same journey redrawn doesn't walk again. With reduced motion everything is simply there.
+    const arriving = input.key !== shownKey && !reduced() && route.path.length > 1 && !!stone;
+    layer.classList.toggle(styles.enter!, arriving);
+    // When nothing fits the walk ends on what's in the way, a step past the end of the closest route.
+    const path = stone && sb?.state === "blocked" ? [...route.path, stone.at] : route.path;
+    const length = path === route.path ? route.length : route.length + lineLength(path.slice(-2));
+    walk = arriving ? { start: performance.now() + WALK_WAIT_MS, path, length, ms: walkMs(length) } : null;
     shownKey = input.key;
     measure();
     layout();

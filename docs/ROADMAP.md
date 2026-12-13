@@ -4,7 +4,7 @@ The one list of work for Causewayside: what's next, in what order, how big it is
 
 This file is the master copy. A read-only copy for sharing and comments lives in Google Drive: [Causewayside roadmap](https://docs.google.com/document/d/1T-RPq188B09LBahJIWPg_Hapm6m_vYbHB88pUzxJXV4/edit). Change this file, then update the Doc to match. Edits made only in the Doc are lost.
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-13.
 
 - What's waiting on Richard, blocked, or a guess: [OPEN_ITEMS.md](OPEN_ITEMS.md)
 - What shipped and when: [BUILD_LOG.md](BUILD_LOG.md) and the phase reports
@@ -195,10 +195,12 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-80 | Design v3 for the whole app: Jonny designs every screen beyond the route result (search, home sheet, map, devices, navigation, notes, reports, saved, settings, desktop, light theme) and hands back a spec in the v3 handoff's format | L | now | done (2026-12-12) | Claude, Richard | Richard, 2026-12-12: build the rest now from the v3 tokens, Jonny critiques the build after (D-089). Done in FEAT-81 and FEAT-82. Jonny's critique is FEAT-84 |
 | FEAT-81 | Design v3 for the whole app, coordinator: stage 1 the phase 2 screens with stills (FEAT-76 to FEAT-79), stage 2 the rest on v3 tokens and type (FEAT-82), then Richard's look and Jonny's critique before the flag defaults on | L | now | done (2026-12-12) | Claude | PR #105. Stage 1 FEAT-76 to FEAT-79, stage 2 FEAT-82, the home sheet FEAT-85. D-089. Flag still off by default |
 | FEAT-82 | Design v3, stage 2: search, home sheet, navigation, notes, settings, my data and the desktop panel on v3 tokens and type (Bricolage for display, Atkinson for text, verdict fills, no mono uppercase labels), behind the flag | L | now | done (2026-12-12) | Claude | PR #105. One token layer: `layout.tsx` marks `<html data-design="v3">` before first paint when the flag is on; `globals.css` remaps every token (warm paper in light, the moment's ground in dark), Bricolage for headings, sheet titles and primary buttons, mono uppercase labels become plain headings. Primary buttons are ink with saffron words in light, saffron in dark. Flag off: no attribute, nothing changes |
-| FEAT-83 | Design v3, map: street names as tags on the route line, and the stone on the unmeasured stretch | M | now | doing | Claude | 2026-12-13, branch `claude/project-thread-gh159l`, stacked on PR #105. Found doing FEAT-76. Needs a symbol layer per band and a stone marker that never covers the line's words. Shares edge lighting with FEAT-74 |
+| FEAT-83 | Design v3, map: street names as tags on the route line, and the stone on the unmeasured stretch | M | now | done (2026-12-13) | Claude | PR #106, stacked on #105. D-090. Each band carries its line from the worker (`withLines`, `lib/map-tags.ts`); `components/v3/route-tags.ts` draws the tags as a layer over the canvas, placed so none covers another, the stone, the ends or the map's buttons, at most 3 on a phone and 5 wide. The stone rests where the list puts it and walks the route on arrival. Warm v3 base map; rides a plain ink line. Found SMALL-31, FEAT-89, FEAT-90 |
 | FEAT-84 | Design v3 for the whole app: Richard's look, then Jonny's critique of the build; then the flag defaults on | S | now | todo | Richard | Richard, 2026-12-12. Review pack on PR #105. In OPEN_ITEMS.md |
 | FEAT-85 | Design v3, home sheet: "Where to?" first, "This trip" folded to one summary row that opens the settings in place, the report button and Your data secondary, "Places in" the city only when nothing is saved or recent, and then 4 | S | now | done (2026-12-12) | Claude | PR #105. Richard, 2026-12-12: "a long scroll with no hierarchy". `components/v3/TripSummary.tsx`. The first-visit note goes in v3 ("Set up" says it), as PR #79 also proposed |
 | FEAT-86 | Design v3: saved place cards and "Saved." in `pnpm a11y`, and the navigation screen's strip and bar in v3 fills | S | next | todo | Claude | Found doing FEAT-81. Saved cards need a checked place, so a planned route first. Navigation takes the tokens but keeps today's layout |
+| FEAT-89 | Design v3, map: when several things are in the way, one tomato tag and a count ("and 4 more") instead of unlabelled red dots | S | next | todo | Claude | Found doing FEAT-83. The closest route of "Doesn't fit" can show five blockers; only the first is tagged |
+| FEAT-90 | Design v3, map: the WC badges are canvas symbols, so the tags can't keep off them; draw them in the tag layer, or hide those under the route | S | later | todo | Claude | Found doing FEAT-83 (critic) |
 
 ## Small features
 
@@ -231,6 +233,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SMALL-28 | Make today's route-sheet controls 48 px tall, as DESIGN_SYSTEM.md asks: Dry, Wet and Icy (44 px), "Save this place" (40 px), "Show all n steps" and "Show all n toilets" (44 px), the journey rows (44 px) | S | later | todo | Claude | Found doing FEAT-69: they sit under the unfolded v3 way. The same with the flag off, so it was left alone there. `min(2.75rem,48px)` is 44 px at default text |
 | SMALL-29 | The device line in the search bar reads "Kerbs up to 0.6 cm" for the manual wheelchair; D-054 says limits under 1 cm read in millimetres ("6 mm") | S | next | done (2026-12-12) | Claude | PR #105. `limitsLine` uses `kerbLimitText`, so the manual wheelchair reads "Kerbs up to 6 mm", with the flag on and off. Test added |
 | SMALL-30 | The phone's Back gesture (Android, and the browser's Back) leaves the app from the route screen instead of going back a step; in v3 it should fold the unfolded way, as the bar's Back does | S | later | todo | Claude | Found doing FEAT-69. The route screen pushes no history entry, with the flag off too. TalkBack users lean on system Back. Needs care with Next's router and the sheet |
+| SMALL-31 | Picking a destination centred the map on your location after the route had framed itself, zooming the route out of view under a short sheet | S | now | done (2026-12-13) | Claude | PR #106. `locate(true)` no longer sets `focus`; the route frames both ends. Found by the "bolder v3" thread |
 
 ## Security and privacy
 
@@ -390,6 +393,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-13: FEAT-83 done in PR #106 (stacked on #105): with the flag on, the map tags the route's streets beside the line and puts the stone on the stretch that decided the verdict; on arrival the stone hops along the route and each tag rises as it passes. Warm paper base map, quieter alternatives, rides as a plain ink line (D-090). SMALL-31 fixed. Added FEAT-89 and FEAT-90.
 - 2026-12-12: FEAT-81 done in PR #105: design v3 reaches the whole app behind the flag. Richard chose to build the screens Jonny hadn't designed and have Jonny critique the build (D-089). One token layer reskins every screen (FEAT-82); device, saved, report and the map line follow the phase 2 stills (FEAT-76 to FEAT-79); the home sheet is cut to "Where to?" and one trip row (FEAT-85). SMALL-29 fixed on the way. Added FEAT-83, FEAT-84 and FEAT-86.
 - 2026-11-24: FEAT-64 done in PR #97: design v3's route result built (FEAT-65 to FEAT-69, D-088) and approved by Richard as built. The flag stays off by default until FEAT-80. FEAT-73 (the expressive stone) waits on Jonny.
 - 2026-11-23: Added FEAT-80: v3 only reaches the route result, so the rest of the app goes back to Jonny for a full redesign.

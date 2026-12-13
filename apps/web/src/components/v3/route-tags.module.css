@@ -16,14 +16,15 @@
   position: absolute;
   top: 0;
   left: 0;
-  max-width: 13.5rem;
+  /* At large text a tag wraps rather than run wider than four fifths of a phone's screen. */
+  max-width: min(13.5rem, 80vw);
   padding: 0.3rem 0.65rem 0.35rem;
   border: 2px solid var(--moment-ground);
   border-radius: 0.75rem;
   background: var(--ok-fill);
   color: var(--fill-ink);
   line-height: 1.15;
-  white-space: nowrap;
+  overflow-wrap: break-word;
   box-shadow: 0 2px 0 rgb(20 18 16 / 0.18);
   opacity: 0;
   visibility: hidden;
@@ -37,8 +38,6 @@
 }
 .name {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-size: 0.9375rem;
   font-weight: 800;
@@ -46,8 +45,6 @@
 }
 .line {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -118,7 +115,9 @@
   border-bottom-color: transparent;
   border-right-color: transparent;
 }
-.tag[data-side="on"]::after {
+/* At a corner the tag's corner points at the line; over the line it needs no point. */
+.tag[data-side="on"]::after,
+.tag[data-side*="-"]::after {
   display: none;
 }
 
@@ -139,30 +138,19 @@
   filter: drop-shadow(0 6px 4px rgb(20 18 16 / 0.28));
 }
 
-/* Arriving: the tags rise in, one after another, as the bands do in the list; the stone drops on to its stretch. */
+/* Arriving: each tag rises as the stone walks past its stretch (route-tags.ts moves the stone); the stone bobs once it rests. */
 @media (prefers-reduced-motion: no-preference) {
   .enter .tag[data-shown] {
     animation: tag-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    animation-delay: calc(180ms + var(--i, 0) * 60ms);
-  }
-  .enter .stone[data-shown] img {
-    animation: stone-drop 700ms cubic-bezier(0.34, 1.4, 0.5, 1) 420ms both, stone-bob 3.2s ease-in-out 1.4s infinite;
   }
   .stone[data-shown] img {
-    animation: stone-bob 3.2s ease-in-out 1.2s infinite;
+    animation: stone-bob 3.2s ease-in-out 3s infinite;
   }
 }
 @keyframes tag-in {
   from {
     opacity: 0;
     translate: 0 6px;
-  }
-}
-@keyframes stone-drop {
-  from {
-    opacity: 0;
-    translate: 0 -28px;
-    scale: 0.8;
   }
 }
 @keyframes stone-bob {

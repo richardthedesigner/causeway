@@ -349,7 +349,8 @@ export default function Home() {
         if (!inArea(lon, lat)) return failed("outside");
         setFrom({ id: "me", name: "Your location", kind: "Current location", lon, lat });
         setStart("here");
-        setFocus({ lon, lat, n: Date.now() });
+        // For a journey the route frames both ends; centring on you as well would zoom the route out of view (SMALL-31).
+        if (!forJourney) setFocus({ lon, lat, n: Date.now() });
         setView((v) => (v === "from" ? "route" : v));
       },
       (e) => failed(e.code === e.PERMISSION_DENIED ? "denied" : "nofix"),

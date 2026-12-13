@@ -380,15 +380,16 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route-unknown", "line-dasharray", [0.2, 1.4]);
       m.setLayoutProperty("route-unknown", "line-cap", "round");
       m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
-      // FEAT-83: the other routes recede, a ride is dots on the same dark casing (you're carried), and the ends are
+      // FEAT-83: the other routes recede, and the ends are
       // rings: where you start on the ground, where you're going in saffron. The ride's number is in its tag.
       m.setPaintProperty("route-alt", "line-color", css("--muted"));
       m.setPaintProperty("route-alt", "line-opacity", 0.32);
       m.setPaintProperty("route-alt", "line-width", 5);
-      m.setPaintProperty("ride-casing", "line-color", css("--moment-ground"));
-      m.setPaintProperty("ride-casing", "line-width", 11);
-      m.setPaintProperty("ride", "line-color", css("--moment-ink"));
-      m.setPaintProperty("ride", "line-width", 4);
+      // A ride is a solid ink line as wide as the walked line with its casing, and no mint core: you are carried. Dots
+      // mean only "nobody has measured".
+      m.setPaintProperty("ride-casing", "line-color", css("--ink"));
+      m.setPaintProperty("ride-casing", "line-width", 13);
+      m.setLayoutProperty("ride", "visibility", "none");
       m.setLayoutProperty("ride-labels", "visibility", "none");
       m.setPaintProperty("markers", "circle-color", ["match", ["get", "end"], 1, css("--caution-fill"), 2, css("--surface"), css("--moment-ink")]);
       m.setPaintProperty("markers", "circle-stroke-color", css("--moment-ground"));
@@ -400,6 +401,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route-alt", "line-width", 7);
       m.setPaintProperty("ride-casing", "line-width", 9);
       m.setPaintProperty("ride", "line-width", 5);
+      m.setLayoutProperty("ride", "visibility", "visible");
       m.setLayoutProperty("ride-labels", "visibility", "visible");
       m.setPaintProperty("markers", "circle-stroke-width", ["match", ["get", "end"], 2, 4, 3]);
       m.setPaintProperty("route", "line-color", ["get", "c"]);
