@@ -191,8 +191,22 @@
 
 /* C: On the street ------------------------------------------------------- */
 
+/* Tokens for the street sheet, light and dark. Text pairs keep 4.5:1, edges 3:1. */
+.sec_street.sec_street {
+  --st-ground: #ffffff; --st-ink: #111110; --st-muted: #4f4c47; --st-rule: #111110; --st-soft: #f2f1ee; --st-hatch: #f6dd8f;
+  --ink: var(--st-ink); --muted: var(--st-muted); --surface: var(--st-ground); --surface-2: var(--st-soft); --line: #8a857c; --focus: var(--st-ink);
+  --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b;
+  background: var(--st-ground); color: var(--st-ink); color-scheme: light; padding-top: 0.5rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sec_street.sec_street {
+    --st-ground: #141210; --st-ink: #f5efe4; --st-muted: #cfc6b6; --st-rule: #f5efe4; --st-soft: #221e1a; --st-hatch: #6b5413;
+    --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; color-scheme: dark;
+  }
+  :root:not([data-theme="light"]) .bar_street.bar_street { background: #141210; color: #f5efe4; border-top-color: #f5efe4; }
+  :root:not([data-theme="light"]) .bar_street :global(button:last-child) { background: #f5efe4 !important; color: #141210 !important; }
+}
 .stHead { padding: 0 20px; }
-.stTop { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .stWord {
   display: inline-block; margin: 0; padding: 0.15rem 0.75rem 0.25rem; border-radius: 14px;
   font-family: var(--font-display); font-size: 3rem; font-weight: 800; font-stretch: 80%; line-height: 1; color: var(--fill-ink);
@@ -200,31 +214,30 @@
 .way_street[data-verdict="fits"] .stWord { background: var(--ok-fill); }
 .way_street[data-verdict="unsure"] .stWord { background: var(--caution-fill); }
 .way_street[data-verdict="nope"] .stWord { background: var(--stop-fill); }
-.stMin { font-family: var(--font-display); font-size: 2.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
-.stMin small { font-size: 0.45em; letter-spacing: 0; }
-.stDest { margin: 0.375rem 0 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+.stDest { margin: 0.5rem 0 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .stDest:focus { outline: none; }
-.stBarWrap { position: relative; margin-top: 1.25rem; padding: 0 20px; }
-/* The route, to scale, as one bar: the strip that sits on the map line, opened out. */
-.stBar { display: flex; gap: 3px; height: 22px; margin: 0; padding: 0; list-style: none; }
-.stSeg { position: relative; min-width: 6px; flex-basis: 0; background: #111110; }
+.stBarWrap { margin-top: 1rem; padding: 0 20px; }
+/* The route, to scale, as one bar: the line on the map, opened out. */
+.stBar { display: flex; gap: 3px; height: 22px; }
+.stSeg { min-width: 6px; flex-basis: 0; background: var(--st-ink); }
 .stSeg:first-child { border-radius: 11px 0 0 11px; }
 .stSeg:last-child { border-radius: 0 11px 11px 0; }
-.stSeg[data-state="unknown"] { background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, #f6dd8f 6px 10px); min-width: 28px; }
+.stSeg[data-state="unknown"] { background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, var(--st-hatch) 6px 10px); min-width: 28px; }
 .stSeg[data-state="blocked"] { background: var(--stop-fill); min-width: 22px; }
-.stSeg[data-state="ride"] { background: repeating-linear-gradient(90deg, #111110 0 6px, transparent 6px 10px); }
-.stStone { position: absolute; left: 50%; bottom: calc(100% + 2px); width: 64px; height: 52px; margin-left: -32px; }
-.stEnds { display: flex; justify-content: space-between; gap: 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
-.stCallout { display: grid; margin: 0.75rem 20px 0; padding: 0.75rem 1rem; border-left: 6px solid var(--caution-fill); background: #fbf3dc; }
-.stCallout[data-state="blocked"] { border-color: var(--stop-fill); background: #ffe0d8; }
-.stCallout[data-state="measured"] { border-color: var(--ok-fill); background: #dff6ea; }
-.stCallout b { font-family: var(--font-display); font-size: 1.25rem; }
-.stSum { margin: 0.75rem 20px 0; font-size: 0.9375rem; color: var(--muted); }
-/* Notes under the way: muted ink of each ground, never the night screen's muted (which fails on white). */
-.rest :global(p) { color: var(--muted); }
-.way_signal .rest :global(p) { color: var(--fill-ink); }
-
-.lineM { flex: none; padding-top: 0.375rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; font-stretch: 85%; }
-.lineBand[data-state="unknown"] .lineM { order: 3; }
-.sigScale { display: block; height: 5px; margin-top: 0.3rem; background: currentColor; }
-.bar_signal :global(button:not(:last-child)) { border: 2px solid var(--fill-ink) !important; background: transparent !important; }
+.stSeg[data-state="ride"] { background: repeating-linear-gradient(90deg, var(--st-ink) 0 6px, transparent 6px 10px); }
+.stEnds { display: flex; justify-content: space-between; gap: 1rem; margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--st-muted); }
+.stSum { margin: 0.75rem 20px 0; font-size: 1rem; line-height: 1.4; }
+.stSum b { font-weight: 700; }
+/* The board: Signal's rows, on the sheet's ground. The row that decides it is inverted. */
+.stBoardWrap { position: relative; margin-top: 1.25rem; }
+.stBoard { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--st-rule); }
+.stRow { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 20px; border-bottom: 1px solid var(--line); }
+.stName { display: grid; min-width: 0; flex: 1; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; line-height: 1.05; overflow-wrap: anywhere; }
+.stName small { margin-top: 0.2rem; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 400; font-stretch: 100%; line-height: 1.25; color: var(--st-muted); }
+.stScale { display: block; height: 4px; margin-top: 0.35rem; background: currentColor; }
+.stRight { display: flex; align-items: center; gap: 0.5rem; flex: none; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; }
+.stRow[data-state="unknown"], .stRow[data-state="blocked"] { background: #111110; color: var(--caution-fill); border-bottom-color: #111110; }
+.stRow[data-state="blocked"] { color: #ff6a4f; }
+.stRow[data-state="unknown"] small, .stRow[data-state="blocked"] small { color: #f5efe4; }
+:global(:root:not([data-theme="light"])) .stRow[data-state="unknown"] { outline: 2px solid var(--caution-fill); outline-offset: -2px; }
+.stStone { width: 64px; height: 52px; }

@@ -235,6 +235,7 @@ function SignalWay(p: Inner) {
 function StreetWay(p: Inner) {
   const walk = p.bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
   const known = p.bands.filter((b) => b.state === "measured").reduce((s, b) => s + b.m, 0);
+  const most = Math.max(1, ...p.bands.filter((b) => b.state !== "ride").map((b) => b.m));
   return (
     <>
       <header className={styles.stHead}>
@@ -244,23 +245,42 @@ function StreetWay(p: Inner) {
           {p.minutes !== null ? <span className="tabular">, {p.minutes} min</span> : null}
         </Heading>
       </header>
-      <div className={styles.stBarWrap}>
-        <ol role="list" aria-label="The way, street by street" className={styles.stBar}>
+      <div aria-hidden className={styles.stBarWrap}>
+        <div className={styles.stBar}>
           {p.bands.map((b, i) => (
-            <li key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} className={styles.stSeg}>
-              <span className="sr-only">{bandLabel(b, p.unit)}</span>
-            </li>
+            <span key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} className={styles.stSeg} />
           ))}
-        </ol>
-        <p aria-hidden className={styles.stEnds}>
+        </div>
+        <p className={styles.stEnds}>
           <span>Here</span>
           <span>{p.to}</span>
         </p>
       </div>
       <p className={styles.stSum}>
-        {p.flag ? <>{p.flag}. </> : null}
-        {walk ? `${Math.round((known / walk) * 100)}% of the way measured.` : null}
+        {p.flag ? <b>{p.flag}. </b> : null}
+        {walk ? `${Math.round((known / walk) * 100)}% of the way measured for your chair.` : null}
       </p>
+      <div className={styles.stBoardWrap}>
+        <ol role="list" aria-label="The way, street by street" className={styles.stBoard}>
+          {p.bands.map((b, i) => (
+            <li key={i} data-state={b.state} className={styles.stRow}>
+              <span className="sr-only">{bandLabel(b, p.unit)}</span>
+              <span aria-hidden className={styles.stName}>
+                {b.state === "ride" ? <Bus className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
+                {b.state === "blocked" ? <CircleX className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
+                {b.name}
+                <small>{b.condition}</small>
+                {b.state === "measured" || b.state === "unknown" ? <i className={styles.stScale} style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
+              </span>
+              <span aria-hidden className={styles.stRight}>
+                {i === p.stoneAt ? <span data-stone-target className={styles.stStone} /> : null}
+                {b.state === "ride" ? <b>Ride</b> : b.state === "blocked" ? <b>Blocked</b> : <Dist m={b.m} unit={p.unit} />}
+              </span>
+            </li>
+          ))}
+        </ol>
+        {p.stone}
+      </div>
     </>
   );
 }
