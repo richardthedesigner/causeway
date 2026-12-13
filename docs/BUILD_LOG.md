@@ -12,6 +12,13 @@ FEAT-88, PR #108. Richard found v3 "fine but underwhelming". Three bolder direct
 - **Critics**: the first ranked Street above Signal above Line; the second, against Google Maps, Apple Maps and Citymapper, scored Street 6 to 8. Its map points went to PR #106; the rest is FEAT-96.
 - **Checks**: typecheck, tests, web build, `pnpm a11y`, and `node scripts/v3dir-a11y.mjs street` (axe light and dark, 320 px at 200% text). Stills: `node scripts/v3dir-stills.mjs`, in `docs/ux/v3/directions/`.
 
+## 2026-12-13 (the proof, and the north-star roadmap)
+
+WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.md)) and `pnpm proof` ([report](research/proof.md)).
+- **What it does.** 150 random trips of 300 m to 1.5 km per area, plus the acceptance journeys, same seed every run. Routes each with a general map's step-free option, then checks every stretch against six presets. Counts mapped barriers, ground we can't judge, and whether Causeway finds a way that fits. About a minute for all three areas.
+- **What it found.** For a manual wheelchair, the step-free way crosses a mapped barrier on 77% of trips in central Edinburgh and in Newcastle, and 66% in London's zone. Slopes are most of it. Causeway finds a way that fits for 56%, 61% and 83% of those, and says plainly when none does.
+- **Doubts.** LiDAR on multi-level ground (Canary Wharf reads Upper Bank Street as 26% downhill) and the steepest-10-m rule may push these up: DATA-36 and RES-13. Leaving out slopes on stretches under 15 m lowers them by 2 to 13 points.
+
 ## 2026-12-13 (navigation: stops left on a ride)
 
 FEAT-92. The nav plan's rides carry their stops. The navigator counts the stops left and, once the stop before yours has gone by, says "Get off at the next stop, Dean Bridge." rather than warning by distance alone. The v3 ride band counts down "4 stops" to "Get off next".

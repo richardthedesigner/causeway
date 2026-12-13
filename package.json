@@ -31,7 +31,8 @@
     "e2e": "node scripts/e2e.mjs",
     "build:srwr": "tsx scripts/build-srwr.ts",
     "build:holidays": "tsx scripts/build-bank-holidays.ts",
-    "knip": "knip"
+    "knip": "knip",
+    "proof": "tsx scripts/proof.ts"
   },
   "devDependencies": {
     "@causeway/graph": "workspace:*",

@@ -1098,6 +1098,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **The panels are the moment's ground in light and dark**, as the unfolded way is.
 - **Rejected:** hold-to-confirm on End (a timed action, WCAG 2.2.1, and slow to stop in a hurry); the map as a toggle only (people still check where they are); speech on by default (it would talk over a screen reader, as SMALL-03 found).
 
+## D-092 North star: depth over breadth, proof before claims
+
+**Decided** (reversible). 2026-12-13. Richard asked for the best product in the industry, above Google Maps. Plan: [NORTH_STAR.md](plans/NORTH_STAR.md). Roadmap: WIN-01 to WIN-09.
+
+- **Depth in the cities we cover, not breadth.** A broad map can't match per-person limits street by street; we can't match its reach. Breadth (Glasgow, WIN-09) waits until the proof and testers show the depth holds.
+- **Proof before claims.** We don't say "better than Google" anywhere public until the proof (WIN-01) and testers (WIN-02) back it. The proof compares against a general map's step-free option as we model it (walking, no steps), not Google's router, and says so.
+- **What counts as a barrier in the proof.** Only the router's exclusions: mapped facts. Missing data and inferred kerbs are counted apart. Buses are left out, so it compares ground; London's trains stay in.
+- **"Your reach" (WIN-08) waits for RES-01.** A shaded map of where you can go would present unchecked costs with more confidence than a single route does. A critic pass moved it from first to eighth.
+
+**Rejected:** chasing parity features first (arrive by, install) as the lead: Google already has them, so they can't be why someone switches. Publishing the proof before testers check its worst cases.
+
 ## D-093 Design v3: On the street, the map first and the verdict as one plate
 
 **Decided** by Richard on 2026-12-13 ("good work, move forward"), from three directions built in the app. Row FEAT-88. PR #108. Code: `apps/web/src/components/v3/Directions.tsx`, `directions.module.css`, `designV3Direction()` in `apps/web/src/lib/design-flag.ts`. Builds on D-088 and D-089; with the flag off nothing changes.
@@ -1108,4 +1119,5 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **One figure per thing.** The sentence's unmeasured metres are summed from the same bands the board shows.
 - **Rejected:** The Line (the route as a line diagram to scale; beautiful, but a long route pushed the answer off screen) and Signal (the verdict drenches the whole sheet; loud on every route, which was v3's problem). Signal's board was kept inside On the street.
 - **Not yet:** the flag stays off for everyone until Richard says (FEAT-84). The other directions go once Jonny has compared them (FEAT-95).
+
 
