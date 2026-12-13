@@ -1072,3 +1072,15 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 **Approved** by Richard on 2026-11-24, as built, after the design review on PR #97 ("I'm happy, move forward"). The flag stays off by default until the rest of the app is in v3 (FEAT-80).
 
 **Rejected:** controls at the top as in the prototype (D-036); a new third-party font request; inventing "Adds n min" from other fields.
+
+## D-092 North star: depth over breadth, proof before claims
+
+**Decided** (reversible). 2026-12-13. Richard asked for the best product in the industry, above Google Maps. Plan: [NORTH_STAR.md](plans/NORTH_STAR.md). Roadmap: WIN-01 to WIN-09.
+
+- **Depth in the cities we cover, not breadth.** A broad map can't match per-person limits street by street; we can't match its reach. Breadth (Glasgow, WIN-09) waits until the proof and testers show the depth holds.
+- **Proof before claims.** We don't say "better than Google" anywhere public until the proof (WIN-01) and testers (WIN-02) back it. The proof compares against a general map's step-free option as we model it (walking, no steps), not Google's router, and says so.
+- **What counts as a barrier in the proof.** Only the router's exclusions: mapped facts. Missing data and inferred kerbs are counted apart. Buses are left out, so it compares ground; London's trains stay in.
+- **"Your reach" (WIN-08) waits for RES-01.** A shaded map of where you can go would present unchecked costs with more confidence than a single route does. A critic pass moved it from first to eighth.
+
+**Rejected:** chasing parity features first (arrive by, install) as the lead: Google already has them, so they can't be why someone switches. Publishing the proof before testers check its worst cases.
+

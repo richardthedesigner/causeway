@@ -2,12 +2,14 @@
 
 What's outstanding on Causewayside: things waiting on Richard, things blocked outside the project, and guesses to check with users. Keep this up to date: add an item when it comes up, and move it to "Done" with the date when it's settled. Details live in the linked issue or decision. The order of work is in [ROADMAP.md](ROADMAP.md).
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-13.
 
 ## Waiting on Richard
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
+| Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 12 hours and roughly £400 to £640 (To confirm) | [proof](research/proof.md) |
+| Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
 | Overturn any of the design v3 defaults if you disagree: controls at the bottom, Bricolage for display, no mono section labels on v3, the moment for new results only, Undo in, measured-stretch alert out, mint measured bands, the blocked band last, no "Adds n min" ([D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults)) | The build starts on these defaults behind a flag; changing one later is cheap | A decision, when you like | [DESIGN_V3_HANDOFF.md](handoff/DESIGN_V3_HANDOFF.md) |
 | Say when design v3 should default on for everyone. Recommended: once the rest of the app is in v3 (FEAT-80), so the app has one look | Until then only people who open `?v3` see it | A word, later | [D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults) |
 | Pass the whole-app v3 brief to Jonny, then bring his handoff back to the repo (FEAT-80) | v3 reaches only the route result; the rest of the app still has the old look | Paste one prompt; later, share his files | [ROADMAP](ROADMAP.md) FEAT-76 |

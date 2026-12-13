@@ -4,7 +4,7 @@ The one list of work for Causewayside: what's next, in what order, how big it is
 
 This file is the master copy. A read-only copy for sharing and comments lives in Google Drive: [Causewayside roadmap](https://docs.google.com/document/d/1T-RPq188B09LBahJIWPg_Hapm6m_vYbHB88pUzxJXV4/edit). Change this file, then update the Doc to match. Edits made only in the Doc are lost.
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-13.
 
 - What's waiting on Richard, blocked, or a guess: [OPEN_ITEMS.md](OPEN_ITEMS.md)
 - What shipped and when: [BUILD_LOG.md](BUILD_LOG.md) and the phase reports
@@ -65,7 +65,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 
 | ID | Task | Size | Priority | Status | Who | Notes |
 |---|---|---|---|---|---|---|
-| WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | doing | Claude | 2026-12-13, branch `claude/project-thread-xyhx6d`. Public page only with Richard's yes |
+| WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | done (2026-12-13) | Claude | PR #109, D-092. `pnpm proof`, [report](research/proof.md). Public page only with Richard's yes |
 | WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. Roughly £400 to £640 (To confirm) |
 | WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
 | WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | todo | Claude | FEAT-11, then FEAT-12 |
@@ -73,6 +73,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
 | WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
 | WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
+| WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
 | WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
 
 ## Data and coverage
@@ -115,6 +116,7 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-33 | Street lighting as data: read Edinburgh's imported lamp columns (`highway=street_lamp`, OGL) into the graph build; add council lighting where it is open (Camden, others) and ask Newcastle for theirs | M | next | todo | Claude | D-085. Survey §12. Feeds FEAT-43 |
 | DATA-34 | Help points and toilet tags in the build: `amenity=police`, `amenity=taxi`, pharmacy `opening_hours`, `unisex=yes`, `changing_table` | S | next | todo | Claude | D-085. Survey §12. Feeds FEAT-44 and FEAT-46 |
 | DATA-35 | Write the access requests for every source that needs permission: one short email per owner (safer spaces partners in [SAFE_SPACES.md](plans/SAFE_SPACES.md#partnerships-worth-contacting), and the survey §7 list), a shared template, and a tracker of who was asked, when and the answer | M | next | todo | Claude, Richard | D-085. Claude drafts, Richard sends. Keep the tracker in `docs/plans/ACCESS_REQUESTS.md` |
+| DATA-36 | LiDAR slopes on multi-level ground: find stretches whose slope jumps where a deck, podium or bridge sits over lower ground (Canary Wharf: Upper Bank Street reads 26% downhill) and mark them unknown | M | next | todo | Claude | Found doing WIN-01. Lowers the proof's London figures if they are artefacts |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
 ## Research: check our guesses with real people
@@ -134,6 +136,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | RES-09 | Choose where to go next with census disability data, Blue Badge statistics and station usage | M | later | done (2026-10-05) | Claude | §5. [where-next.md](research/where-next.md): Glasgow, then Leeds. Wales scores last. Richard chose Glasgow, then Leeds (D-072) |
 | RES-10 | Ask road scooter riders whether they want routes on roads, and whether to avoid busy ones | S | next | todo | Richard | D-051: routes now move onto roads at 8 mph |
 | RES-11 | Scottish council-level census disability and Blue Badge figures for Scotland and Wales; a proper data pass on Birmingham and Liverpool; then rerun the RES-09 scores | S | later | todo | Claude | [where-next.md](research/where-next.md), \"What the sources do not give us\". Scotland's UV303 tables need a browser download |
+| RES-13 | Check the rule that a stretch's steepest 10 m decides whether it passes, against testers on the proof's named streets (Side, Pilgrim Street, Piper's Walk, Bank Street) | S | next | todo | Richard, Claude | Found doing WIN-01. Slopes are most of the proof's barriers |
 | RES-12 | Ask women, LGBTQ+ and disabled people about getting about at night: what helps, main streets or not, what to call the layer | S | next | todo | Richard, Claude | D-085. [Plan](plans/SAFE_SPACES.md). With partner groups |
 
 ## Features
@@ -399,7 +402,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
-- 2026-12-13: Added "Beat the best" (WIN-01 to WIN-09) from [NORTH_STAR.md](plans/NORTH_STAR.md). WIN-01 claimed.
+- 2026-12-13: Added "Beat the best" (WIN-01 to WIN-10) from [NORTH_STAR.md](plans/NORTH_STAR.md). WIN-01 done in PR #109 (D-092): [the proof](research/proof.md). Added DATA-36 and RES-13.
 - 2026-11-24: FEAT-64 done in PR #97: design v3's route result built (FEAT-65 to FEAT-69, D-088) and approved by Richard as built. The flag stays off by default until FEAT-80. FEAT-73 (the expressive stone) waits on Jonny.
 - 2026-11-23: Added FEAT-80: v3 only reaches the route result, so the rest of the app goes back to Jonny for a full redesign.
 - 2026-11-23: FEAT-64: removed duplicate DEF-04 to DEF-07 rows left by a merge; kept the newest of each.
