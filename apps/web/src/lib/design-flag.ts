@@ -90,8 +90,7 @@ export function designV3Direction(): V3Direction | null {
   }
   try {
     if (asked !== null) store?.setItem(DESIGN_V3_DIR_KEY, asked);
-    if (asked === "0") store?.removeItem(DESIGN_V3_DIR_KEY);
-    const v = asked === "0" ? null : (asked ?? store?.getItem(DESIGN_V3_DIR_KEY) ?? null);
+    const v = asked ?? store?.getItem(DESIGN_V3_DIR_KEY) ?? null;
     return pickDirection(v);
   } catch {
     return pickDirection(asked);
