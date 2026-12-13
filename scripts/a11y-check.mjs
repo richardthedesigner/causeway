@@ -840,7 +840,7 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
 // the layer is hidden from screen readers, the stone and at least one tag show, the stone's own stretch has its tag (the
 // destination's when the route fits), and no shown tag covers another, the stone, the map's buttons or the docked panel,
 // or runs off the map. axe on the wide screen with the tags shown. In forced colours every tag keeps an edge. Flag off,
-// there is no layer.
+// there is no layer. Focusing a band in the list lights its tag (FEAT-74), and leaving the list puts it out.
 {
   const JOURNEYS = [
     { word: "Unsure", from: "Warrender Park Road", to: "Grassmarket", stoneBand: "Nobody has measured" },
@@ -900,6 +900,20 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
       const page = await open(j, { w: 1440, h: 900, colorScheme: scheme });
       const m = await measure(page);
       const problems = judge(m, j, true);
+      // FEAT-74: focusing a band in the list lights its stretch: its tag shows and is marked; leaving the list puts it out.
+      const pullUp = page.getByRole("button", { name: "Pull up for the way" });
+      if (await pullUp.count()) { await pullUp.click(); await page.waitForTimeout(1600); }
+      const bandButtons = page.locator('ol[aria-label="The way, street by street"] button');
+      if ((await bandButtons.count()) > 1) {
+        await bandButtons.nth(1).focus();
+        await page.waitForTimeout(900);
+        if ((await page.locator("[data-v3-route-tags] [data-lit][data-shown]").count()) !== 1) problems.push("a focused band's tag is not lit on the map");
+        const lit = await measure(page);
+        for (const p of judge(lit, j, true)) problems.push(`with a band lit: ${p}`);
+        await page.evaluate(() => document.activeElement?.blur());
+        await page.waitForTimeout(300);
+        if (await page.locator("[data-v3-route-tags] [data-lit]").count()) problems.push("the light stays on after the list loses focus");
+      } else if (await page.locator('ol[aria-label="The way, street by street"]').count()) problems.push("the bands are not buttons");
       await page.addScriptTag({ content: AXE });
       const violations = await page.evaluate(async () => (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } })).violations.map((v) => v.id));
       for (const v of violations) problems.push(`axe: ${v}`);

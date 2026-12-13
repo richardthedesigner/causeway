@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-13 (design v3: the list lights the map)
+
+FEAT-74, FEAT-89, FEAT-90, PR #106. D-090 addendum.
+- **A street in the list lights its stretch on the map**: halo under the line, its tag first and outlined, camera moves only if it's out of view. `lib/band-focus.ts`.
+- **One blocker tag with a count**: "34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text.
+- **Toilets as WC chips** in the tag layer, kept off the tags.
+- **Fixed**: a lit tag drifted off the map because CSS `scale` multiplied its position; the stone's bob lost its rotate for the same reason.
+
 ## 2026-12-13 (design v3: street names and the stone on the map)
 
 FEAT-83, PR #106, stacked on #105. D-090.

@@ -26,6 +26,10 @@ export interface RouteTagsInput {
   verdict: "fits" | "unsure" | "nope";
   /** What's in the way when nothing fits: the blocked band's place. */
   blocker?: { lon: number; lat: number } | null;
+  /** How many other things are in the way besides the first (FEAT-89). */
+  moreBlockers?: number;
+  /** Accessible toilets along the route (FEAT-90): small "WC" chips at their place, shown where they cover no tag. */
+  toilets?: readonly { lon: number; lat: number }[];
   to?: { name: string; lon: number; lat: number } | null;
   from?: { lon: number; lat: number } | null;
   unit: DistanceUnit;
@@ -57,6 +61,8 @@ interface Tag {
   el: HTMLElement;
   at: LonLat;
   priority: number;
+  /** A short stretch: tagged only while it is lit from the list. */
+  minor?: boolean;
   w: number;
   h: number;
 }
@@ -82,7 +88,7 @@ function tagEl(state: string, name: string, line: string | null): HTMLElement {
 }
 
 /** Attach the layer to a map. `set` draws a journey (or nothing); `destroy` takes the layer away. */
-export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null) => void; destroy: () => void } {
+export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null) => void; light: (band: number | null) => void; destroy: () => void } {
   const layer = document.createElement("div");
   layer.className = styles.layer!;
   layer.setAttribute("aria-hidden", "true");
@@ -90,6 +96,11 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   m.getContainer().append(layer);
 
   let tags: Tag[] = [];
+  /** Band index to the key of the tag that names it: a street the route comes back to has one tag. */
+  let named = new Map<number, string>();
+  let toilets: Tag[] = [];
+  /** The band lit from the list (FEAT-74): its tag goes first and is marked. */
+  let lit: string | null = null;
   let stone: { el: HTMLElement; at: LonLat; band: string | null } | null = null;
   let ends: LonLat[] = [];
   let shownKey: string | null = null;
@@ -98,7 +109,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   let walk: { start: number; path: LonLat[]; length: number; ms: number } | null = null;
 
   const measure = () => {
-    for (const t of tags) {
+    for (const t of [...tags, ...toilets]) {
       t.w = t.el.offsetWidth;
       t.h = t.el.offsetHeight;
     }
@@ -147,13 +158,30 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     }
     const zoomed = m.getZoom() >= MIN_ZOOM;
     const items: TagItem[] = zoomed
-      ? tags.map((t) => {
+      ? tags.filter((t) => !t.minor || t.key === lit).map((t) => {
           const p = m.project(t.at);
           // The stone's own stretch: its tag sits beside the stone, which sits on the stretch.
-          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
+          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
         })
       : [];
-    const placed = placeTags(items, keep, view, view.w >= 768 ? BUDGET.wide + 1 : BUDGET.phone + 1);
+    const placed = placeTags(items, keep, view, (view.w >= 768 ? BUDGET.wide : BUDGET.phone) + 1 + (lit ? 1 : 0));
+    // Toilets go last, each over its own place, wherever they cover no tag, the stone or a button.
+    const wcs = zoomed
+      ? toilets.map((t) => {
+          const p = m.project(t.at);
+          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: 0, fixed: true };
+        })
+      : [];
+    const wcPlaced = placeTags(wcs, [...keep, ...[...placed.values()].map((v) => v.box)], view);
+    for (const t of toilets) {
+      const at = wcPlaced.get(t.key);
+      if (!at || progress < 1) {
+        delete t.el.dataset.shown;
+        continue;
+      }
+      t.el.style.transform = `translate(${Math.round(at.box.x)}px, ${Math.round(at.box.y)}px)`;
+      t.el.dataset.shown = "";
+    }
     for (const t of tags) {
       const at = placed.get(t.key);
       // While the stone walks, a tag shows once the stone has passed its stretch.
@@ -162,6 +190,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
         continue;
       }
       t.el.dataset.side = at.side;
+      if (t.key === lit) t.el.dataset.lit = "";
+      else delete t.el.dataset.lit;
       t.el.style.transform = `translate(${Math.round(at.box.x)}px, ${Math.round(at.box.y)}px)`;
       t.el.dataset.shown = "";
     }
@@ -182,6 +212,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   const set = (input: RouteTagsInput | null) => {
     layer.replaceChildren();
     tags = [];
+    named = new Map();
+    toilets = [];
     stone = null;
     ends = [];
     if (!input || !input.bands.length) {
@@ -202,13 +234,16 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       if (j === undefined || tagPriority(b, i === target) > tagPriority(bands[j]!, j === target)) best.set(k, i);
     });
     bands.forEach((b, i) => {
-      if (best.get(`${b.state === "ride" ? "ride" : "walk"}:${b.name}`) !== i) return;
-      if (i !== target && b.state !== "blocked" && b.state !== "ride" && b.m < MIN_TAG_M) return;
+      const first = best.get(`${b.state === "ride" ? "ride" : "walk"}:${b.name}`)!;
+      named.set(i, `band-${first}`);
+      if (first !== i) return;
+      const minor = i !== target && b.state !== "blocked" && b.state !== "ride" && b.m < MIN_TAG_M;
       const at = b.state === "blocked" ? (input.blocker ? ([input.blocker.lon, input.blocker.lat] as LonLat) : null) : halfway(b.coords ?? []);
       if (!at) return;
-      const words = tagLines(b, formatDistance(b.m, unit, { precise: true }));
+      // FEAT-89: one tag for what's in the way, with a count for the rest, instead of a row of unlabelled dots.
+      const words = tagLines(b, formatDistance(b.m, unit, { precise: true }), input.moreBlockers ?? 0);
       const el = tagEl(b.state, words.name, words.line);
-      tags.push({ key: `band-${i}`, el, at, reach: route.reach[i] ?? 1, priority: tagPriority(b, i === target), w: 0, h: 0 });
+      tags.push({ key: `band-${i}`, el, at, reach: route.reach[i] ?? 1, priority: tagPriority(b, i === target), minor, w: 0, h: 0 });
     });
     if (input.to) {
       const el = tagEl("end", input.to.name, null);
@@ -236,6 +271,11 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       el.dataset.shown = "";
     }
     for (const t of tags) layer.append(t.el);
+    (input.toilets ?? []).forEach((w, i) => {
+      const el = tagEl("wc", "WC", null);
+      toilets.push({ key: `wc-${i}`, el, at: [w.lon, w.lat], reach: 1, priority: 0, w: 0, h: 0 });
+      layer.prepend(el);
+    });
     // A new journey arrives: the stone walks the route from the start to its stretch, hopping, and each tag rises as
     // it passes. The same journey redrawn doesn't walk again. With reduced motion everything is simply there.
     const arriving = input.key !== shownKey && !reduced() && route.path.length > 1 && !!stone;
@@ -249,8 +289,16 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     layout();
   };
 
+  const light = (band: number | null) => {
+    const key = band === null ? null : (named.get(band) ?? null);
+    if (key === lit) return;
+    lit = key;
+    schedule();
+  };
+
   return {
     set,
+    light,
     destroy: () => {
       if (frame) cancelAnimationFrame(frame);
       m.off("move", schedule);

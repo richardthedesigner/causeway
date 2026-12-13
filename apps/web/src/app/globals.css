@@ -216,6 +216,7 @@ h1, h2, h3 { text-wrap: balance; }
     --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
     --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
     --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+    --chrome-edge: #8a8173;
   }
 }
 :root[data-design="v3"][data-theme="dark"] {
@@ -224,6 +225,11 @@ h1, h2, h3 { text-wrap: balance; }
   --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
   --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
   --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+  --chrome-edge: #8a8173;
+}
+/* The map's buttons on the dark map need an edge of 3:1 or more (WCAG 1.4.11, SMALL-33). */
+:root[data-design="v3"] [data-map-chrome] button:not([role^="menuitem"]) {
+  box-shadow: 0 0 0 1.5px var(--chrome-edge, transparent), 0 2px 12px rgb(0 0 0 / 0.16);
 }
 /* Type: Bricolage for headings, sheet titles and primary buttons; Atkinson for everything else (D-088). */
 :root[data-design="v3"] :is(h1, h2, h3, .v3-display, .btn-primary) {

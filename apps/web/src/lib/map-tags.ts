@@ -132,6 +132,8 @@ export interface TagItem {
   h: number;
   priority: number;
   around?: Box;
+  /** Over its own point only (a toilet's chip): it never moves aside. */
+  fixed?: boolean;
 }
 
 /** Which side of its point a tag sits on. `on` sits over the point itself. */
@@ -188,7 +190,7 @@ export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], 
   for (const t of [...items].sort((a, b) => b.priority - a.priority)) {
     if (out.size >= max) break;
     // Beside a box, the tag never goes over it.
-    for (const side of t.around ? SIDES.slice(0, -1) : SIDES) {
+    for (const side of t.fixed ? (["on"] as Side[]) : t.around ? SIDES.slice(0, -1) : SIDES) {
       const box = at(t, side);
       if (!inside(box) || taken.some((k) => overlaps(box, k))) continue;
       taken.push(box);
@@ -199,9 +201,13 @@ export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], 
   return out;
 }
 
-/** What a band's tag says: its name, and one short line under it. */
-export function tagLines(b: Pick<StreetBand, "name" | "state" | "condition">, distance: string): { name: string; line: string } {
+/**
+ * What a band's tag says: its name, and one short line under it. `more`: on
+ * the blocked band, how many other things are in the way (FEAT-89).
+ */
+export function tagLines(b: Pick<StreetBand, "name" | "state" | "condition">, distance: string, more = 0): { name: string; line: string } {
   if (b.state === "unknown") return { name: b.name, line: `Nobody has measured, ${distance}` };
+  if (b.state === "blocked" && more > 0) return { name: b.name, line: `${b.condition} + ${more} more` };
   return { name: b.name, line: b.condition };
 }
 

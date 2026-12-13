@@ -119,3 +119,15 @@ describe("placeTags budget", () => {
     expect([...placeTags(items, [], { w: 600, h: 600 }, 2).keys()]).toEqual(["4", "3"]);
   });
 });
+
+describe("FEAT-89 and FEAT-90", () => {
+  it("the blocker's tag counts what else is in the way", () => {
+    expect(tagLines({ name: "Craig's Close", state: "blocked", condition: "34 steps" }, "0 m", 4).line).toBe("34 steps + 4 more");
+    expect(tagLines({ name: "Craig's Close", state: "blocked", condition: "34 steps" }, "0 m", 0).line).toBe("34 steps");
+  });
+  it("a fixed chip sits over its own point or not at all", () => {
+    const chip = { key: "wc", x: 100, y: 100, w: 20, h: 14, priority: 0, fixed: true };
+    expect(placeTags([chip], [], { w: 400, h: 400 }).get("wc")).toEqual({ side: "on", box: { x: 90, y: 93, w: 20, h: 14 } });
+    expect(placeTags([chip], [{ x: 95, y: 95, w: 10, h: 10 }], { w: 400, h: 400 }).size).toBe(0);
+  });
+});

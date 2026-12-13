@@ -81,6 +81,33 @@
   font-size: 1rem;
 }
 
+/* A toilet near the route (FEAT-90): a small ink chip over its own place. */
+.tag[data-state="wc"] {
+  padding: 0.05rem 0.3rem;
+  border-width: 1.5px;
+  border-color: var(--surface);
+  border-radius: 0.3rem;
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: none;
+}
+.tag[data-state="wc"] .name {
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.tag[data-state="wc"]::after {
+  display: none;
+}
+/* The band focused in the list (FEAT-74): its tag lifts and takes the focus ring's colour. */
+.tag[data-lit] {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  /* No scale or rotate here or in the keyframes below: they would scale the inline translate that places the tag. */
+  z-index: 2;
+}
+
 /* The notch: a small point on the side that faces the line. */
 .tag::after {
   content: "";
@@ -156,7 +183,6 @@
 @keyframes stone-bob {
   50% {
     translate: 0 -5px;
-    rotate: -1.5deg;
   }
 }
 

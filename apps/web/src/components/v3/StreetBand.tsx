@@ -1,6 +1,7 @@
 "use client";
 import { Bus, CircleX } from "lucide-react";
 import type { DistanceUnit } from "@causeway/profile";
+import { lightBand } from "@/lib/band-focus";
 import { bandLabel } from "@/lib/route-verdict";
 import type { StreetBand as Band } from "@/lib/street-bands";
 import { cn } from "@/lib/utils";
@@ -83,7 +84,7 @@ export function StreetBand({ band, verdict, unit = "kmh", onFocusBand, stone = f
   return (
     <li data-band-state={band.state} data-verdict={verdict} className={perch ? styles.perched : undefined}>
       {onFocusBand && band.edgeIds.length ? (
-        <button type="button" className={className} onFocus={() => onFocusBand(band.edgeIds)} onClick={() => onFocusBand(band.edgeIds)}>
+        <button type="button" className={className} onFocus={() => onFocusBand(band.edgeIds)} onClick={() => onFocusBand(band.edgeIds)} onPointerEnter={(e) => e.pointerType === "mouse" && onFocusBand(band.edgeIds)}>
           {body}
         </button>
       ) : (
@@ -93,12 +94,17 @@ export function StreetBand({ band, verdict, unit = "kmh", onFocusBand, stone = f
   );
 }
 
-/** The way, street by street: the bands in the order you travel. */
+/**
+ * The way, street by street: the bands in the order you travel. By default a
+ * band lights its stretch on the map (`lightBand`, FEAT-74) when it is focused,
+ * pressed or, with a mouse, pointed at; the light goes out when the list loses
+ * focus and the pointer.
+ */
 export function StreetBandList({
   bands,
   verdict,
   unit = "kmh",
-  onFocusBand,
+  onFocusBand = lightBand,
   stoneAt = null,
   className,
 }: {
@@ -112,7 +118,12 @@ export function StreetBandList({
 }) {
   return (
     // role="list": Safari drops list semantics from a list with no markers.
-    <ol role="list" aria-label="The way, street by street" className={cn("m-0 flex list-none flex-col gap-[var(--band-gap)] px-[var(--band-gutter)] py-0", className)}>
+    <ol
+      role="list"
+      aria-label="The way, street by street"
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && !e.currentTarget.matches(":hover") && onFocusBand === lightBand && lightBand(null)}
+      onPointerLeave={(e) => !e.currentTarget.contains(document.activeElement) && onFocusBand === lightBand && lightBand(null)}
+      className={cn("m-0 flex list-none flex-col gap-[var(--band-gap)] px-[var(--band-gutter)] py-0", className)}>
       {bands.map((band, i) => (
         // The same street can come up more than once, so the place in the list is the key.
         <StreetBand key={i} band={band} verdict={verdict} unit={unit} onFocusBand={onFocusBand} stone={i === stoneAt} />
