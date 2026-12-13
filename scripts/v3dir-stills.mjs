@@ -19,7 +19,7 @@ const DEST = process.env.DEST ?? "The Meadows";
 for (const scheme of schemes) for (const dir of dirs) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR ?? 2), colorScheme: scheme, ...hereIn("edinburgh") });
   const page = await ctx.newPage();
-  const q = dir === "base" ? "?v3" : `?v3&v3dir=${dir}`;
+  const q = `?v3&v3dir=${dir}`;
   await page.goto(server.url + q);
   const where = page.getByPlaceholder("Where to?");
   await where.waitFor({ timeout: 60_000 });
@@ -45,7 +45,7 @@ for (const scheme of schemes) for (const dir of dirs) {
       if (await name.isVisible().catch(() => false)) { await name.fill("Home"); await page.keyboard.press("Enter"); }
     }
   }
-  await page.goto(server.url + (dir === "base" ? "" : `?v3dir=${dir}`));
+  await page.goto(server.url + `?v3dir=${dir}`);
   await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
   // A second recent, so the list reads as a list.
   await where.fill("Waverley");

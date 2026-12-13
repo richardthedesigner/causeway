@@ -69,14 +69,15 @@ export function designV3(): boolean {
   return cached;
 }
 
-/** The bolder v3 directions under exploration (FEAT-88). Only with the v3 flag on. */
+/** The v3 route directions (FEAT-88). Street is the chosen default (D-number in DECISIONS); line and signal stay for comparison. */
 export type V3Direction = "line" | "signal" | "street";
 export const DESIGN_V3_DIR_KEY = "cw-design-v3dir";
 const DIRECTIONS: readonly V3Direction[] = ["line", "signal", "street"];
 
 /**
- * Which exploratory direction to draw, if any: `?v3dir=line|signal|street`, remembered on this phone;
- * `?v3dir=0` forgets it. Read after mount, like the flag. Null when v3 is off.
+ * Which direction to draw: On the street by default. `?v3dir=line|signal` shows another, remembered on
+ * this phone; `?v3dir=base` shows the earlier v3; `?v3dir=0` forgets the choice. Read after mount. Null when v3 is off
+ * or `base` is asked for.
  */
 export function designV3Direction(): V3Direction | null {
   if (typeof window === "undefined" || !designV3()) return null;
@@ -89,9 +90,16 @@ export function designV3Direction(): V3Direction | null {
   }
   try {
     if (asked !== null) store?.setItem(DESIGN_V3_DIR_KEY, asked);
-    const v = asked ?? store?.getItem(DESIGN_V3_DIR_KEY) ?? null;
-    return DIRECTIONS.includes(v as V3Direction) ? (v as V3Direction) : null;
+    if (asked === "0") store?.removeItem(DESIGN_V3_DIR_KEY);
+    const v = asked === "0" ? null : (asked ?? store?.getItem(DESIGN_V3_DIR_KEY) ?? null);
+    return pickDirection(v);
   } catch {
-    return DIRECTIONS.includes(asked as V3Direction) ? (asked as V3Direction) : null;
+    return pickDirection(asked);
   }
+}
+
+/** `base` means the earlier v3; anything unknown means the default, On the street. */
+export function pickDirection(v: string | null): V3Direction | null {
+  if (v === "base") return null;
+  return DIRECTIONS.includes(v as V3Direction) ? (v as V3Direction) : "street";
 }
