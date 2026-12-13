@@ -71,7 +71,7 @@ export function designV3(): boolean {
 
 /** The v3 route directions (FEAT-88). Street is the chosen default (D-number in DECISIONS); line and signal stay for comparison. */
 export type V3Direction = "line" | "signal" | "street";
-export const DESIGN_V3_DIR_KEY = "cw-design-v3dir";
+const DESIGN_V3_DIR_KEY = "cw-design-v3dir";
 const DIRECTIONS: readonly V3Direction[] = ["line", "signal", "street"];
 
 /**
