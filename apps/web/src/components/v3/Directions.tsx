@@ -132,7 +132,7 @@ function Heading(p: Inner & { className?: string; children?: ReactNode }) {
 /** Each stretch's height on the line: to scale, with a floor so a short street still holds its name. */
 function scale(bands: StreetBand[]) {
   const walk = bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0) || 1;
-  const k = 1600 / walk;
+  const k = 900 / walk;
   return (b: StreetBand) => (b.state === "ride" ? 96 : b.state === "blocked" ? 72 : Math.max(56, Math.min(640, b.m * k)));
 }
 
