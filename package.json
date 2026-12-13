@@ -40,10 +40,11 @@
     "@causeway/router": "workspace:*",
     "@types/node": "^26.6.4",
     "axe-core": "^4.13.0",
-    "knip": "^6.39.0",
+    "knip": "^6.56.0",
     "playwright": "^1.63.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
+    "vite": "^8.4.2",
     "vitest": "^5.0.3"
   },
   "dependencies": {

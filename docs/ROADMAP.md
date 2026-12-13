@@ -262,7 +262,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SEC-25 | Score the headers on securityheaders.com | S | later | todo | Richard | Split from SEC-12. Unblocked by DEP-07: score `causeway.richardthedesigner.com`. The scorer refuses cloud sessions (403), so it needs a browser. All six headers it grades are sent |
 | SEC-26 | Pin `search_path` on trigger functions: `extensions` for the community report trigger (PostGIS), `public` for the rest | S | now | done (2026-10-09) | Claude | Migration `0010`. 0009's trigger couldn't find `st_intersects` on Supabase, so no community report saved; fixed live by hand first |
 | SEC-27 | Serve Atkinson Hyperlegible from our own origin, then drop Google Fonts from `layout.tsx` and the Content Security Policy | S | later | todo | Claude | Found doing FEAT-65. Every visit asks Google for the typeface, and it is not cached for offline. Bricolage already ships this way (`apps/web/src/app/type/`) |
-| SEC-28 | Patch the December 2026 advisories that fail `pnpm audit`: Next.js 16.4.0 and below (two critical RCEs, one high DoS), zod via knip, vite via vitest | S | now | doing (2026-12-13, `claude/project-thread-jezkvn`) | Claude | Production is a static export (`output: "export"`), so no Next server runs there. Also clears STAB-24 if nothing else fails the audit |
+| SEC-28 | Patch the December 2026 advisories that fail `pnpm audit`: Next.js 16.4.0 and below (two critical RCEs, one high DoS), zod via knip, vite via vitest | S | now | done (2026-12-13) | Claude | PR #110. Next 16.4.6, knip 6.56.0 (zod 4.6.7), vite 8.4.2 as a direct dev dependency, since a pnpm override does not reach vitest's auto-installed peer. Production was never exposed: it is a static export (`output: "export"`, `images.unoptimized`), with no `use cache`, Server Actions or image optimiser. PR #104 overlaps on next and knip; rebase it after |
 | SEC-11 | Name the weekly reviewer for flags, photos and reports | S | later | blocked | Richard | [BACKEND.md](BACKEND.md). Only once sharing is on |
 
 ## Stability and testing
@@ -391,6 +391,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-13: SEC-28 done in PR #110: `pnpm audit` passes again. Next.js 16.3.8 to 16.4.6 (GHSA-2464-fhr4-w9xw and GHSA-673q-mjm6-r5xr critical, GHSA-p3m5-59mp-jv5r high), zod 4.6.7 through knip 6.56.0, vite 8.4.2. The static export was not exposed. Typecheck, 556 tests, knip, web build and `pnpm a11y` pass.
 - 2026-12-12: FEAT-81 done in PR #105: design v3 reaches the whole app behind the flag. Richard chose to build the screens Jonny hadn't designed and have Jonny critique the build (D-089). One token layer reskins every screen (FEAT-82); device, saved, report and the map line follow the phase 2 stills (FEAT-76 to FEAT-79); the home sheet is cut to "Where to?" and one trip row (FEAT-85). SMALL-29 fixed on the way. Added FEAT-83, FEAT-84 and FEAT-86.
 - 2026-11-24: FEAT-64 done in PR #97: design v3's route result built (FEAT-65 to FEAT-69, D-088) and approved by Richard as built. The flag stays off by default until FEAT-80. FEAT-73 (the expressive stone) waits on Jonny.
 - 2026-11-23: Added FEAT-80: v3 only reaches the route result, so the rest of the app goes back to Jonny for a full redesign.
