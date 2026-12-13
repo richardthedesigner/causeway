@@ -1084,7 +1084,7 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
 - **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
 
-## D-090 Design v3 navigation: the way ahead as bands, two layouts until Richard picks
+## D-091 Design v3 navigation: the way ahead as bands, two layouts until Richard picks
 
 **Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.
 
