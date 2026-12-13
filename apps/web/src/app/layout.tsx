@@ -16,9 +16,11 @@ export const viewport: Viewport = {
   ],
 };
 
+const designScript = `(function(){var on=${JSON.stringify(process.env.NEXT_PUBLIC_DESIGN_V3 ?? "")}==="1";try{var q=new URLSearchParams(location.search).get("v3");if(q!==null){on=on||q!=="0";try{localStorage.setItem("cw-design-v3",q!=="0"?"1":"0")}catch(e){}}else on=on||localStorage.getItem("cw-design-v3")==="1"}catch(e){}if(on)document.documentElement.dataset.design="v3"})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
@@ -30,6 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" />
       </head>
       <body>
+        {/* Design v3 (FEAT-81): mark <html> before first paint, so every screen takes the v3 tokens with no flash.
+            The same rules as lib/design-flag.ts, which the components read after they mount. */}
+        <script dangerouslySetInnerHTML={{ __html: designScript }} />
         {children}
         {/* Offline support where the host allows service workers (not inside embedded previews). */}
         <script

@@ -1072,3 +1072,15 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 **Approved** by Richard on 2026-11-24, as built, after the design review on PR #97 ("I'm happy, move forward"). The flag stays off by default until the rest of the app is in v3 (FEAT-80).
 
 **Rejected:** controls at the top as in the prototype (D-036); a new third-party font request; inventing "Adds n min" from other fields.
+
+## D-089 Design v3 for the whole app: build first, Jonny critiques after
+
+**Decided** by Richard on 2026-12-12 ("I'd like the new UI pushed throughout", then the option "Build it now, Jonny critiques after"). Rows FEAT-80 to FEAT-86. PR #105. Builds on D-088 and changes none of its defaults.
+
+- **No wait for a full handoff.** The screens Jonny had not designed (search, home, navigation, notes, settings, your data, desktop) take v3 from the handoff's rules and tokens. Jonny critiques the working build (FEAT-84) instead of drawing every screen first. Reverse by restyling what he rejects.
+- **One token layer.** With the flag on, an inline script in `layout.tsx` sets `data-design="v3"` on `<html>` before first paint, and `globals.css` remaps the app's existing tokens: warm paper (`#fff8ee`) in light, the moment's ground (`#141210`) in dark, verdict text colours at 4.5:1 or more on every surface, primary buttons ink with saffron words in light and saffron with ink words in dark. Headings, sheet titles and primary buttons use Bricolage; mono uppercase labels become plain headings. Flag off: no attribute, nothing changes. Reverse by removing the attribute.
+- **The home sheet has one order** (Richard: "a long scroll with no hierarchy"): "Where to?", then "This trip" as one row that opens its settings in place, then reporting and Your data as secondary. "Places in" the city shows only when nothing is saved or recent, and then 4. The first-visit note goes; "Set up" carries it.
+- **The map line drops slope colours in v3.** Measured ground is mint, as its band is (D-088); unmeasured is saffron and dotted; steps tomato and dotted. Slope lives in the bands. The high-contrast map keeps its own line.
+- **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
+- **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
+

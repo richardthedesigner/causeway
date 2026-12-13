@@ -20,6 +20,8 @@ interface Props {
   onToilets: () => void;
   leaveAt: Date | null;
   onLeave: (d: Date | null) => void;
+  /** Design v3: the summary row above is the heading, so leave this one out and label the list by `labelledBy`. */
+  labelledBy?: string;
 }
 
 /**
@@ -31,10 +33,12 @@ export function TripSettings(p: Props) {
   // Rows wrap and the grids hold their width, so 200% text on a 320 px phone stays on screen (STAB-12).
   const row = "flex min-h-14 flex-wrap items-center justify-between gap-x-3 border-b border-line py-1";
   return (
-    <section aria-labelledby="trip-h" className="grid grid-cols-1 gap-1">
-      <h2 id="trip-h" className="m-0 px-1 pt-2 font-mono text-xs tracking-[0.08em] text-muted uppercase">
-        This trip
-      </h2>
+    <section aria-labelledby={p.labelledBy ?? "trip-h"} className="grid grid-cols-1 gap-1">
+      {p.labelledBy ? null : (
+        <h2 id="trip-h" className="m-0 px-1 pt-2 font-mono text-xs tracking-[0.08em] text-muted uppercase">
+          This trip
+        </h2>
+      )}
       <div className="grid grid-cols-1 px-1">
         <button type="button" onClick={p.onDevice} className={cn(row, "text-left")}>
           <span>Getting around as</span>

@@ -333,6 +333,22 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     m.setPaintProperty("me-halo", "circle-color", css("--accent"));
     m.setPaintProperty("me", "circle-color", css("--accent"));
     m.setPaintProperty("me", "circle-stroke-color", css("--surface"));
+    // Design v3, the map (FEAT-76): the route in verdict fills on a dark casing. Walked ground that is measured is mint,
+    // as its band is (D-088); ground nobody has measured is saffron and dotted, steps tomato and dotted, so the line
+    // reads without colour too. The high-contrast map keeps its own edged line.
+    if (document.documentElement.dataset.design === "v3" && !highContrast) {
+      m.setPaintProperty("route-casing", "line-color", css("--moment-ground"));
+      m.setPaintProperty("route-casing", "line-width", 13);
+      m.setPaintProperty("route", "line-color", css("--ok-fill"));
+      m.setPaintProperty("route-unknown", "line-color", css("--caution-fill"));
+      m.setPaintProperty("route-unknown", "line-dasharray", [0.2, 1.4]);
+      m.setLayoutProperty("route-unknown", "line-cap", "round");
+      m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
+    } else {
+      m.setPaintProperty("route", "line-color", ["get", "c"]);
+      m.setPaintProperty("route-unknown", "line-dasharray", [0.6, 0.8]);
+      m.setLayoutProperty("route-unknown", "line-cap", "butt");
+    }
     redraw.current();
   }, [dark, mapReady, highContrast]);
 
