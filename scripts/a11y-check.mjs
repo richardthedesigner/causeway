@@ -576,6 +576,29 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     for (const p of problems) failures.push(`v3 route / ${p}`);
     await page.context().close();
   }
+  // Design v3 navigation (FEAT-87, the ribbon): axe light and dark, then 320 px at 200% text: nothing off the side, the
+  // next instruction and the journey panel apart, End in reach. No location, so the preview moves along the route.
+  for (const [scheme, options] of [["light", { colorScheme: "light" }], ["dark", { colorScheme: "dark" }], ["320 px at 200% text", { viewport: { width: 320, height: 640 }, zoom: true }]]) {
+    const { page } = await route(options);
+    const problems = [];
+    await page.getByRole("button", { name: "Pull up for the way" }).click({ timeout: 90_000 });
+    await page.waitForTimeout(1600);
+    await page.getByRole("button", { name: "GO", exact: true }).click();
+    await page.getByRole("region", { name: "Next instruction" }).waitFor();
+    await page.waitForTimeout(1500);
+    if (options.zoom) {
+      const off = await offSide(page);
+      if (off) problems.push(`${off} element(s) run off the side: ${await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".maplibregl-map")).map((e) => `${e.tagName}.${e.className}`.slice(0, 60)).join(", "))}`);
+      const [top, bottom] = await page.evaluate(() => ["Next instruction", "Journey progress"].map((n) => document.querySelector(`[aria-label="${n}"]`).getBoundingClientRect().toJSON()));
+      if (top.bottom > bottom.top) problems.push(`the journey panel covers the next instruction (${Math.round(top.bottom)} > ${Math.round(bottom.top)})`);
+      const end = await page.getByRole("button", { name: "End", exact: true }).boundingBox();
+      if (!end) problems.push("End is not on screen");
+    } else await axe(page, `${scheme} / v3 navigation`);
+    if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
+    console.log(`v3 navigation, ${scheme}: ${problems.length ? problems.join("; ") : "fits, the band shows, End in reach"}`);
+    for (const p of problems) failures.push(`v3 navigation, ${scheme} / ${p}`);
+    await page.context().close();
+  }
   {
     const { page, asked } = await route({}, "");
     await page.getByText("Why this way?").waitFor({ timeout: 90_000 });
@@ -763,6 +786,76 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
       for (const p of problems) failures.push(`v3 ${j.word}, 320 px at 200% text / ${p}`);
       await page.context().close();
     }
+  }
+}
+// Design v3 across the app (FEAT-81, FEAT-82): with the flag on, the home sheet (trip folded and open), "How do you get
+// around?" with a choice made, the report in three taps (Good or Bad, what, Noted), and "Saved." after saving a place.
+// axe on each, light and dark, and at 320 px with 200% text nothing runs off the side.
+{
+  const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+  const axe = async (page, name) => {
+    await page.addScriptTag({ content: AXE });
+    const violations = await page.evaluate(async (tags) => (await window.axe.run(document, { runOnly: { type: "tag", values: tags } })).violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, targets: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) })), AXE_TAGS);
+    console.log(`${name}: ${violations.length} violation${violations.length === 1 ? "" : "s"}`);
+    for (const v of violations) {
+      console.log(`  [${v.impact}] ${v.id}: ${v.help}\n    ${v.targets.join("\n    ")}`);
+      failures.push(`${name} / ${v.id}`);
+    }
+  };
+  const offSide = (page) => page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.checkVisibility() && e.getBoundingClientRect().width && e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".maplibregl-map")).length);
+  const press = async (locator) => {
+    await locator.focus();
+    await locator.press("Enter");
+  };
+  for (const [label, options] of [
+    ["light", { colorScheme: "light", viewport: { width: 390, height: 844 } }],
+    ["dark", { colorScheme: "dark", viewport: { width: 390, height: 844 } }],
+    ["320 px at 200% text", { colorScheme: "light", viewport: { width: 320, height: 640 }, zoom: true }],
+  ]) {
+    const page = await (await browser.newContext({ ...options, ...hereIn("edinburgh") })).newPage();
+    watchCsp(page, csp);
+    await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
+    await page.goto(`${url}?v3`);
+    if (options.zoom) await page.addStyleTag({ content: "html { font-size: 200% !important }" });
+    await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
+    await page.waitForTimeout(1200);
+    const check = async (name) => {
+      await page.waitForTimeout(600);
+      if (options.zoom) {
+        const off = await offSide(page);
+        console.log(`v3 ${name}, ${label}: ${off ? `${off} element(s) run off the side` : "fits"}`);
+        if (off) failures.push(`v3 ${name}, ${label} / runs off the side`);
+      } else await axe(page, `${label} / v3 ${name}`);
+    };
+    const problems = [];
+    if (await page.evaluate(() => document.documentElement.dataset.design !== "v3")) problems.push("the page is not marked v3");
+    await check("home");
+    const trip = page.getByRole("button", { name: /This trip/ });
+    await press(trip);
+    if ((await trip.getAttribute("aria-expanded")) !== "true") problems.push("the trip row does not open");
+    await check("home, trip open");
+    await press(trip);
+    await press(page.getByRole("button", { name: /Set up/ }).first());
+    await page.getByRole("radio", { name: /Manual wheelchair/ }).first().click();
+    if (!(await page.getByText("Highest kerb", { exact: true }).count())) problems.push("the chosen device shows no limits");
+    await check("device");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    await press(page.getByRole("button", { name: /Report good or bad access/ }));
+    await page.getByRole("button", { name: /^Bad/ }).waitFor({ timeout: 30_000 });
+    await check("report, Good or Bad");
+    await page.getByRole("button", { name: /^Bad/ }).click();
+    await page.getByRole("radio").first().click();
+    await check("report, what");
+    await page.locator("#community-save").click();
+    await page.getByText("Noted.").waitFor({ timeout: 10_000 });
+    await check("report, noted");
+    await page.getByRole("button", { name: "Undo" }).click();
+    if (!(await page.getByText("Taken back.", { exact: false }).count())) problems.push("Undo does not take the report back");
+    await page.keyboard.press("Escape");
+    console.log(`v3 app, ${label}: ${problems.length ? problems.join("; ") : "marked v3, trip opens, limits shown, Undo takes back"}`);
+    for (const p of problems) failures.push(`v3 app, ${label} / ${p}`);
+    await page.context().close();
   }
 }
 await browser.close();

@@ -9,6 +9,28 @@ WIN-01, PR #109. D-092. Benchmark of the best ([NORTH_STAR.md](plans/NORTH_STAR.
 - **What it does.** 150 random trips of 300 m to 1.5 km per area, plus the acceptance journeys, same seed every run. Routes each with a general map's step-free option, then checks every stretch against six presets. Counts mapped barriers, ground we can't judge, and whether Causeway finds a way that fits. About a minute for all three areas.
 - **What it found.** For a manual wheelchair, the step-free way crosses a mapped barrier on 77% of trips in central Edinburgh and in Newcastle, and 66% in London's zone. Slopes are most of it. Causeway finds a way that fits for 56%, 61% and 83% of those, and says plainly when none does.
 - **Doubts.** LiDAR on multi-level ground (Canary Wharf reads Upper Bank Street as 26% downhill) and the steepest-10-m rule may push these up: DATA-36 and RES-13. Leaving out slopes on stretches under 15 m lowers them by 2 to 13 points.
+## 2026-12-13 (design v3: navigation)
+
+FEAT-87, PR #107. Navigation gets a layout of its own in v3, not today's screen on new tokens (D-091).
+- **The ribbon**: the turn as a big figure with "Then", and below it the way ahead as street bands, you on the first with how much is behind you along its foot. Turns are the joins between bands. The first unmeasured band ahead carries the stone.
+- **The card**, a calmer map-first layout, was built beside it for comparison. Richard chose the ribbon on 2026-12-13 and the card was deleted.
+- **Both**: End where GO was, in ink; "Tell us" in the bar on unmeasured ground; arriving is the Fits stone and "You're there."; the turn's tile takes the fill of the ground you turn into.
+- **Critic.** A fresh-context critic scored the first cut 5/10: numbers that disagreed, a tap at the top, End in tomato, and "car navigation with v3 paint". The fixes and the ribbon came from that.
+- **Checks**: typecheck, tests (15 new in `nav-way.test.ts`), web build. `pnpm a11y` checks the ribbon: axe in light and dark, and at 320 px with 200% text nothing runs off the side, the panels don't cover each other and End is on screen. Stills: `scripts/v3-nav-stills.mjs`, pack in `docs/ux/v3/review/nav/`.
+- **Not done**: stops left on a ride (FEAT-92), arrival's way in and "How was it?" (FEAT-93), a map that follows you (FEAT-94).
+
+## 2026-12-12 (design v3 across the whole app, behind the flag)
+
+FEAT-81, PR #105. Richard asked for the new UI throughout and chose to build first, with Jonny's critique after (D-089).
+- **Every screen** takes v3 through one token layer (FEAT-82): `data-design="v3"` on `<html>` from an inline script in `layout.tsx`, and a token remap in `globals.css`. Flag off, nothing changes.
+- **Home sheet** (FEAT-85): "Where to?" first; "This trip" folded to one row (`components/v3/TripSummary.tsx`) that opens the settings in place; reporting and Your data secondary; "Places in" the city only when nothing is saved or recent.
+- **Device** (FEAT-77): "How do you get around?"; the chosen preset fills saffron and shows its highest kerb and steepest uphill large.
+- **Saved** (FEAT-78): saved places as verdict cards in the search list; "Saved." with the stone after saving.
+- **Report** (FEAT-79): Good or Bad, then what, then Send, on the chosen colour; "Noted." with Undo until the sheet closes (no time limit, WCAG 2.2.1).
+- **Map** (FEAT-76): the route line in mint, saffron dots for unmeasured, tomato dots for steps, on a dark casing.
+- **Fixed on the way**: SMALL-29, kerb limits under 1 cm read in mm.
+- **Checks**: typecheck, 556 tests, knip, web build. `pnpm a11y` gains a block for the new v3 screens (home, trip open, device, the three report steps): axe finds nothing in light or dark, and nothing runs off the side at 320 px with 200% text. Flag-off checks unchanged.
+- **Not done**: street name tags and the stone on the map (FEAT-83); saved cards in `pnpm a11y` and navigation's own v3 layout (FEAT-86); real-device screen readers (STAB-27).
 
 ## 2026-11-24 (design v3: the route result, approved)
 

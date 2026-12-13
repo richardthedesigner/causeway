@@ -93,7 +93,7 @@ export type VerdictKind = "passable" | "passable-with-unknowns" | "not-passable"
  * Fits / Unsure / Doesn't fit. Word, icon and colour together; never colour alone.
  * `variant="fill"` is the design v3 pill: a solid verdict fill with `--fill-ink` text, in the display face.
  */
-export function VerdictPill({ v, className, variant = "tint" }: { v: VerdictKind; className?: string; variant?: "tint" | "fill" }) {
+export function VerdictPill({ v, className, variant = "tint" }: { v: VerdictKind; className?: string; variant?: "tint" | "fill" | "ink" }) {
   const ok = v === "passable";
   const unsure = v === "passable-with-unknowns";
   const Icon = ok ? CircleCheck : unsure ? CircleHelp : CircleX;
@@ -104,7 +104,7 @@ export function VerdictPill({ v, className, variant = "tint" }: { v: VerdictKind
         fill
           ? "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1 font-[family-name:var(--font-display)] text-[1.0625rem] font-extrabold whitespace-nowrap text-[var(--fill-ink)]"
           : "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm font-bold whitespace-nowrap",
-        fill ? (ok ? "bg-[var(--ok-fill)]" : unsure ? "bg-[var(--caution-fill)]" : "bg-[var(--stop-fill)]") : ok ? "bg-ok-soft text-ok" : unsure ? "bg-caution-soft text-caution" : "bg-stop-soft text-stop",
+        variant === "ink" ? "bg-[var(--fill-ink)] text-[var(--moment-ink)]" : fill ? (ok ? "bg-[var(--ok-fill)]" : unsure ? "bg-[var(--caution-fill)]" : "bg-[var(--stop-fill)]") : ok ? "bg-ok-soft text-ok" : unsure ? "bg-caution-soft text-caution" : "bg-stop-soft text-stop",
         className,
       )}
     >

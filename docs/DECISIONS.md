@@ -1073,6 +1073,31 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 
 **Rejected:** controls at the top as in the prototype (D-036); a new third-party font request; inventing "Adds n min" from other fields.
 
+## D-089 Design v3 for the whole app: build first, Jonny critiques after
+
+**Decided** by Richard on 2026-12-12 ("I'd like the new UI pushed throughout", then the option "Build it now, Jonny critiques after"). Rows FEAT-80 to FEAT-86. PR #105. Builds on D-088 and changes none of its defaults.
+
+- **No wait for a full handoff.** The screens Jonny had not designed (search, home, navigation, notes, settings, your data, desktop) take v3 from the handoff's rules and tokens. Jonny critiques the working build (FEAT-84) instead of drawing every screen first. Reverse by restyling what he rejects.
+- **One token layer.** With the flag on, an inline script in `layout.tsx` sets `data-design="v3"` on `<html>` before first paint, and `globals.css` remaps the app's existing tokens: warm paper (`#fff8ee`) in light, the moment's ground (`#141210`) in dark, verdict text colours at 4.5:1 or more on every surface, primary buttons ink with saffron words in light and saffron with ink words in dark. Headings, sheet titles and primary buttons use Bricolage; mono uppercase labels become plain headings. Flag off: no attribute, nothing changes. Reverse by removing the attribute.
+- **The home sheet has one order** (Richard: "a long scroll with no hierarchy"): "Where to?", then "This trip" as one row that opens its settings in place, then reporting and Your data as secondary. "Places in" the city shows only when nothing is saved or recent, and then 4. The first-visit note goes; "Set up" carries it.
+- **The map line drops slope colours in v3.** Measured ground is mint, as its band is (D-088); unmeasured is saffron and dotted; steps tomato and dotted. Slope lives in the bands. The high-contrast map keeps its own line.
+- **Undo after a report deletes it as Delete does,** and stays until the sheet closes, not 10 s as the handoff said: a time limit fails WCAG 2.2.1. Shared reports go through the same delete as today; no new backend.
+- **Still off by default** until Richard has looked and Jonny has critiqued (FEAT-84).
+
+## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
+
+**Decided** by Claude on 2026-12-13, on Richard's "v3 is fine but underwhelming", for him to overturn. Row FEAT-87. PR #107. Code: `apps/web/src/components/v3/NavWay.tsx`, `navway.module.css`, `apps/web/src/lib/nav-way.ts`. Builds on D-088 and D-089; with the flag off navigation is as it was.
+
+- **Benchmarks.** Apple Maps (iOS 26): a compact turn card, a "Then" line, voice muted / alerts only / on, a report button in navigation. Google Maps' Immersive Navigation (March 2026): look ahead before a turn, landmarks, the entrance at the end. Citymapper GO: few alerts, a get-off alert, the step you're on. Research with blind and low-vision people (Harvard SEAS, Mobilio): continuous guidance, obstacles early. What we take: the big turn figure and "Then", hazards before you reach them (D-036), the get-off moment, and a report one tap away.
+- **What we break on purpose.** Car navigation puts the map first. Ours puts the ground first: the way ahead as the same street bands the route showed before GO, with you on the first. A turn is the join between two bands. That is where Causewayside differs from every other map, so it is what navigation shows largest.
+- **The ribbon, chosen by Richard on 2026-12-13** (on a decision card, over a calmer map-first "card" layout). The bands take most of the screen, the turn card the rest. Unmeasured ground is drawn in place as its band, so only other hazards (steep, setts, kerbs) get a "coming up" card. The card layout was built, reviewed in stills and deleted; it is in PR #107's history (commit 653aa4e) if wanted again.
+- **One figure per thing.** The turn's distance is the navigator's. A join in the ribbon uses the same turn's distance, so the two never differ. Bands are placed along the route by stretching their metres to the plan's length (`placeBands`); a band without a turn shows its edge, rounded to 10 m.
+- **Every tap at the bottom** (D-035). End sits where GO was, in ink: not tomato, which means blocked, and not the brightest thing on screen. On ground nobody has measured, Report becomes "Tell us" in saffron, the loop of D-084.
+- **The turn's tile** is the fill of the ground you turn into: mint, unlit saffron, or a ride. The words say the same; colour is never alone.
+- **Arriving is a moment**: the Fits stone, "You're there." and the place, and Done.
+- **The panels are the moment's ground in light and dark**, as the unfolded way is.
+- **Rejected:** hold-to-confirm on End (a timed action, WCAG 2.2.1, and slow to stop in a hurry); the map as a toggle only (people still check where they are); speech on by default (it would talk over a screen reader, as SMALL-03 found).
+
 ## D-092 North star: depth over breadth, proof before claims
 
 **Decided** (reversible). 2026-12-13. Richard asked for the best product in the industry, above Google Maps. Plan: [NORTH_STAR.md](plans/NORTH_STAR.md). Roadmap: WIN-01 to WIN-09.
