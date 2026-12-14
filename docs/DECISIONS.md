@@ -1302,7 +1302,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The refresh opens its PR even when the app check fails**, as a draft whose description lists the failing tests, and the run still fails. Before, a failing test meant no PR and nothing to fix from: the scheduled runs had failed that way for weeks unseen.
 ## D-109 Route searches on node positions and typed arrays
 
-**Decided** (reversible). 2026-12-14. SPEED-15, PR #123. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
+**Decided** (reversible). 2026-12-14. SPEED-15, PR #125. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
 
 - **Node positions.** The router numbers its nodes 0 to N once, and each arc carries its target's position and its own number. Searches keep best costs, settled flags and links in typed arrays by position instead of maps keyed by OSM id.
 - **Rest searches' labels as columns.** `routeWithRests` keeps each label's node, gap, cost and parent in growing typed arrays, and builds steps only for the route it returns. Edge and node costs are kept in arrays by arc and node number. Far less for the garbage collector.
@@ -1313,7 +1313,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 
 ## D-110 A graph without its terrain is not written
 
-**Decided** (reversible). 2026-12-14. DATA-53, PR #123. Code: `scripts/build-area.ts`.
+**Decided** (reversible). 2026-12-14. DATA-53, PR #125. Code: `scripts/build-area.ts`.
 
 - **The Environment Agency's LiDAR WCS answers HTTP 429 to every GetCoverage**, like its noise WCS (D-108). The second refresh run built Newcastle and London with all terrain chunks missing: edges with a gradient fell from 5,583 to 7 and from 3,140 to 198. Merged, that would have sent wheelchair users up the Tyne's banks.
 - **Now a build with more than a tenth of its terrain chunks missing fails**, so the refresh keeps last week's graph for that area and says so in its warnings. Edinburgh's last run missed 2 of 204, well inside.
