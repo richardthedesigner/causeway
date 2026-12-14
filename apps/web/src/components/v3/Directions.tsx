@@ -105,8 +105,10 @@ interface WayProps {
   /** Another way that fits, when this one doesn't quite: offered under the answer. */
   better?: { id: string; minutes: number; title: string } | null;
   onSelect?: (id: string) => void;
-  /** When you'd get there, "23:58", if known. */
+  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (D-114). */
   arrive?: string | null;
+  /** When you're going: leave now, at a time, or arrive by one (D-114). Given, the arrival line opens it. */
+  when?: ReactNode;
   /** Opens the report on an unmeasured stretch ("Tell us"). */
   onTellUs?: (u: RouteUnknown) => void;
   /** A street chosen by tap: lower the sheet so the map shows it. Not on keyboard focus, which keeps the sheet open. */
@@ -259,6 +261,8 @@ function StreetWay(p: Inner) {
     lightBand(i === null ? null : (p.bands[i]?.edgeIds ?? null));
   };
   const unknowns = p.route?.unknowns ?? [];
+  // When you're going (D-114): folded under the arrival line, which opens it, as journey planners do.
+  const [whenOpen, setWhenOpen] = useState(false);
   return (
     <>
       <header className={styles.stHead}>
@@ -267,7 +271,21 @@ function StreetWay(p: Inner) {
           {p.to}
           {p.minutes !== null ? <span className="tabular">, {p.minutes} min</span> : null}
         </Heading>
-        {p.minutes !== null && p.arrive ? <p className={cn(styles.stArrive, "tabular")}>Arrive about {p.arrive}</p> : null}
+        {p.minutes !== null && p.arrive ? (
+          p.when ? (
+            <button type="button" aria-expanded={whenOpen} aria-controls="v3-when" onClick={() => setWhenOpen((o) => !o)} className={cn(styles.stArrive, styles.stWhen, "tabular")}>
+              {p.arrive}
+              <ChevronDown aria-hidden className={cn("size-5 shrink-0", whenOpen && "rotate-180")} />
+            </button>
+          ) : (
+            <p className={cn(styles.stArrive, "tabular")}>{p.arrive}</p>
+          )
+        ) : null}
+        {p.when ? (
+          <div id="v3-when" hidden={!whenOpen} className={styles.stWhenPanel}>
+            {p.when}
+          </div>
+        ) : null}
       </header>
       <div aria-hidden className={styles.stBarWrap}>
         <div className={styles.stBar}>

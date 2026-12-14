@@ -9,6 +9,7 @@ import { BusDepartures } from "@/components/BusDepartures";
 import { TubeCrowding } from "@/components/TubeCrowding";
 import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
+import { timingFor, timingWords } from "@/lib/arrive-by";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
 import { shareText } from "@/lib/share-link";
@@ -53,6 +54,8 @@ interface Props {
   onSwap: () => void;
   /** Waiting for the phone to say where you are (FEAT-20): no route yet. */
   locating?: boolean;
+  /** Design v3: when you're going (leave now, at a time, or arrive by one, D-114), opened from the arrival line. */
+  when?: React.ReactNode;
   onOpenMode: () => void;
   /** Who the routes are for, and the control to change it (FEAT-21): shown under the destination. */
   who?: React.ReactNode;
@@ -142,6 +145,9 @@ export function RoutePanel(props: Props) {
   const dist = (m: number) => formatDistance(m, unit);
   const all: PlannedRoute[] = result?.status === "ok" ? [...result.routes, ...result.tradeoffs.flatMap((t) => (t.route ? [t.route] : []))] : [];
   const sel = all.find((r) => r.id === selectedId) ?? (result?.status === "ok" ? result.routes[0] : undefined);
+  // Arriving by a time (WIN-05, D-114): when to leave, for the route on show.
+  const timing = result?.status === "ok" && result.timing && sel ? timingFor(result.timing, sel.summary.minutes, sel.spareS) : null;
+  const timed = timing ? timingWords(timing, leaveLabel(new Date(timing.leaveAt)) === "now") : null;
   // With large text the journey, destination and ground rows fill the sheet, so a new route would open below the fold.
   // Bring the route card to the top of the list; the rows above are a scroll away (STAB-18).
   const card = useRef<HTMLElement>(null);
@@ -253,7 +259,8 @@ export function RoutePanel(props: Props) {
           onStart={props.onStart}
           onSheetFull={props.onSheetFull}
           onSheetHalf={props.onSheetHalf}
-          arrive={result.status === "ok" && sel ? ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000)) : null}
+          when={props.when}
+          arrive={result.status === "ok" && sel ? (timed ? timed.head : `Arrive about ${ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000))}`) : null}
           onReportWhatsThere={props.onReportWhatsThere}
           others={others.map((o) => ({ id: o.r.id, title: o.title || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit), verdict: o.r.summary.verdict }))}
           onSelect={onSelect}
@@ -266,7 +273,7 @@ export function RoutePanel(props: Props) {
                     {l}
                   </p>
                 ))}
-                <ArrivalHours hours={to.hours} minutes={sel.summary.minutes} leave={conditions.leaveAt ?? null} />
+                <ArrivalHours hours={to.hours} minutes={sel.summary.minutes} leave={conditions.leaveAt ?? null} say={timed?.detail} />
                 {props.compare && props.compare.label !== props.forLabel ? (
                   <p className={cn("m-0 font-bold", props.compare.minutes === null || Math.round(sel.summary.minutes) < props.compare.minutes ? "text-ok" : "text-ink")}>{compareLine(Math.round(sel.summary.minutes), props.compare)}</p>
                 ) : null}
@@ -894,15 +901,15 @@ function Toilets({ data, wantM, unit }: { data: NonNullable<Props["toilets"]>; w
 }
 
 /** Whether the destination is open when you'd get there, from its mapped hours. */
-function ArrivalHours({ hours, minutes, leave }: { hours?: string; minutes: number; leave: Date | null }) {
+function ArrivalHours({ hours, minutes, leave, say }: { hours?: string; minutes: number; leave: Date | null; /** Arriving by a time (D-114): the line about when you'd get there, in place of "Leaving …". */ say?: string | null }) {
   const start = departure({ leaveAt: leave });
   const arrive = new Date(start.getTime() + minutes * 60_000);
   const later = leaveLabel(leave) !== "now";
   const h = hoursText(hours, arrive);
-  if (!h && !later) return null;
+  if (!h && !later && !say) return null;
   return (
     <>
-      {later ? <p className="m-0 text-sm text-muted">Leaving {leaveLabel(leave)}, arriving about {ukTime(arrive)}.</p> : null}
+      {say ? <p className="m-0 text-sm text-muted">{say}</p> : later ? <p className="m-0 text-sm text-muted">Leaving {leaveLabel(leave)}, arriving about {ukTime(arrive)}.</p> : null}
       {h ? (
         <p className={cn("m-0 text-sm", h.open === false ? "font-bold text-ink" : "text-muted")}>
           {h.open === null ? h.text : `When you arrive: ${h.text.charAt(0).toLowerCase()}${h.text.slice(1)}`}. Hours from OpenStreetMap.

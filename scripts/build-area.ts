@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { addTransit, applyStationAccess, bridgeIslands, buildGraphFromOsm, enrichWithTerrain, type TransitNetwork, loadChunkedDtm, parseOsmXml, registerOsgb, saveSnapshot, toOsgb, type OsmData } from "@causeway/graph/node";
+import { addTransit, applyStationAccess, bridgeIslands, buildGraphFromOsm, enrichWithTerrain, type TransitNetwork, loadChunkedDtm, markLevelChanges, parseOsmXml, registerOsgb, saveSnapshot, toOsgb, type OsmData } from "@causeway/graph/node";
 import { AREAS } from "./areas.js";
 import { cached, CACHE, EDINBURGH_OLD_TOWN, osmTileUrl, toArrayBuffer } from "./sources.js";
 
@@ -38,6 +38,9 @@ log(`dtm ${JSON.stringify(dtm.stats)}`);
 if (dtm.stats.missing > dtm.stats.chunks / 10) throw new Error(`terrain: ${dtm.stats.missing} of ${dtm.stats.chunks} chunks missing; graph not written`);
 const stats = enrichWithTerrain(g, dtm);
 log(`terrain sampled ${stats.sampledEdges}, off-ground ${stats.offGroundEdges}, discontinuities ${stats.discontinuities}, osm incline checks ${stats.inclineChecks.length}`);
+// A deck or wall read as a steep pitch is a change of level, not a slope (DATA-36).
+const levels = markLevelChanges(g);
+log(`changes of level marked unknown: ${levels.marked}`);
 g.meta.sources.push({ id: area.dtm[0]!.source, licence: "OGL-UK-3.0", attribution: area.terrainCredit, snapshot: `sources used: ${JSON.stringify(dtm.stats.byPhase)}` });
 
 // Footway islands a few metres from the street (a crossing on a dropped road, say): join them, marked unknown.

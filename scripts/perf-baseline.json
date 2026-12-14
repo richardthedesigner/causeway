@@ -1,50 +1,50 @@
 {
   "measuredAt": "2026-10-05T10:20:12.269Z",
-  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose. 2026-12-14 (SPEED-15): both normalised times scaled by the speed-up measured on one machine before and after (route 0.708, rest presets 0.635), so CI's yardstick keeps its meaning; nodes settled unchanged.",
+  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose. 2026-12-14 (SPEED-15): both normalised times scaled by the speed-up measured on one machine before and after (route 0.708, rest presets 0.635), so CI's yardstick keeps its meaning; nodes settled unchanged. 2026-12-14 (RES-13, DATA-36, D-113): nodes settled re-counted after slopes near the limit and changes of level became not known; times unchanged.",
   "normalised": 19.513,
   "calibrationMs": 100.87,
   "totalMs": 2780.3,
   "cities": [
     {
       "area": "edinburgh-central",
-      "totalSettled": 224919,
+      "totalSettled": 227102,
       "totalMs": 2283.3,
       "settled": {
-        "waverley-grassmarket/walking": 11532,
-        "waverley-grassmarket/manual-wheelchair": 47386,
-        "waverley-grassmarket/visual-impairment": 16087,
-        "royal-mile-victoria-street/walking": 2396,
-        "royal-mile-victoria-street/manual-wheelchair": 33201,
-        "royal-mile-victoria-street/visual-impairment": 2279,
-        "market-street-high-street/walking": 675,
-        "market-street-high-street/manual-wheelchair": 4576,
-        "market-street-high-street/visual-impairment": 1455,
-        "causewayside-museum/walking": 11594,
-        "causewayside-museum/manual-wheelchair": 17784,
-        "causewayside-museum/visual-impairment": 16639,
-        "causewayside-waverley/walking": 18137,
-        "causewayside-waverley/manual-wheelchair": 25493,
-        "causewayside-waverley/visual-impairment": 15685
+        "waverley-grassmarket/walking": 11558,
+        "waverley-grassmarket/manual-wheelchair": 48436,
+        "waverley-grassmarket/visual-impairment": 16088,
+        "royal-mile-victoria-street/walking": 2408,
+        "royal-mile-victoria-street/manual-wheelchair": 36822,
+        "royal-mile-victoria-street/visual-impairment": 2361,
+        "market-street-high-street/walking": 668,
+        "market-street-high-street/manual-wheelchair": 4026,
+        "market-street-high-street/visual-impairment": 1458,
+        "causewayside-museum/walking": 11477,
+        "causewayside-museum/manual-wheelchair": 16276,
+        "causewayside-museum/visual-impairment": 16723,
+        "causewayside-waverley/walking": 18146,
+        "causewayside-waverley/manual-wheelchair": 24829,
+        "causewayside-waverley/visual-impairment": 15826
       }
     },
     {
       "area": "newcastle-gateshead",
-      "totalSettled": 36774,
+      "totalSettled": 37539,
       "totalMs": 295.3,
       "settled": {
-        "grey-street-baltic/walking": 12638,
-        "grey-street-baltic/manual-wheelchair": 13286,
-        "grey-street-baltic/visual-impairment": 10850
+        "grey-street-baltic/walking": 12640,
+        "grey-street-baltic/manual-wheelchair": 14046,
+        "grey-street-baltic/visual-impairment": 10853
       }
     },
     {
       "area": "london-jubilee",
-      "totalSettled": 34696,
+      "totalSettled": 39939,
       "totalMs": 201.7,
       "settled": {
-        "parliament-square-canada-square/walking": 13545,
-        "parliament-square-canada-square/manual-wheelchair": 9728,
-        "parliament-square-canada-square/visual-impairment": 11423
+        "parliament-square-canada-square/walking": 13559,
+        "parliament-square-canada-square/manual-wheelchair": 13001,
+        "parliament-square-canada-square/visual-impairment": 13379
       }
     }
   ],

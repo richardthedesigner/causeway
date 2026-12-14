@@ -55,11 +55,13 @@ describe("gusts on exposed bridges", () => {
   });
 
   it("are listed under On this route over North Bridge, with source and time, and not in Why this way? (D-067)", () => {
-    const from = router.snap(-3.1907, 55.9496, manual)!,
-      to = router.snap(-3.1893, 55.952, manual)!;
-    const r = router.route(from, to, manual, GUST)!;
-    expect(onRoute(router, r, manual, GUST)).toContainEqual({ group: "info", text: "Strong gusts on exposed bridges: up to 62 km/h", where: expect.arrayContaining(["North Bridge"]), label: "live", source: "Open-Meteo", date: "2026-10-05T01:00:00Z", until: null });
-    expect(explain(router, r, from, to, manual, walking, GUST).notes.some((n) => n.startsWith("Strong gusts"))).toBe(false);
+    // A scooter: its route goes over the bridge (a manual chair's now goes round by Jeffrey Street, RES-13).
+    const scooter = PRESETS["mobility-scooter"];
+    const from = router.snap(-3.1907, 55.9496, scooter)!,
+      to = router.snap(-3.1893, 55.952, scooter)!;
+    const r = router.route(from, to, scooter, GUST)!;
+    expect(onRoute(router, r, scooter, GUST)).toContainEqual({ group: "info", text: "Strong gusts on exposed bridges: up to 62 km/h", where: expect.arrayContaining(["North Bridge"]), label: "live", source: "Open-Meteo", date: "2026-10-05T01:00:00Z", until: null });
+    expect(explain(router, r, from, to, scooter, walking, GUST).notes.some((n) => n.startsWith("Strong gusts"))).toBe(false);
     // Walking: no cost, so no line.
     const w = router.route(from, to, walking, GUST)!;
     expect(onRoute(router, w, walking, GUST).some((i) => i.text.startsWith("Strong gusts"))).toBe(false);

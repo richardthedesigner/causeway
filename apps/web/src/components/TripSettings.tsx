@@ -20,6 +20,9 @@ interface Props {
   onToilets: () => void;
   leaveAt: Date | null;
   onLeave: (d: Date | null) => void;
+  /** Arrive by a time (WIN-05, D-114): design v3 only, for now. Given, the row offers it beside leaving at one. */
+  arriveBy?: Date | null;
+  onArrive?: (d: Date | null) => void;
   /** Design v3: the summary row above is the heading, so leave this one out and label the list by `labelledBy`. */
   labelledBy?: string;
 }
@@ -47,7 +50,7 @@ export function TripSettings(p: Props) {
             <ChevronRight aria-hidden className="size-5 shrink-0 text-muted" />
           </span>
         </button>
-        <Leaving row={row} leaveAt={p.leaveAt} onLeave={p.onLeave} />
+        <Leaving row={row} leaveAt={p.leaveAt} onLeave={p.onLeave} arriveBy={p.arriveBy ?? null} onArrive={p.onArrive} />
         <fieldset className={cn(row, "m-0 min-w-0 flex-wrap border-x-0 border-t-0 p-0 py-2")}>
           <legend className="float-left">Ground</legend>
           <GroundPicker ground={p.ground} onGround={p.onGround} />
@@ -99,29 +102,47 @@ const SOON = [
   { label: "In 1 hour", min: 60 },
 ];
 
-/** Now, soon, or a set time (the next time the clock reads it: today, or tomorrow if it's passed). */
-function Leaving({ row, leaveAt, onLeave }: { row: string; leaveAt: Date | null; onLeave: (d: Date | null) => void }) {
+/**
+ * Now, soon, or a set time (the next time the clock reads it: today, or tomorrow if it's passed).
+ * With `onArrive`, also "Arrive by" a time (D-114): the route then says when to leave.
+ */
+export function WhenPicker(p: { leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
+  return <Leaving row="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1" {...p} />;
+}
+
+function Leaving({ row, leaveAt, onLeave, arriveBy, onArrive }: { row: string; leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
+  const arrive = arriveBy ? leaveLabel(arriveBy) : "now";
+  const arriving = !!onArrive && arrive !== "now";
   const label = leaveLabel(leaveAt);
   const chip = "inline-flex min-h-11 items-center rounded-full border px-3 text-sm font-bold";
-  const set = leaveAt && label !== "now";
+  const set = !arriving && leaveAt && label !== "now";
+  const shown = arriving ? `Arrive by ${arrive}` : label === "now" ? "Now" : `${label.charAt(0).toUpperCase()}${label.slice(1)}`;
+  // A time field takes the chip's look; with large text its label goes above it (STAB-12).
+  const timeChip = (on: boolean) => cn(chip, "max-w-full flex-wrap gap-x-2 rounded-[22px] px-[12px] font-normal", on ? "border-ink" : "border-line");
   return (
     <fieldset className={cn(row, "m-0 min-w-0 flex-wrap border-x-0 border-t-0 p-0 py-2")}>
-      <legend className="float-left">Leaving</legend>
+      <legend className="float-left">{onArrive ? "When" : "Leaving"}</legend>
       <span className="font-bold" aria-live="polite">
-        {label === "now" ? "Now" : `${label.charAt(0).toUpperCase()}${label.slice(1)}`}
+        {shown}
       </span>
       <div className="flex basis-full flex-wrap items-center gap-1.5">
         {SOON.map((o) => (
-          <button key={o.label} type="button" onClick={() => onLeave(o.min ? new Date(Date.now() + o.min * 60_000) : null)} className={cn(chip, (o.min === 0 ? !set : false) ? "border-ink bg-ink text-surface" : "border-line hover:border-ink")} aria-pressed={o.min === 0 ? !set : undefined}>
+          <button key={o.label} type="button" onClick={() => onLeave(o.min ? new Date(Date.now() + o.min * 60_000) : null)} className={cn(chip, (o.min === 0 ? !set && !arriving : false) ? "border-ink bg-ink text-surface" : "border-line hover:border-ink")} aria-pressed={o.min === 0 ? !set && !arriving : undefined}>
             {o.label}
           </button>
         ))}
-        {/* The time field has a fixed width, so with large text "At" goes above it (STAB-12). */}
-        <label className={cn(chip, "max-w-full flex-wrap gap-x-2 rounded-[22px] px-[12px] font-normal", set ? "border-ink" : "border-line")}>
-          <span className="font-bold">At</span>
+        <label className={timeChip(!!set)}>
+          <span className="font-bold">{onArrive ? "Leave at" : "At"}</span>
           <input type="time" value={set ? ukTime(leaveAt) : ""} onChange={(e) => onLeave(nextAt(e.target.value))} className="min-h-9 min-w-0 bg-transparent text-base" />
         </label>
+        {onArrive ? (
+          <label className={timeChip(arriving)}>
+            <span className="font-bold">Arrive by</span>
+            <input type="time" value={arriving && arriveBy ? ukTime(arriveBy) : ""} onChange={(e) => onArrive(nextAt(e.target.value))} className="min-h-9 min-w-0 bg-transparent text-base" />
+          </label>
+        ) : null}
       </div>
+      {arriving ? <p className="m-0 basis-full text-sm text-muted">The route says when to leave, allowing for the wait at each stop.</p> : null}
       {set ? <p className="m-0 basis-full text-sm text-muted">Routes, bus waits, opening hours, daylight and the forecast are for {label}.</p> : null}
     </fieldset>
   );
