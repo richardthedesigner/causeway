@@ -31,6 +31,7 @@ const AREAS: [string, Country][] = [
   ["newcastle-gateshead", "england"],
   ["london-jubilee", "england"],
   ["edinburgh-central", "scotland"],
+  ["glasgow-central", "scotland"],
 ];
 const SOURCES: Record<Country, { source: string; licence: string }> = {
   england: { source: "Defra strategic noise mapping, Road Noise LAeq,16h, England Round 4", licence: "Open Government Licence v3.0 (Defra)" },
