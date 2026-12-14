@@ -4,7 +4,7 @@ import type { DistanceUnit } from "@causeway/profile";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { VerdictPill, type VerdictKind } from "@/components/RouteStrip";
-import type { PlannedRoute, PlanResult } from "@/lib/plan-types";
+import type { PlannedRoute, PlanResult, RouteUnknown } from "@/lib/plan-types";
 import { flagLine, momentLine, noteLine, readAloud, routeVerdict, unfoldedSentence } from "@/lib/route-verdict";
 import { cn } from "@/lib/utils";
 import { bandDelayMs, easeHop, easeOut, journeyKey, openingView, seenThisVisit, stoneTarget, type RouteView } from "./route-moment";
@@ -167,11 +167,17 @@ interface Props {
   onStart: () => void;
   /** Open the sheet to 94%. */
   onSheetFull?: () => void;
+  /** Drop the sheet to half, so a street chosen on the board shows on the map. */
+  onSheetHalf?: () => void;
   others: OtherWay[];
   onSelect: (id: string) => void;
   /** Today's card lines that say what changed the route or needs doing, placed under the bands. */
   lines?: ReactNode;
   /** Nothing fits: today's "What you can do", in v3. */
+  /** When you'd get there, "23:58" (On the street). */
+  arrive?: string | null;
+  /** Opens the report on an unmeasured stretch (On the street's "Tell us"). */
+  onReportWhatsThere?: (u: RouteUnknown) => void;
   whatYouCanDo?: ReactNode;
 }
 
@@ -484,6 +490,9 @@ export function RouteUnfold(p: Props) {
             title={p.title}
             better={verdict.stone !== "fits" ? (p.others.find((o) => o.verdict === "passable") ?? null) : null}
             onSelect={p.onSelect}
+            arrive={p.arrive}
+            onTellUs={p.onReportWhatsThere}
+            onShowMap={p.onSheetHalf}
             stone={<PlacedStone state={verdict.stone} layoutKey={`${dir}:${layoutKey}`} stoneRef={landed} />}
             rest={
               <>

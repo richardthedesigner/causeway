@@ -3,6 +3,16 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+
+## 2026-12-14 (On the street: a board you can use)
+
+FEAT-96, PR #114. The second critic's best moves above Google Maps, on the street sheet (D-093).
+- **Tap a street, see it.** Each row on the board is a button. It lights its stretch on the map and its segment in the bar. A tap lowers the sheet to half first, so the map shows it; keyboard focus lights it and leaves the sheet open.
+- **Arrival time** under the minutes, from the trip's leaving time.
+- **"Tell us what it's like"** on the unmeasured street opens the report at that street, with the router's words for what's missing. This is the loop of D-084, where the problem is.
+- **Map fix**: after the locate button, the route stopped framing itself. The map kept the locate padding and fitBounds added its own, so nothing fit ("Map cannot fit within canvas"). Both fits now clear it first.
+- **Checks**: typecheck, tests (4 new in `street-way.test.ts`), build, `pnpm a11y`. Stills `street-lit-*` and `street-tellus-*` in `docs/ux/v3/directions/`.
+- **Not done**: who measured each stretch and when (FEAT-99).
 ## 2026-12-13 (OpenBenches, new data rows, Ireland)
 
 DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.
