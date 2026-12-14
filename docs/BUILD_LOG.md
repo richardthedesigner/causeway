@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-14 (arrive by a time)
+
+WIN-05 / FEAT-05, PR #135. D-114. Design v3, behind the flag.
+- **"Leave by 21:39 to arrive by 22:42"**: tap the route's arrival line for "When" (Now, In 30 min, In 1 hour, Leave at, Arrive by).
+- **The worker finds the latest leaving time** that arrives on time, trying a few times because bus waits change through the day, then plans in full from it.
+- **Rides get the whole gap**, not the average wait: "Usually there about 22:31. That allows 10 min for a long wait at the stop." Too late even now says so.
+- Opening hours, toilets and crowding follow the leaving time found. `node scripts/arrive-by-check.mjs` checks it in a browser, with axe, light and dark.
+
 ## 2026-12-14 (the proof's slopes hardened)
 
 RES-13, DATA-36, PR #136. D-113. [The proof](research/proof.md).

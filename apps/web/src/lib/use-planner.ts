@@ -15,6 +15,8 @@ export interface Conditions {
   source: string;
   /** Leaving later: the router's clock (bus waits, after dark, works). Absent or past: now. */
   leaveAt?: Date | null;
+  /** Arriving by a time instead (WIN-05, D-114): the worker finds when to leave. Absent or past: leaving now. */
+  arriveBy?: Date | null;
   /** The strongest gust now, or at the hour you leave (Open-Meteo, D-066). Stays when you set the ground yourself. */
   gust?: { kmh: number; at: string; source: string };
 }
@@ -280,7 +282,8 @@ export function usePlanner(city: City) {
     if (journey !== lastJourney.current) setRestarted((r) => (r === "restarted" ? null : r));
     lastJourney.current = journey;
     const id = ++seq.current;
-    sendPlan.current?.({ type: "plan", id, from, to, profile, conditions: routing(c, alertNow.current), notes: notes.map((n) => ({ ...n, photo: null })), community: community.map((r) => ({ ...r, photo: null, text: null })), river: riverNow.current } satisfies WorkerRequest);
+    const arriveBy = c.arriveBy && c.arriveBy.getTime() > Date.now() ? c.arriveBy.toISOString() : undefined;
+    sendPlan.current?.({ type: "plan", id, from, to, profile, conditions: routing(c, alertNow.current), ...(arriveBy ? { arriveBy } : {}), notes: notes.map((n) => ({ ...n, photo: null })), community: community.map((r) => ({ ...r, photo: null, text: null })), river: riverNow.current } satisfies WorkerRequest);
   }, []);
 
   /** Verdicts for a short list of places (recents), from one start. */
