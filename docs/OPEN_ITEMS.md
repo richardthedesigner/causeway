@@ -19,7 +19,6 @@ Last updated: 2026-12-14.
 | Name who checks flagged community reports and photos each week (SEC-11) | Photos stay hidden and flagged reports stay down until someone looks | A decision | [BACKEND.md](BACKEND.md) |
 | Answer the user accounts plan's open questions, starting with go or wait (FEAT-26) | Accounts are planned but deferred (DEF-07). Nothing can start until the go-ahead, the choice on encrypted sync, minimum age and carer consent | A read and ten answers | [plans/USER_ACCOUNTS.md](plans/USER_ACCOUNTS.md#open-questions-for-richard), [D-083](DECISIONS.md#d-083-user-accounts-supabase-auth-upgraded-in-place-optional-forever) |
 | Time the app on a real mid-range Android phone, or run it through WebPageTest (SPEED-12) | The container's numbers have an unslowed worker and a software GPU, so they are best cases | 15 minutes | [perf notes](perf/2026-10.md) |
-| Confirm the GLA's Cool Spaces can be reused: the London Datastore states no licence on the dataset (DATA-45) | We show it in London search and on routes in a heat alert, credited to the GLA | One email to the GLA, or a decision | [D-099](DECISIONS.md) |
 | Sign up for free API keys: National Rail (Rail Data Marketplace, for station step-free data, DATA-38), Met Office, Mapillary, BODS, Nexus, Traveline NextBuses (live Edinburgh buses, DATA-44), Network Rail lift status by email (DATA-39) | Each unlocks a data adapter (live trains, better weather, street photos, live buses) | About 30 minutes | [#9](https://github.com/richardthedesigner/causeway/issues/9) |
 | Decide whether to show OpenStreetMap access tags for named venues at public launch | Saying a named business is or isn't accessible carries reputational and legal risk | A decision | [#11](https://github.com/richardthedesigner/causeway/issues/11) |
 | Apply for the live Street Manager feed | England's works data is a month old. (Scotland's roadworks register turned out to be open data, daily, no application needed: [DATA_SURVEY_UK](DATA_SURVEY_UK.md)) | An application | [#10](https://github.com/richardthedesigner/causeway/issues/10) |
@@ -80,6 +79,7 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-14: Richard said OK to using the GLA's Cool Spaces with no stated licence, credited to the Greater London Authority (D-099, DATA-45).
 - 2026-12-14: the data refresh was run by hand, from this project's session: sessions can start workflows after all. It built every source but failed its app check and opened no PR; DATA-51 fixes the refresh, DATA-52 the tests ([run](https://github.com/richardthedesigner/causeway/actions/runs/49189597035), #14).
 - 2026-12-13: Richard chose the ribbon for v3 navigation; the card layout is deleted (D-091, FEAT-87, PR #107).
 - 2026-12-12: Richard chose to build v3 for the whole app now and have Jonny critique the build, instead of waiting for Jonny's handoff (D-089, FEAT-80).
