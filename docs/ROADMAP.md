@@ -353,6 +353,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | STAB-29 | `pnpm e2e`'s "every saved place can be tapped" failed once in three runs once the graph loaded faster (SPEED-06): the saved places may be framed before the sheet settles | S | next | todo | Claude | Found doing SPEED-06. Passed on the other two runs and on `main`. D-081 frames them at load and when the base map swaps in |
 | STAB-30 | The route screenshot is 0.22% off on some CI runs and passes on others with the same code: the map and its street tags caught mid-settle. Wait for the map to be idle before the shot | S | now | done (2026-12-14) | Claude | MapView marks `data-map-idle` while nothing moves or loads; `scripts/screenshots.mjs` waits for it before the route shot. Seen on 215ca80 and 52c8d7d. Also found on PR #122, where a second STAB-30 row was opened for it; merged into this one |
 | STAB-31 | `pnpm a11y`: the FEAT-74 check ("a focused band's tag is not lit") failed on CI only, after a fixed 900 ms wait | XS | now | done (2026-12-14) | Claude | Waits for the lit tag (and for it to go out) instead. Passes locally in full |
+| STAB-32 | The route screenshot still fails at 0.22% on some CI runs after STAB-30 (PRs #135 and others on 2026-12-14), with code that matches `main` exactly locally | S | next | todo | Claude | Found doing WIN-05. Seen on four branches the same day; a re-run passes |
 | STAB-17 | The sheet trapped keyboard focus and hid the map from screen readers: Tab never reached the city, layers or location buttons | S | now | done (2026-10-05) | Claude | D-069. Found doing STAB-13. vaul 1.1.2 never passed `modal={false}` on, so a `pnpm patch` does; Radix also looped Tab inside the sheet. The map menus open above the sheet, take focus and give it back. `pnpm a11y` checks it |
 | STAB-08 | Offline test: load a city, cut the network, route | S | now | done (2026-10-05) | Claude | PR #42, with SMALL-06. `pnpm e2e` loads Edinburgh, cuts the network and routes. A reload offline (the service worker) isn't covered |
 
@@ -455,6 +456,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: Added STAB-32: the route screenshot's 0.22% flake is back.
 - 2026-12-14: WIN-05 / FEAT-05 done in PR #135: arrive by a time (D-114). In v3 the route's arrival line opens "When"; the route says when to leave, allowing the whole gap for each ride. Added FEAT-104.
 - 2026-12-14: RES-13 and DATA-36 done in PR #136 (D-113): a LiDAR slope within measuring error of the limit is not known, not a barrier, and a change of level (deck, podium, quay wall) is not a slope. The proof re-run: manual wheelchair 77% to 64% Edinburgh, 77% to 71% Newcastle, 66% to 33% London. Added RES-14 and DATA-55.
 - 2026-12-14: FEAT-93 done in PR #132: v3 navigation asks "How was it?" on arrival. Good is one tap and notes the unmeasured stretches and the way in; Mixed and Bad open the note sheet (D-112). Added FEAT-100.
