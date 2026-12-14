@@ -50,6 +50,8 @@ export interface PlannedRoute {
   train: boolean;
   /** Bus legs, for the departures line: stop, route, buses an hour now (timetable). */
   busLegs: { stopId: string; stopName: string; route: string; headsign: string | null; perHour: number }[];
+  /** Tube legs, for crowding (DATA-40): the station's NaPTAN id, and minutes from leaving to reaching it. */
+  tubeLegs: { naptan: string; station: string; line: string; minutesIn: number }[];
   /** Where the data is missing, by street, so the user can judge it. */
   unknowns: RouteUnknown[];
   /** Named stretches in route order, for notes: which ones the route passes, and what to attach a new note to. */
@@ -144,7 +146,7 @@ export interface FloodHere {
 export type WorkerRequest =
   /** A file the page downloaded early (SPEED-13): its bytes, the HTTP status it was refused with, or null if unreachable. */
   | { type: "file"; url: string; body: ArrayBuffer | number | null }
-  | { type: "init"; handed?: string[]; graphUrl: string; networkUrl?: string; worksUrl?: string; busUrl?: string; footwaysUrl?: string; floodsUrl?: string; greenspaceUrl?: string; osmNotesUrl?: string; benchesUrl?: string; places: Place[] }
+  | { type: "init"; handed?: string[]; graphUrl: string; networkUrl?: string; worksUrl?: string; busUrl?: string; footwaysUrl?: string; floodsUrl?: string; greenspaceUrl?: string; osmNotesUrl?: string; benchesUrl?: string; noiseUrl?: string; places: Place[] }
   /** Environment Agency warnings in force (DATA-07). */
   | { type: "floods"; warnings: FloodWarning[]; fetchedAt: string }
   | { type: "works-live"; works: WorksObservation[]; fetchedAt: string }

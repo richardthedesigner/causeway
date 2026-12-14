@@ -33,6 +33,7 @@ import {
 import type { Check, Place, PlannedRoute, PlanResult, RouteStrip, WorkerRequest, WorkerResponse } from "./plan-types";
 import { parkGates, type GreenspaceFile } from "./greenspace";
 import { addOpenBenches, type OpenBenchesFile } from "./openbenches";
+import { applyNoise, type NoiseFile } from "./noise";
 import { withLines } from "./map-tags";
 import { streetBands } from "./street-bands";
 import { doorFirst } from "./destination";
@@ -106,7 +107,7 @@ async function get(url: string): Promise<Response> {
   return body ? new Response(body) : fetch(url);
 }
 
-async function load(url: string, networkUrl: string | undefined, worksUrl: string | undefined, busUrl: string | undefined, footwaysUrl: string | undefined, floodsUrl: string | undefined, greenspaceUrl: string | undefined, osmNotesUrl: string | undefined, benchesUrl: string | undefined, demo: Place[]) {
+async function load(url: string, networkUrl: string | undefined, worksUrl: string | undefined, busUrl: string | undefined, footwaysUrl: string | undefined, floodsUrl: string | undefined, greenspaceUrl: string | undefined, osmNotesUrl: string | undefined, benchesUrl: string | undefined, noiseUrl: string | undefined, demo: Place[]) {
   // The files that join the graph download alongside it, not one by one after it (SPEED-08, D-077).
   // A bonus file that fails reads as null; the rail network still fails the load, as before.
   const side = <T,>(u: string | undefined) => (u ? get(u).then((r) => r.json() as Promise<T>) : null);
@@ -117,7 +118,8 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   const floodsP = side<FloodAreas>(floodsUrl);
   const networkP = side<TransitNetwork>(networkUrl);
   const benchesP = side<OpenBenchesFile>(benchesUrl);
-  for (const p of [busP, footwaysP, osmNotesP, greenspaceP, floodsP, networkP, benchesP]) p?.catch(() => undefined);
+  const noiseP = side<NoiseFile>(noiseUrl);
+  for (const p of [busP, footwaysP, osmNotesP, greenspaceP, floodsP, networkP, benchesP, noiseP]) p?.catch(() => undefined);
   const res = await get(url);
   if (!res.ok || !res.body) throw new Error(`graph: HTTP ${res.status}`);
   // Hosts that won't serve .gz get the same bytes as base64 text (the private preview build).
@@ -154,6 +156,14 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   if (benchesUrl) {
     try {
       addOpenBenches(graph, await benchesP);
+    } catch {
+      /* the layer is a bonus */
+    }
+  }
+  // Road noise (DATA-42): before the router is built, so "Quieter streets" can price it. Missing: no quieter option.
+  if (noiseUrl) {
+    try {
+      applyNoise(graph, await noiseP);
     } catch {
       /* the layer is a bonus */
     }
@@ -259,6 +269,17 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
       const w = busWait(sv.perHour, now);
       return { stopId: sv.stopId ?? "", stopName: (s.edge.name ?? "").split(", ")[0]!, route: sv.route, headsign: sv.headsign, perHour: w?.perHour ?? 0 };
     });
+  // Tube legs, for "usually busy" and a quieter time (DATA-40). TfL's crowding covers the Tube, not the DLR.
+  const tubeLegs: PlannedRoute["tubeLegs"] = [];
+  let secondsIn = 0;
+  for (const s of r.steps) {
+    const [kind, line, station] = (s.edge.ref ?? "").split(":");
+    if (s.forward && s.edge.kind === "board" && !s.edge.service && kind === "board" && line && line !== "dlr" && station?.startsWith("940G")) {
+      const [stationName = "", ...rest] = (s.edge.name ?? "").split(", ");
+      tubeLegs.push({ naptan: station, station: stationName, line: rest.join(", ").replace(/ towards .*/, "") || line, minutesIn: Math.round(secondsIn / 60) });
+    }
+    secondsIn += s.eval.seconds + s.nodeEval.seconds;
+  }
   const rides: PlannedRoute["rides"] = [];
   let ride: PlannedRoute["rides"][number] | null = null;
   for (const s of r.steps) {
@@ -284,6 +305,7 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
     ...stripOf(r, nav),
     unknowns,
     busLegs,
+    tubeLegs,
     stretches: stretchesOf(r),
     streetBands: withLines(r.steps, streetBands(r)),
     id,
@@ -532,7 +554,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     if (m.type === "file") handedSlot(m.url).resolve(m.body);
     else if (m.type === "init") {
       for (const u of m.handed ?? []) handedSlot(u);
-      await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.benchesUrl, m.places);
+      await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.benchesUrl, m.noiseUrl, m.places);
     }
     else if (m.type === "floods") {
       if (!graph || !floodAreas) return;

@@ -1,8 +1,10 @@
 // Copy the city graphs (and London's rail network), base maps and search indexes into public/ for the app.
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 mkdirSync("public/graph", { recursive: true });
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/snapshots/${n}.graph.json.gz`, `public/graph/${n}.graph.json.gz`);
 copyFileSync("../../data/transit/london/network.json", "public/graph/london-network.json");
+// TfL crowding for Tube legs (DATA-40).
+if (existsSync("../../data/transit/london/crowding.json")) copyFileSync("../../data/transit/london/crowding.json", "public/graph/london-crowding.json");
 mkdirSync("public/basemap", { recursive: true });
 mkdirSync("public/fonts", { recursive: true });
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/basemap/${n}.pmtiles`, `public/basemap/${n}.pmtiles`);
@@ -19,6 +21,14 @@ for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) 
   copyFileSync(`../../data/places/${n}.osm-notes.json`, `public/places/${n}.osm-notes.json`);
   copyFileSync(`../../data/places/${n}.toiletmap.json`, `public/places/${n}.toiletmap.json`);
   // OpenBenches (DATA-37) arrives with the weekly refresh; until then the app uses OSM's benches alone.
+  // Defra road noise (DATA-42), England only.
+  // Until the weekly refresh has built it, an empty layer: no quieter option, and no missing file.
+  if (existsSync(`../../data/places/${n}.noise.json`)) copyFileSync(`../../data/places/${n}.noise.json`, `public/places/${n}.noise.json`);
+  else if (n !== "edinburgh-central") writeFileSync(`public/places/${n}.noise.json`, JSON.stringify({ area: n, source: "none yet", licence: "", metric: "", builtAt: "", edges: {} }));
+  // The GLA's Cool Spaces (DATA-45), London only.
+  if (existsSync(`../../data/places/${n}.cool-spaces.json`)) copyFileSync(`../../data/places/${n}.cool-spaces.json`, `public/places/${n}.cool-spaces.json`);
+  // TfL taxi ranks (DATA-43), London only.
+  if (existsSync(`../../data/places/${n}.taxi-ranks.json`)) copyFileSync(`../../data/places/${n}.taxi-ranks.json`, `public/places/${n}.taxi-ranks.json`);
   if (existsSync(`../../data/places/${n}.openbenches.json`)) copyFileSync(`../../data/places/${n}.openbenches.json`, `public/places/${n}.openbenches.json`);
 }
 // MapLibre 6 runs its worker as a separate module file. Each version gets its own folder, so a cached old copy is never mixed with new code.

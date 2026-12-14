@@ -121,14 +121,17 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-37 | OpenBenches: UK benches as rest stops, a separate CC BY-SA layer, merged with OSM benches | S | now | done (2026-12-13) | Claude | D-095, PR #115. `pnpm build:benches`. Data arrives with the weekly refresh: openbenches.org is blocked from the cloud container |
 | DATA-38 | National Rail station data (KB Stations): step-free routes, staffed help hours and ramps for Waverley, Newcastle Central and London's National Rail stations | M | next | blocked | Richard, Claude | Waits on Richard's free Rail Data Marketplace registration ([#9](https://github.com/richardthedesigner/causeway/issues/9)) and a read of its licence. DATA_SOURCES open question 4 |
 | DATA-39 | Network Rail live lift status (Stations Experience API) for Waverley and the London termini | M | next | blocked | Richard, Claude | Waits on Richard's sign-up by email. Strict wording rules (survey §4.3) |
-| DATA-40 | TfL crowding: "quieter if you leave at 10:40" on Tube legs | S | next | todo | Claude | Survey §4.3 |
+| DATA-40 | TfL crowding: "quieter if you leave at 10:40" on Tube legs | S | next | done (2026-12-14) | Claude | D-097, PR #118. `pnpm build:crowding`. "How busy" on Tube legs: usually busy around 08:45, quieter if you leave at 09:25, and TfL's live reading. Survey §4.3 |
 | DATA-41 | Camden pavement data: café tables (daily) and pavement-parking tickets as an "often blocked" signal | S | later | todo | Claude | Survey §4.2, §11. Our London zones (Westminster, Canary Wharf) miss Camden, so only when London grows |
-| DATA-42 | Strategic noise maps (Round 4) for a quieter route option | M | later | todo | Claude | Survey §4.5 |
-| DATA-43 | Taxi ranks and Cabwise as the "never a dead end" fallback in London | S | next | todo | Claude | Survey §4.3 |
+| DATA-42 | Strategic noise maps (Round 4) for a quieter route option | M | later | done (2026-12-14) | Claude | D-100, PR #118. `pnpm build:noise`. Defra LAeq,16h per edge (England), "Quieter streets" option. Defra's WCS answers 429 to the cloud container, so the first data comes with the weekly refresh. Scotland is DATA-50 |
+| DATA-43 | Taxi ranks and Cabwise as the "never a dead end" fallback in London | S | next | done (2026-12-14) | Claude | D-098, PR #118. `pnpm build:taxis`. "Take a black cab" under What you can do when no route fits: nearest open ranks and Cabwise firms with wheelchair cars |
 | DATA-44 | Traveline NextBuses: live Edinburgh bus times (free to 180,000 calls per 6 months) | M | next | blocked | Richard, Claude | Waits on a free key from Traveline. Survey §4.3, DATA-20 |
-| DATA-45 | London Cool Spaces: 250 heat refuges with access details | S | later | todo | Claude | Survey §11 |
-| DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | todo | Claude | Survey §2 #12 |
+| DATA-45 | London Cool Spaces: 250 heat refuges with access details | S | later | done (2026-12-14) | Claude | D-099, PR #118. `pnpm build:cool`. 21 Cool Spaces in search, and "Places to cool down" on the route during a heat alert. Licence not stated (OPEN_ITEMS) |
+| DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | done (2026-12-14) | Claude | D-101, PR #118. `pnpm build:usrn`. USRN per walking edge. The GB download is on Azure blob storage, blocked from the cloud container: the first file comes with the weekly refresh. Using it is DATA-48 |
 | DATA-47 | Ireland: record the 2026-12-13 Ireland findings (NTA GTFS, GSI and NYU Dublin LiDAR, OPW water levels, Met Éireann, Dublin council layers) in the survey before any Dublin work | S | later | done (2026-12-13) | Claude | Survey §13, PR #115 |
+| DATA-48 | Attach Street Manager and SRWR works to pavements by USRN (DATA-46's join table), not only by distance | S | next | todo | Claude | Needs the first `*.usrn.json` from the refresh. D-101 |
+| DATA-49 | OpenBenches says no bench is already in OSM (`osmID` is never set in the API's answer); check and match by distance only if so | S | later | todo | Claude | Found in PR #118 |
+| DATA-50 | Scotland's Round 4 noise maps for Edinburgh's "Quieter streets" | S | later | todo | Claude | D-100. England only so far |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
 ## Research: check our guesses with real people
@@ -439,6 +442,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: DATA-40, DATA-42, DATA-43, DATA-45, DATA-46 done in PR #118 (D-097 to D-101): TfL crowding on Tube legs, taxi ranks and Cabwise when no route fits, Cool Spaces, road noise and "Quieter streets", OS Open USRN. Fixed OpenBenches fetching only 20 benches per city and committed the first bench files, so e2e no longer 404s. Added DATA-48 to DATA-50.
 - 2026-12-14: SPEED-13 and SPEED-19 done in PR #117 (D-096): the city's routing files start downloading from the page's head before hydration (Edinburgh "Where to?" 6.32 to 5.54 s on Fast 4G with 4x CPU), and the service worker checks city files by ETag at most every six hours instead of fetching them again on every visit. `perf:web --warm` added. Added SPEED-20 (time against Google Maps and Citymapper) and SPEED-21. SPEED-06 promoted to Now with new evidence: the graph is 84 MB of JSON.
 - 2026-12-14: FEAT-96 done in PR #114: On the street's board lights a street on the map, shows when you'd arrive, and asks "Tell us what it's like" on the unmeasured street. Fixed the route not framing itself after the locate button. Added FEAT-99.
 - 2026-12-13: FEAT-94 done in PR #112: in v3 navigation the map follows you heading up and frames the way to the next turn. Fixed a bug where the map reframed the whole route at every fix and never followed you.

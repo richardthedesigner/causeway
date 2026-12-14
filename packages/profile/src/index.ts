@@ -87,6 +87,8 @@ export interface Profile {
   crossingCues?: { uncontrolledS: number; zebraS: number; silentSignalS: number; noTactileS: number };
   /** Seconds per 100 m to avoid paths shared with cycles. Absent: no preference. */
   sharedPathPer100mS?: number;
+  /** Seconds per 100 m to avoid streets beside loud road traffic (65 dB and up, DATA-42). Absent: no preference. */
+  loudPer100mS?: number;
   /** After dark, seconds per 100 m to avoid streets that aren't lit. Absent: no preference. */
   litAfterDarkPer100mS?: number;
   /**
