@@ -17,7 +17,7 @@ import { gzipSync } from "node:zlib";
 import { addBus, applyCouncilFootways, applyStationAccess, loadSnapshot, refRides, type BusNetwork, type CouncilFootways, type Graph, type TransitNetwork } from "@causeway/graph/node";
 import { PRESETS } from "@causeway/profile";
 import { closureBlind, onRoute, Router, tradeoffs, type Conditions } from "@causeway/router";
-import { EDINBURGH_CENTRAL_JOURNEYS, LONDON_JOURNEYS, NEWCASTLE_JOURNEYS, type Journey } from "./journeys.js";
+import { EDINBURGH_CENTRAL_JOURNEYS, GLASGOW_JOURNEYS, LONDON_JOURNEYS, NEWCASTLE_JOURNEYS, type Journey } from "./journeys.js";
 
 export const ROOT = join(import.meta.dirname, "..");
 export const BASELINE_PATH = join(ROOT, "scripts/perf-baseline.json");
@@ -35,6 +35,7 @@ export interface Area {
 
 export const AREAS: Area[] = [
   { area: "edinburgh-central", city: "Edinburgh", journeys: EDINBURGH_CENTRAL_JOURNEYS },
+  { area: "glasgow-central", city: "Glasgow", journeys: GLASGOW_JOURNEYS },
   { area: "newcastle-gateshead", city: "Newcastle and Gateshead", journeys: NEWCASTLE_JOURNEYS },
   { area: "london-jubilee", city: "London", journeys: LONDON_JOURNEYS },
 ];

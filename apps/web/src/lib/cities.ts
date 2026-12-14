@@ -39,6 +39,8 @@ export interface City {
   ukhsaRegion?: { code: string; name: string };
   /** SEPA's Water of Leith level at Murrayfield (Edinburgh, D-066). */
   riverLevel?: boolean;
+  /** Built but not yet open to everyone: only in the picker with the preview flag on (WIN-09, D-116, lib/city-preview.ts). */
+  preview?: true;
   /** Whose bank holidays apply to opening hours (SMALL-01). */
   holidays: HolidayDivision;
   liveLifts: boolean;
@@ -81,6 +83,34 @@ export const CITIES: City[] = [
       { id: "meadows", name: "The Meadows", kind: "Park", lon: -3.1925, lat: 55.9405 },
     ],
     credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Pavement surfaces, widths and gritting routes: Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2021 and 2026, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. River levels: SEPA, Open Government Licence v3.0. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
+  },
+  {
+    id: "glasgow",
+    name: "Glasgow",
+    coverage: "Central Glasgow: the city centre, Merchant City, Finnieston, Kelvingrove and the University, Glasgow Green and the Gorbals.",
+    preview: true,
+    graph: "graph/glasgow-central.graph.pack.json.gz",
+    basemap: "basemap/glasgow-central.pmtiles",
+    index: "places/glasgow-central.pack.json.gz",
+    bus: "graph/glasgow-central-bus.json",
+    works: "live/glasgow-central.works.json",
+    greenspace: "places/glasgow-central.greenspace.json",
+    osmNotes: "places/glasgow-central.osm-notes.json",
+    toiletMap: "places/glasgow-central.toiletmap.json",
+    benches: "places/glasgow-central.openbenches.json",
+    noise: "places/glasgow-central.noise.json",
+    holidays: "scotland",
+    liveLifts: false,
+    weatherAt: [55.8611, -4.2502],
+    start: { id: "george-square", name: "George Square", kind: "City centre", lon: -4.2502, lat: 55.8611 },
+    places: [
+      { id: "glasgow-central", name: "Glasgow Central", kind: "Railway station", lon: -4.2578, lat: 55.8603, venue: true },
+      { id: "queen-street", name: "Glasgow Queen Street", kind: "Railway station", lon: -4.2508, lat: 55.8621, venue: true },
+      { id: "cathedral", name: "Glasgow Cathedral", kind: "Townhead", lon: -4.2344, lat: 55.8629, venue: true },
+      { id: "kelvingrove", name: "Kelvingrove Art Gallery and Museum", kind: "West End", lon: -4.2906, lat: 55.8685, venue: true },
+      { id: "peoples-palace", name: "People's Palace", kind: "Glasgow Green", lon: -4.2369, lat: 55.8515, venue: true },
+    ],
+    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
   },
   {
     id: "newcastle",

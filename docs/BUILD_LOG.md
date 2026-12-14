@@ -3,6 +3,15 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+
+## 2026-12-14 (Glasgow, in preview)
+
+WIN-09, PRs #137 and #138. D-116. [Plan](plans/GLASGOW.md).
+- **Glasgow city centre** is a fourth city: the centre and Merchant City, Finnieston, Kelvingrove and the University, the Cathedral, Glasgow Green and the Gorbals. Out of the city picker unless the address has `?preview`.
+- **Same open data as Edinburgh**: OSM, Phase 5 LiDAR at 50 cm, buses, road works, road noise, park gates, toilets, benches and Overture places. Kerbs, surfaces and lighting are thinner in OSM; no council pavement layer and no Subway yet (DATA-56, DATA-57).
+- **The proof** now covers Glasgow: for a manual wheelchair the step-free way crosses a barrier on 46% of trips, and Causeway finds a way that fits for 71% of those.
+- **`build-city` workflow** builds every data file for one area on a runner and opens a PR. Glasgow joins the weekly refresh.
+- **Fixed for every city**: the search index build (Overture's pinned release had gone) and LiDAR reads that failed on runners and left gaps in the slopes.
 ## 2026-12-14 (arrive by a time)
 
 WIN-05 / FEAT-05, PR #135. D-114. Design v3, behind the flag.

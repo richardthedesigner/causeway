@@ -62,8 +62,18 @@ export interface ChunkSource {
 function scotlandPhase(p: number): ChunkSource {
   const tiffs = new Map<string, Promise<GeoTIFF | null>>();
   const open = (url: string) => {
-    // A missing tile (404) is normal: that phase didn't fly there. Anything else is retried.
-    if (!tiffs.has(url)) tiffs.set(url, retry(() => fromUrl(url), 3).catch(() => null));
+    // A missing tile (404 or 403 on the bucket) is normal: that phase didn't fly there. Anything else is
+    // retried, and never taken for a missing tile: a dropped connection once cost Glasgow a fifth of its slopes (WIN-09).
+    if (!tiffs.has(url))
+      tiffs.set(
+        url,
+        retry(async () => {
+          const head = await fetch(url, { method: "HEAD" });
+          if (head.status === 404 || head.status === 403) return null;
+          if (!head.ok) throw new Error(`LiDAR tile HTTP ${head.status}`);
+          return fromUrl(url);
+        }, 6),
+      );
     return tiffs.get(url)!;
   };
   return {
@@ -72,17 +82,27 @@ function scotlandPhase(p: number): ChunkSource {
     observedAt: p === 5 ? "2022-07-06T00:00:00Z" : p === 3 ? "2021-09-08T00:00:00Z" : "2020-01-01T00:00:00Z",
     async fetchChunk(e0, n0) {
       const tile = scotlandQuadrant(e0 + 1, n0 + 1);
-      const tiff = await open(`https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-${p}/dtm/27700/gridded/${tile}_50CM_DTM_PHASE${p}.tif`);
-      if (!tiff) return null;
-      const img = await retry(() => tiff.getImage());
-      const [ox, oy] = img.getOrigin() as [number, number];
-      const [rx] = img.getResolution() as [number, number];
-      const px = Math.round(CHUNK_M / rx);
-      const x0 = Math.round((e0 - ox) / rx);
-      const y0 = Math.round((oy - (n0 + CHUNK_M)) / rx);
-      if (x0 < 0 || y0 < 0 || x0 + px > img.getWidth() || y0 + px > img.getHeight()) return null;
-      const [band] = (await retry(() => img.readRasters({ window: [x0, y0, x0 + px, y0 + px] }))) as unknown as Float32Array[];
-      return { data: band!, px, nodata: img.getGDALNoData() };
+      const url = `https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-${p}/dtm/27700/gridded/${tile}_50CM_DTM_PHASE${p}.tif`;
+      // geotiff keeps the blocks it has asked for, a failed request included, so a retry on the same handle
+      // fails the same way. After a failure, open the file afresh (WIN-09: the same four Glasgow chunks, every pass).
+      return retry(async () => {
+        const tiff = await open(url);
+        if (!tiff) return null;
+        try {
+          const img = await tiff.getImage();
+          const [ox, oy] = img.getOrigin() as [number, number];
+          const [rx] = img.getResolution() as [number, number];
+          const px = Math.round(CHUNK_M / rx);
+          const x0 = Math.round((e0 - ox) / rx);
+          const y0 = Math.round((oy - (n0 + CHUNK_M)) / rx);
+          if (x0 < 0 || y0 < 0 || x0 + px > img.getWidth() || y0 + px > img.getHeight()) return null;
+          const [band] = (await img.readRasters({ window: [x0, y0, x0 + px, y0 + px] })) as unknown as Float32Array[];
+          return { data: band!, px, nodata: img.getGDALNoData() };
+        } catch (err) {
+          tiffs.delete(url);
+          throw err;
+        }
+      });
     },
   };
 }
@@ -145,10 +165,14 @@ export async function loadChunkedDtm(
   const queue = [...keys];
   let done = 0;
 
+  const errors: string[] = [];
   const loadOne = async (k: string) => {
     const [cx, cy] = k.split(":").map(Number) as [number, number];
     for (const src of sources) {
-      const r = await src.fetchChunk(cx * CHUNK_M, cy * CHUNK_M).catch(() => null);
+      const r = await src.fetchChunk(cx * CHUNK_M, cy * CHUNK_M).catch((err: unknown) => {
+        errors.push(`${src.label} ${cx * CHUNK_M},${cy * CHUNK_M}: ${(err as Error).message ?? err}`);
+        return null;
+      });
       if (!r) continue;
       const { data: band, px, nodata } = r;
       const ok = (v: number) => v > -100 && v !== nodata && Number.isFinite(v);
@@ -172,6 +196,16 @@ export async function loadChunkedDtm(
     }
   });
   await Promise.all(workers);
+  // A second, gentler pass for chunks that came back empty while a read failed: on a busy runner S3 drops
+  // range reads, and Glasgow's first builds lost a fifth of their chunks that way (WIN-09).
+  if (errors.length) {
+    opts.log?.(`dtm: ${errors.length} failed reads, e.g. ${errors.slice(0, 3).join("; ")}. Retrying empty chunks one at a time`);
+    errors.length = 0;
+    for (const [k, c] of [...chunks]) if (!c) await loadOne(k);
+    if (errors.length) opts.log?.(`dtm: still ${errors.length} failed reads, e.g. ${errors.slice(0, 3).join("; ")}`);
+  }
+  const empty = [...chunks].filter(([, c]) => !c).map(([k]) => k.split(":").map((v) => Number(v) * CHUNK_M).join(","));
+  if (empty.length) opts.log?.(`dtm: no ground in ${empty.length} chunks (SW corners, OSGB): ${empty.slice(0, 30).join(" ")}`);
 
   // Chunks can differ in resolution (Scotland 0.5 m, England 1 m); sample at the finest.
   const at = (e: number, n: number): number | null => {

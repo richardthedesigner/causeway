@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 import { CommandGroup, CommandItem } from "@/components/ui/command";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { CITIES, cityById, type City } from "@/lib/cities";
+import { cityPreview, openCities } from "@/lib/city-preview";
 import { parseShare, shareUrl, withoutShare, type SharedJourney } from "@/lib/share-link";
 import type { Place, PlannedRoute, RouteUnknown } from "@/lib/plan-types";
 import { activeDevice, deviceLabel, FIRST_VISIT, loadDeviceState, saveDeviceState, setTip, tipPending, withActive, withActiveName, withActiveProfile, withDeviceProfile, withFavourite, withoutDevice, withSetup, type DeviceState } from "@/lib/devices";
@@ -99,9 +100,13 @@ export default function Home() {
   setBankHolidays(city.holidays);
   /** A journey someone shared (WIN-04): applied once the page is up, then cleared from the address bar. */
   const [sharedJourney, setSharedJourney] = useState<SharedJourney | null>(null);
+  /** Cities in preview (WIN-09) join the picker only with `?preview`. */
+  const [previewCities, setPreviewCities] = useState(false);
   useEffect(() => {
+    const preview = cityPreview();
+    setPreviewCities(preview);
     const s = parseShare(location.search);
-    if (s) {
+    if (s && (preview || !s.city.preview)) {
       history.replaceState(history.state, "", withoutShare(location.href));
       setCity(s.city);
       setFrom(s.from ?? s.city.start);
@@ -112,6 +117,7 @@ export default function Home() {
       const saved = localStorage.getItem(CITY_KEY);
       if (saved) {
         const c = cityById(saved);
+        if (c.preview && !preview) return;
         setCity(c);
         // Start in the saved city too, not at the first city's default start.
         setFrom(c.start);
@@ -942,7 +948,7 @@ export default function Home() {
       />
       <MapChrome
         city={city}
-        cities={CITIES}
+        cities={openCities(CITIES, previewCities)}
         onCity={switchCity}
         showSlopes={showSlopes}
         onSlopes={setShowSlopes}

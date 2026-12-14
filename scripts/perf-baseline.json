@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-10-05T10:20:12.269Z",
-  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose. 2026-12-14 (SPEED-15): both normalised times scaled by the speed-up measured on one machine before and after (route 0.708, rest presets 0.635), so CI's yardstick keeps its meaning; nodes settled unchanged. 2026-12-14 (RES-13, DATA-36, D-113): nodes settled re-counted after slopes near the limit and changes of level became not known; times unchanged.",
-  "normalised": 19.513,
+  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose. 2026-12-14 (SPEED-15): both normalised times scaled by the speed-up measured on one machine before and after (route 0.708, rest presets 0.635), so CI's yardstick keeps its meaning; nodes settled unchanged. 2026-12-14 (RES-13, DATA-36, D-113): nodes settled re-counted after slopes near the limit and changes of level became not known; times unchanged. 2026-12-14 (WIN-09): Glasgow added; both normalised times scaled by the share Glasgow adds, measured on one machine (route 1.654, rest presets 1.583); the other cities unchanged.",
+  "normalised": 32.277,
   "calibrationMs": 100.87,
   "totalMs": 2780.3,
   "cities": [
@@ -26,6 +26,11 @@
         "causewayside-waverley/manual-wheelchair": 24829,
         "causewayside-waverley/visual-impairment": 15826
       }
+    },
+    {
+      "area": "glasgow-central",
+      "totalSettled": 160351,
+      "totalMs": 751.5
     },
     {
       "area": "newcastle-gateshead",
@@ -55,7 +60,7 @@
     ],
     "measuredAt": "2026-10-05T10:22:26.359Z",
     "note": "Route plus trade-offs for the rest presets (measurePlans).",
-    "normalised": 41.781,
+    "normalised": 66.138,
     "calibrationMs": 96.69,
     "totalMs": 6356.8
   }

@@ -30,6 +30,19 @@ The 10 cm, the 50 m and the quarter are our calibration, not a standard; testers
 
 Named streets that stop people most often here, to check on the ground first: Piper's Walk (too steep, surface); Volunteer's Walk (surface, too steep); Gloucester Street (too steep); The Dry Dam (too steep); Reid's Close (too steep, kerb too high).
 
+## glasgow-central (137 trips)
+
+| Who | The step-free way crosses a barrier for them | Leaving out slopes on stretches under 15 m | Of those, Causeway finds a way that fits | Of those, no way fits and Causeway says so | Causeway's way is longer by (median) | Share of the step-free way we can't judge for them (median) | Commonest barriers |
+|---|---|---|---|---|---|---|---|
+| Manual wheelchair | 63 of 137 (46%) | 39% | 45 of 63 (71%) | 18 | 217 m | 70% | too steep (62), surface (3), kerb too high (3) |
+| Manual wheelchair, pushed | 53 of 137 (39%) | 33% | 38 of 53 (72%) | 15 | 189 m | 70% | too steep (51), surface (3), kerb too high (3) |
+| Powerchair, heavy duty | 45 of 137 (33%) | 27% | 31 of 45 (69%) | 14 | 177 m | 68% | too steep (42), surface (4), kerb too high (3) |
+| Mobility scooter, pavement | 49 of 137 (36%) | 30% | 35 of 49 (71%) | 14 | 189 m | 70% | too steep (47), surface (3), kerb too high (3) |
+| Rollator | 49 of 137 (36%) | 30% | 38 of 49 (78%) | 11 | 123 m | 3% | too steep (47), surface (3), kerb too high (3) |
+| Pram or buggy | 17 of 137 (12%) | 10% | 14 of 17 (82%) | 3 | 65 m | 70% | too steep (15), kerb too high (3) |
+
+Named streets that stop people most often here, to check on the ground first: Gardner Street (too steep); Pitt Street (too steep); John Street (too steep); Dalhousie Street (too steep); West Campbell Street (kerb too high, too steep).
+
 ## newcastle-gateshead (141 trips)
 
 | Who | The step-free way crosses a barrier for them | Leaving out slopes on stretches under 15 m | Of those, Causeway finds a way that fits | Of those, no way fits and Causeway says so | Causeway's way is longer by (median) | Share of the step-free way we can't judge for them (median) | Commonest barriers |
