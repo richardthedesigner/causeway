@@ -359,9 +359,7 @@
   font-weight: 800;
   cursor: pointer;
 }
-.end[data-arrived] {
-  background: var(--ok-fill);
-}
+/* On arrival the verdict colours belong to "How was it?", so Done stays ink. */
 .scroll:focus-visible,
 .tool:focus-visible,
 .end:focus-visible,
@@ -393,6 +391,81 @@
 .switch button[data-primary] {
   background: var(--caution-fill);
   color: var(--fill-ink);
+}
+
+/* ------------------------------------------------------------ how was it (FEAT-93) */
+
+/* On arrival the question needs the room more than the map does, and Done stays in reach as the panel scrolls. */
+.bottom[data-layout="arrived"] {
+  max-height: 64dvh;
+  /* Whatever gets focus scrolls clear of the sticky Done (WCAG 2.4.11). */
+  scroll-padding-bottom: 5.5rem;
+}
+.top:has(~ .bottom[data-layout="arrived"]) {
+  max-height: calc(36dvh - 1rem - env(safe-area-inset-top, 0px));
+}
+.bottom[data-layout="arrived"] .bar {
+  position: sticky;
+  bottom: 0;
+  padding-top: 0.5rem;
+  background: var(--moment-ground);
+}
+
+.how {
+  display: grid;
+  gap: 0.625rem;
+}
+.how h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: min(2rem, 9vw);
+  font-weight: 800;
+  line-height: 1;
+}
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+  gap: 0.5rem;
+}
+.answers button {
+  min-height: 64px;
+  padding: 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--band-radius);
+  color: var(--fill-ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.answers [data-sentiment="good"] {
+  background: var(--ok-fill);
+}
+.answers [data-sentiment="mixed"] {
+  background: var(--caution-fill);
+}
+.answers [data-sentiment="bad"] {
+  background: var(--stop-fill);
+}
+.answers button:focus-visible {
+  outline: 3px solid var(--moment-ink);
+  outline-offset: 3px;
+}
+.noted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.noted p {
+  flex: 1 1 12rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.notedWord {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
 }
 
 /* ------------------------------------------------------------ arrived: a moment */
@@ -512,7 +585,8 @@
   .now,
   .tool,
   .end,
-  .arrived {
+  .arrived,
+  .answers button {
     border-color: CanvasText;
   }
   .done {

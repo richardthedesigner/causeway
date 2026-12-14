@@ -513,6 +513,12 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     page.on("request", (r) => asked.push(r.url()));
     await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
     await page.clock.setFixedTime(new Date("2026-10-05T12:00:00Z"));
+    // The preview steps along the route every 500 ms; `fast` runs it 20 times as often, to reach the arrival.
+    if (options.fast)
+      await page.addInitScript(() => {
+        const si = window.setInterval.bind(window);
+        window.setInterval = (fn, ms, ...a) => si(fn, ms === 500 ? 25 : ms, ...a);
+      });
     await page.goto(`${url}${search}`);
     if (options.zoom) await page.addStyleTag({ content: "html { font-size: 200% !important }" });
     await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
@@ -597,6 +603,39 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
     if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
     console.log(`v3 navigation, ${scheme}: ${problems.length ? problems.join("; ") : "fits, the band shows, End in reach"}`);
     for (const p of problems) failures.push(`v3 navigation, ${scheme} / ${p}`);
+    await page.context().close();
+  }
+  // "How was it?" on arrival (FEAT-93): axe on the question and on "Noted.", and at 320 px with 200% text the
+  // answers and Done stay on screen and nothing runs off the side.
+  for (const [scheme, options] of [["dark", { colorScheme: "dark", fast: true }], ["320 px at 200% text", { viewport: { width: 320, height: 640 }, zoom: true, fast: true }]]) {
+    const { page } = await route(options);
+    const problems = [];
+    await page.getByRole("button", { name: "Pull up for the way" }).click({ timeout: 90_000 });
+    await page.waitForTimeout(1600);
+    await page.getByRole("button", { name: "GO", exact: true }).click();
+    await page.getByRole("group", { name: "How was it?" }).waitFor({ timeout: 90_000 });
+    await page.waitForTimeout(800);
+    const reach = async (what) => {
+      for (const name of what) {
+        const btn = page.getByRole("button", { name, exact: true });
+        const b = await btn.boundingBox();
+        if (!b || b.y + b.height > page.viewportSize().height + 1) problems.push(`${name} is not on screen`);
+        // Not hidden under the sticky Done either.
+        else if (!(await btn.evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }))) problems.push(`${name} is covered`);
+      }
+      const off = await offSide(page);
+      if (off) problems.push(`${off} element(s) run off the side`);
+    };
+    if (options.zoom) await reach(["Good", "Done"]);
+    else await axe(page, `${scheme} / v3 arrival, how was it`);
+    await page.getByRole("button", { name: "Good", exact: true }).click();
+    await page.getByText("Noted.").waitFor();
+    if (options.zoom) await reach(["Undo", "Done"]);
+    else await axe(page, `${scheme} / v3 arrival, noted`);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    if (!(await page.getByRole("group", { name: "How was it?" }).count())) problems.push("Undo doesn't bring the question back");
+    console.log(`v3 arrival, ${scheme}: ${problems.length ? problems.join("; ") : "asks, notes, undoes, all in reach"}`);
+    for (const p of problems) failures.push(`v3 arrival, ${scheme} / ${p}`);
     await page.context().close();
   }
   {

@@ -43,6 +43,14 @@ const shoot = async (scheme, width, height, big, times) => {
     await page.screenshot({ path: name });
     console.log(name);
   }
+  // Arrived: answer "How was it?" with Good and show what it says (FEAT-93).
+  const good = page.getByRole("button", { name: "Good", exact: true });
+  if (await good.count()) {
+    await good.click();
+    const name = `${out}/nav-${scheme}-${width}${big ? "-200" : ""}-noted.png`;
+    await page.screenshot({ path: name });
+    console.log(name);
+  }
   await ctx.close();
 };
 const times = (process.env.TIMES ?? "3000,40000,90000,200000,600000").split(",").map(Number);
