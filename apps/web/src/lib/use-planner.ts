@@ -5,6 +5,7 @@ import type { HealthAlert } from "@causeway/router";
 import type { CommunityReport, UserNote } from "@causeway/graph";
 import type { Profile } from "@causeway/profile";
 import type { City } from "./cities";
+import { takeEarly, workerFiles } from "./early-fetch";
 import type { Check, FloodHere, Place, PlanResult, WorkerRequest, WorkerResponse, WorksSummary } from "./plan-types";
 
 export interface Conditions {
@@ -239,7 +240,9 @@ export function usePlanner(city: City) {
         }
       };
       const url = (f: string) => new URL(process.env.NEXT_PUBLIC_GRAPH_B64 && f.endsWith(".gz") ? f.replace(".json.gz", ".b64.txt") : f, document.baseURI).toString();
-      w.postMessage({ type: "init", graphUrl: url(city.graph), networkUrl: city.network ? url(city.network) : undefined, worksUrl: city.works ? url(city.works) : undefined, busUrl: city.bus ? url(city.bus) : undefined, footwaysUrl: city.footways ? url(city.footways) : undefined, floodsUrl: city.floods ? url(city.floods) : undefined, greenspaceUrl: city.greenspace ? url(city.greenspace) : undefined, osmNotesUrl: city.osmNotes ? url(city.osmNotes) : undefined, benchesUrl: city.benches ? url(city.benches) : undefined, places: city.places } satisfies WorkerRequest);
+      // Files the page started downloading before it hydrated (SPEED-13) are handed over as they land.
+      const handed = process.env.NEXT_PUBLIC_GRAPH_B64 ? [] : takeEarly(workerFiles(city).map(url), (u, body) => w.postMessage({ type: "file", url: u, body } satisfies WorkerRequest, body instanceof ArrayBuffer ? [body] : []));
+      w.postMessage({ type: "init", handed, graphUrl: url(city.graph), networkUrl: city.network ? url(city.network) : undefined, worksUrl: city.works ? url(city.works) : undefined, busUrl: city.bus ? url(city.bus) : undefined, footwaysUrl: city.footways ? url(city.footways) : undefined, floodsUrl: city.floods ? url(city.floods) : undefined, greenspaceUrl: city.greenspace ? url(city.greenspace) : undefined, osmNotesUrl: city.osmNotes ? url(city.osmNotes) : undefined, benchesUrl: city.benches ? url(city.benches) : undefined, places: city.places } satisfies WorkerRequest);
     };
     /** Post a route request, with a watchdog: a route takes well under a second, so a minute of silence is a hung worker. */
     const send = (m: WorkerRequest) => {

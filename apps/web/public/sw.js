@@ -1,28 +1,60 @@
 // Offline: routing runs on the device, so with the city's data cached, planning works with no signal.
-//  - Hashed app code (/_next/static/): cache first. A new build has new names.
+//  - Hashed app code (/_next/static/, /maplibre/<version>/): cache first. A new build has new names.
 //  - City data (graph, bus timetables, search index, base map, fonts): stale-while-revalidate. Show what
-//    we have at once, and fetch a fresh copy in the background for next time, so the weekly data refresh
-//    reaches people instead of being pinned forever by the first download.
+//    we have at once, and check for a fresh copy in the background for next time, so the weekly data refresh
+//    reaches people instead of being pinned forever by the first download. The check (SPEED-19) asks with
+//    the cached copy's ETag, so an unchanged file costs a 304, not the whole file again (15 MB in Edinburgh
+//    on every visit before), and happens at most once every six hours per file.
 //  - The base map is read in byte ranges (D-079). A range is cut from the cached whole file when we have
 //    it (offline too), and otherwise goes to the network uncached: a partial response can't be stored.
 //    The page then fetches the whole file in the background, which is what gets cached.
 //  - Live data (/live/: pavement works): network first, cache only as a fallback.
-//  - Pages: network first, cache as fallback.
+//  - Pages: network first, cache as fallback. With a cached copy, the network gets three seconds (SPEED-19):
+//    on a weak signal the cached page opens and the network's answer still updates the cache.
 const CACHE = "causewayside-v2";
-const STATIC = ["/_next/static/", "/next/static/"];
+// MapLibre's worker code sits in a folder named for its version, so it is never stale either.
+const STATIC = ["/_next/static/", "/next/static/", "/maplibre/"];
 const CITY_DATA = ["/graph/", "/places/", "/basemap/", "/fonts/"];
+/** City data is checked for a new copy at most this often (SPEED-19). The data refresh is weekly (D-033). */
+const RECHECK_MS = 6 * 60 * 60 * 1000;
+/** How long a page waits for the network when the cache has a copy (SPEED-19). */
+const PAGE_WAIT_MS = 3000;
+/** When we last asked the server about a cached file. Our own header, kept on the cached copy. */
+const CHECKED = "x-causeway-checked";
 
-/** Answer "Range: bytes=a-b" (or "a-") from a cached whole file, as a 206. Null for a form we don't cut. */
-async function rangeFrom(hit, range) {
-  const m = /^bytes=(\d+)-(\d*)$/.exec(range.trim());
-  if (!m || hit.status !== 200) return null;
-  const blob = await hit.blob();
-  const start = Number(m[1]);
-  const end = Math.min(m[2] ? Number(m[2]) : blob.size - 1, blob.size - 1);
-  if (start > end) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${blob.size}` } });
-  const headers = new Headers({ "Content-Range": `bytes ${start}-${end}/${blob.size}`, "Content-Length": String(end - start + 1), "Accept-Ranges": "bytes" });
-  for (const h of ["Content-Type", "ETag", "Last-Modified"]) if (hit.headers.has(h)) headers.set(h, hit.headers.get(h));
-  return new Response(blob.slice(start, end + 1), { status: 206, headers });
+/** A copy to cache, stamped with when it was checked. Streams: a fetched response's headers can't be changed in place. */
+function stamped(res) {
+  const headers = new Headers(res.headers);
+  headers.set(CHECKED, String(Date.now()));
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/**
+ * Check a cached city file against the server (once it is due). Asks with its ETag (or date):
+ * unchanged is a 304 and only the stamp is renewed; changed is a 200 that replaces it, and is returned as it
+ * streams in. Null when we didn't ask or couldn't reach the server. `keep` holds the worker open for the write.
+ */
+/** Whether a cached copy is due a check. Asked before cloning it: an unread clone of a 9 MB file holds its bytes. */
+const due = (hit) => Date.now() - Number(hit.headers.get(CHECKED) || 0) >= RECHECK_MS;
+
+async function recheck(cache, url, hit, keep) {
+  const headers = {};
+  const etag = hit?.headers.get("ETag");
+  const modified = hit?.headers.get("Last-Modified");
+  if (etag) headers["If-None-Match"] = etag;
+  else if (modified) headers["If-Modified-Since"] = modified;
+  try {
+    // With conditional headers the browser passes a 304 through to us rather than answering from its own cache.
+    const res = await fetch(url, { headers });
+    if (res.status === 304 && hit) {
+      keep(cache.put(url, stamped(hit)));
+      return null;
+    }
+    if (res.ok) keep(cache.put(url, stamped(res.clone())).catch(() => undefined));
+    return res;
+  } catch {
+    return null;
+  }
 }
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -62,26 +94,26 @@ self.addEventListener("fetch", (e) => {
         }
       }
       if (has(CITY_DATA)) {
-        const hit = await cache.match(e.request);
-        const refresh = fetch(e.request)
-          .then((res) => {
-            if (res.ok) cache.put(e.request, res.clone());
-            return res;
-          })
-          .catch(() => null);
+        // By address: the cached copy is the whole file, whatever headers this request carries.
+        const hit = await cache.match(e.request.url, { ignoreVary: true });
+        const keep = (p) => e.waitUntil(p);
         if (hit) {
-          e.waitUntil(refresh);
+          if (due(hit)) keep(recheck(cache, e.request.url, hit.clone(), keep));
           return hit;
         }
-        return (await refresh) ?? Response.error();
+        return (await recheck(cache, e.request.url, null, keep)) ?? Response.error();
       }
-      try {
-        const res = await fetch(e.request);
-        if (res.ok) cache.put(e.request, res.clone());
-        return res;
-      } catch {
-        return (await cache.match(e.request)) ?? Response.error();
-      }
+      const network = fetch(e.request)
+        .then((res) => {
+          if (res.ok) e.waitUntil(cache.put(e.request, res.clone()));
+          return res;
+        })
+        .catch(() => null);
+      const hit = await cache.match(e.request);
+      if (!hit) return (await network) ?? Response.error();
+      e.waitUntil(network);
+      const late = new Promise((r) => setTimeout(r, PAGE_WAIT_MS, hit));
+      return Promise.race([network.then((res) => res ?? hit), late]);
     })(),
   );
 });

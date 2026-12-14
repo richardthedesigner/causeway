@@ -142,7 +142,9 @@ export interface FloodHere {
 }
 
 export type WorkerRequest =
-  | { type: "init"; graphUrl: string; networkUrl?: string; worksUrl?: string; busUrl?: string; footwaysUrl?: string; floodsUrl?: string; greenspaceUrl?: string; osmNotesUrl?: string; benchesUrl?: string; places: Place[] }
+  /** A file the page downloaded early (SPEED-13): its bytes, the HTTP status it was refused with, or null if unreachable. */
+  | { type: "file"; url: string; body: ArrayBuffer | number | null }
+  | { type: "init"; handed?: string[]; graphUrl: string; networkUrl?: string; worksUrl?: string; busUrl?: string; footwaysUrl?: string; floodsUrl?: string; greenspaceUrl?: string; osmNotesUrl?: string; benchesUrl?: string; places: Place[] }
   /** Environment Agency warnings in force (DATA-07). */
   | { type: "floods"; warnings: FloodWarning[]; fetchedAt: string }
   | { type: "works-live"; works: WorksObservation[]; fetchedAt: string }

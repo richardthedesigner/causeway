@@ -1159,3 +1159,17 @@ Rest stops come from OSM's `amenity=bench`, and many benches aren't mapped. Open
 - **Freshness.** It arrives with the weekly refresh (`data-refresh.yml`). openbenches.org is blocked from the cloud build container, so the first file comes from the first refresh. Until then the app uses OSM's benches alone, as before.
 
 **Rejected:** importing OpenBenches into OSM ourselves (that is a community import with its own process); showing inscriptions.
+
+## D-096 Starting the city early, and checking cached files by ETag
+
+**Decided** (reversible). 2026-12-14. SPEED-13, SPEED-19, PR #117. Code: `apps/web/src/lib/early-fetch.ts`, `apps/web/public/sw.js`. [Numbers](perf/2026-12-14-speed-13-19.md).
+
+- **The routing files start from the page's head** (amends D-077's timing, not its order). A small inline script picks the city the page will open (a shared link's, else the saved one, else the first) and starts the worker's files: graph, buses, footways, parks, notes, benches, floods, rail. The planner hands each to the worker as it lands; the worker fetches only what wasn't started, or what couldn't be reached. A refused file (a 404) stands rather than being asked for twice. The search index and base map still follow.
+- **Not on a repeat visit** the service worker controls: there the cache answers at once, and passing the files through a busy main thread measured slower than the worker reading them itself.
+- **City data is checked by ETag, at most every six hours per file** (amends D-023's stale-while-revalidate). The cached copy carries our own `x-causeway-checked` stamp. When due, the service worker asks with the copy's ETag: a 304 renews the stamp, a 200 replaces the copy. The weekly data refresh (D-033) still arrives, within six hours of being published. Before, every visit fetched every file again and relied on the browser's own cache to make that cheap.
+- **Pages wait three seconds** for the network when the cache has a copy, then open from the cache while the network's answer still updates it. A weak signal no longer holds the app shell for as long as the connection takes to fail.
+- **MapLibre's worker code is cached first**, like the hashed bundles: it lives in a folder named for its version.
+- The cache keeps its name (`causewayside-v2`), so nobody downloads a city again because of this change.
+
+**Rejected:** caching the parsed graph in IndexedDB (the worker's setup after download is about 0.15 s unslowed, so the gain is small for the storage and the staleness to manage; the graph's size is the lever, SPEED-06); a `<link rel="preload">` (the worker's fetch would revalidate it, not reuse it).
+

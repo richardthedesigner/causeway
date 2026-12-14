@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { earlyFetchScript } from "@/lib/early-fetch";
 
 export const metadata: Metadata = {
   title: "Causewayside",
@@ -22,6 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-GB" suppressHydrationWarning>
       <head>
+        {/* SPEED-13: start the city's routing files downloading now, before the bundles load and hydrate. */}
+        {process.env.NEXT_PUBLIC_GRAPH_B64 ? null : <script dangerouslySetInnerHTML={{ __html: earlyFetchScript() }} />}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
