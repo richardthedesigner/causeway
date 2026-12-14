@@ -121,13 +121,13 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-37 | OpenBenches: UK benches as rest stops, a separate CC BY-SA layer, merged with OSM benches | S | now | done (2026-12-13) | Claude | D-095, PR #115. `pnpm build:benches`. Data arrives with the weekly refresh: openbenches.org is blocked from the cloud container |
 | DATA-38 | National Rail station data (KB Stations): step-free routes, staffed help hours and ramps for Waverley, Newcastle Central and London's National Rail stations | M | next | blocked | Richard, Claude | Waits on Richard's free Rail Data Marketplace registration ([#9](https://github.com/richardthedesigner/causeway/issues/9)) and a read of its licence. DATA_SOURCES open question 4 |
 | DATA-39 | Network Rail live lift status (Stations Experience API) for Waverley and the London termini | M | next | blocked | Richard, Claude | Waits on Richard's sign-up by email. Strict wording rules (survey §4.3) |
-| DATA-40 | TfL crowding: "quieter if you leave at 10:40" on Tube legs | S | next | todo | Claude | Survey §4.3 |
+| DATA-40 | TfL crowding: "quieter if you leave at 10:40" on Tube legs | S | next | doing26-12-14, claude/project-thread-n4uzkl. Survey §4.3 |
 | DATA-41 | Camden pavement data: café tables (daily) and pavement-parking tickets as an "often blocked" signal | S | later | todo | Claude | Survey §4.2, §11. Our London zones (Westminster, Canary Wharf) miss Camden, so only when London grows |
-| DATA-42 | Strategic noise maps (Round 4) for a quieter route option | M | later | todo | Claude | Survey §4.5 |
-| DATA-43 | Taxi ranks and Cabwise as the "never a dead end" fallback in London | S | next | todo | Claude | Survey §4.3 |
+| DATA-42 | Strategic noise maps (Round 4) for a quieter route option | M | later | doing26-12-14, claude/project-thread-n4uzkl. Survey §4.5 |
+| DATA-43 | Taxi ranks and Cabwise as the "never a dead end" fallback in London | S | next | doing26-12-14, claude/project-thread-n4uzkl. Survey §4.3 |
 | DATA-44 | Traveline NextBuses: live Edinburgh bus times (free to 180,000 calls per 6 months) | M | next | blocked | Richard, Claude | Waits on a free key from Traveline. Survey §4.3, DATA-20 |
-| DATA-45 | London Cool Spaces: 250 heat refuges with access details | S | later | todo | Claude | Survey §11 |
-| DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | todo | Claude | Survey §2 #12 |
+| DATA-45 | London Cool Spaces: 250 heat refuges with access details | S | later | doing26-12-14, claude/project-thread-n4uzkl. Survey §11 |
+| DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | doing26-12-14, claude/project-thread-n4uzkl. Survey §2 #12 |
 | DATA-47 | Ireland: record the 2026-12-13 Ireland findings (NTA GTFS, GSI and NYU Dublin LiDAR, OPW water levels, Met Éireann, Dublin council layers) in the survey before any Dublin work | S | later | done (2026-12-13) | Claude | Survey §13, PR #115 |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
