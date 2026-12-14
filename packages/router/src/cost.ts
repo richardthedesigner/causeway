@@ -298,6 +298,8 @@ export function evaluateEdge(e: GraphEdge, forward: boolean, p: Profile, c: Cond
   }
   const dark = darkCost(e, p, c);
   if (dark) extra.push(dark);
+  const loud = loudCost(e, p);
+  if (loud) extra.push(loud);
   if ((c.gust && c.gust.kmh >= GUST_BRIDGE_KMH) || c.healthAlert) extra.push(...weatherCosts(e, base, p, c));
   if (!extra.length) return base;
   return { ...base, cost: base.cost + extra.reduce((t, r) => t + r.seconds, 0), reasons: [...base.reasons, ...extra] };
@@ -323,6 +325,20 @@ export function weatherCosts(e: GraphEdge, base: Evaluation, p: Profile, c: Cond
     if (s > 0) out.push({ kind: "penalty", attr: "alert", detail: `${c.healthAlert.level} ${c.healthAlert.kind} health alert: ${rest ? "no bench nearby" : "in the sun"}`, seconds: s });
   }
   return out;
+}
+
+/** Road noise from this level up counts as loud: the WHO's 2018 guideline for road traffic is 53 dB Lden; Defra maps LAeq,16h from 55 dB. */
+export const LOUD_DB = 65;
+
+/**
+ * Beside loud road traffic, for those who asked for quieter streets (DATA-42, D-099), priced per 100 m and
+ * rising with the noise: half the price at 65 dB, the full price at 70, one and a half at 75 and over.
+ * A preference only: noise never closes a street or makes it unknown.
+ */
+export function loudCost(e: GraphEdge, p: Profile): Reason | null {
+  if (!p.loudPer100mS || e.noiseDb == null || e.noiseDb < LOUD_DB || INDOORS.has(e.kind)) return null;
+  const f = Math.min(1.5, (e.noiseDb - 60) / 10);
+  return { kind: "penalty", attr: "noise", detail: `loud traffic (about ${Math.round(e.noiseDb)} dB)`, seconds: Math.round(((p.loudPer100mS * e.lengthM) / 100) * f) };
 }
 
 const INDOORS = new Set<GraphEdge["kind"]>(["transit", "board", "corridor", "elevator", "escalator"]);

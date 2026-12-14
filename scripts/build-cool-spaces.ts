@@ -42,7 +42,7 @@ function rows(text: string): Record<string, string>[] {
   return body.map((r) => Object.fromEntries(head!.map((h, i) => [h.replace(/^﻿/, "").trim(), (r[i] ?? "").trim()])));
 }
 
-const yes = (s: string) => (/^yes$/i.test(s) ? true : /^no$/i.test(s) ? false : null);
+const yes = (s: string | undefined = "") => (/^yes$/i.test(s) ? true : /^no$/i.test(s) ? false : null);
 
 const pkg = (await (await fetch(PACKAGE)).json()) as { result: { title: string; metadata_modified: string; resources: { name: string; url: string }[] } };
 const csv = pkg.result.resources.find((r) => r.name.toLowerCase().endsWith(".csv"));
@@ -54,21 +54,21 @@ const spaces = rows(await res.text())
   .filter((r) => r.Approve !== "No" && r.x && r.y)
   .map((r) => {
     const [lon, lat] = proj4("EPSG:27700", "EPSG:4326", [Number(r.x), Number(r.y)]) as [number, number];
-    const toilets = r.cs_toilets_available.toLowerCase();
+    const toilets = (r.cs_toilets_available ?? "").toLowerCase();
     return {
-      id: r.objectid,
-      name: r.cs_name,
+      id: r.objectid ?? "",
+      name: r.cs_name ?? "Cool Space",
       org: r.org_name || null,
       address: [r.cs_address_one, r.cs_address_two, r.cs_postcode].filter(Boolean).join(", "),
       x: Math.round(lon * 1e6) / 1e6,
       y: Math.round(lat * 1e6) / 1e6,
-      tier: /1/.test(r.Tier) ? 1 : /2/.test(r.Tier) ? 2 : null,
+      tier: /1/.test(r.Tier ?? "") ? 1 : /2/.test(r.Tier ?? "") ? 2 : null,
       wheelchair: yes(r.cs_wheelchair_access),
       toilets: toilets.startsWith("available") ? "yes" : toilets.startsWith("short walk") ? "nearby" : toilets.startsWith("not") ? "no" : null,
       water: yes(r.has_drinking_water),
       seating: yes(r.has_seating),
       free: yes(r.is_free_of_charge),
-      hours: r.cs_opening_hours.replace(/\\n/g, " ").replace(/\s+/g, " ") || null,
+      hours: (r.cs_opening_hours ?? "").replace(/\\n/g, " ").replace(/\s+/g, " ") || null,
       cooling: r.cs_cooling_facilities || null,
     };
   })

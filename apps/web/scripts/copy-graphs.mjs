@@ -21,6 +21,8 @@ for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) 
   copyFileSync(`../../data/places/${n}.osm-notes.json`, `public/places/${n}.osm-notes.json`);
   copyFileSync(`../../data/places/${n}.toiletmap.json`, `public/places/${n}.toiletmap.json`);
   // OpenBenches (DATA-37) arrives with the weekly refresh; until then the app uses OSM's benches alone.
+  // Defra road noise (DATA-42), England only.
+  if (existsSync(`../../data/places/${n}.noise.json`)) copyFileSync(`../../data/places/${n}.noise.json`, `public/places/${n}.noise.json`);
   // The GLA's Cool Spaces (DATA-45), London only.
   if (existsSync(`../../data/places/${n}.cool-spaces.json`)) copyFileSync(`../../data/places/${n}.cool-spaces.json`, `public/places/${n}.cool-spaces.json`);
   // TfL taxi ranks (DATA-43), London only.

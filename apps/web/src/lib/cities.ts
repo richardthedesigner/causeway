@@ -31,6 +31,8 @@ export interface City {
   benches?: string;
   /** TfL taxi ranks (London, DATA-43): the fallback when no route fits. */
   taxiRanks?: string;
+  /** Defra road noise per edge (England, DATA-42): the "Quieter streets" option. */
+  noise?: string;
   /** The GLA's Cool Spaces (London, DATA-45): heat refuges in search and, in a heat alert, on the route. */
   coolSpaces?: string;
   /** UKHSA region for heat and cold health alerts (England only, D-066). */
@@ -93,6 +95,7 @@ export const CITIES: City[] = [
     osmNotes: "places/newcastle-gateshead.osm-notes.json",
     toiletMap: "places/newcastle-gateshead.toiletmap.json",
     benches: "places/newcastle-gateshead.openbenches.json",
+    noise: "places/newcastle-gateshead.noise.json",
     ukhsaRegion: { code: "E12000001", name: "North East" },
     holidays: "england-and-wales",
     liveLifts: false,
@@ -104,7 +107,7 @@ export const CITIES: City[] = [
       { id: "quayside", name: "Quayside", kind: "Newcastle riverside", lon: -1.6036, lat: 54.9696 },
       { id: "millennium-bridge", name: "Gateshead Millennium Bridge", kind: "Tilting footbridge", lon: -1.5995, lat: 54.9697 },
     ],
-    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Flood warnings: Environment Agency, Open Government Licence v3.0. ${UKHSA} Park gates: contains OS data © Crown copyright and database right.`,
+    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Park gates: contains OS data © Crown copyright and database right.`,
   },
   {
     id: "london",
@@ -120,6 +123,7 @@ export const CITIES: City[] = [
     osmNotes: "places/london-jubilee.osm-notes.json",
     toiletMap: "places/london-jubilee.toiletmap.json",
     benches: "places/london-jubilee.openbenches.json",
+    noise: "places/london-jubilee.noise.json",
     taxiRanks: "places/london-jubilee.taxi-ranks.json",
     coolSpaces: "places/london-jubilee.cool-spaces.json",
     holidays: "england-and-wales",
@@ -133,7 +137,7 @@ export const CITIES: City[] = [
       { id: "westminster-abbey", name: "Westminster Abbey", kind: "Westminster", lon: -0.1275, lat: 51.4994, venue: true },
       { id: "museum-docklands", name: "Museum of London Docklands", kind: "West India Quay", lon: -0.0235, lat: 51.5075, venue: true },
     ],
-    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. ${UKHSA} Cool Spaces: Greater London Authority. Park gates: contains OS data © Crown copyright and database right.`,
+    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Cool Spaces: Greater London Authority. Park gates: contains OS data © Crown copyright and database right.`,
   },
 ];
 
