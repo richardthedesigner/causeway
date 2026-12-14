@@ -1317,4 +1317,4 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 
 - **The Environment Agency's LiDAR WCS answers HTTP 429 to every GetCoverage**, like its noise WCS (D-108). The second refresh run built Newcastle and London with all terrain chunks missing: edges with a gradient fell from 5,583 to 7 and from 3,140 to 198. Merged, that would have sent wheelchair users up the Tyne's banks.
 - **Now a build with more than a tenth of its terrain chunks missing fails**, so the refresh keeps last week's graph for that area and says so in its warnings. Edinburgh's last run missed 2 of 204, well inside.
-- **Still open**: another route to England's 1 m DTM. The EA's WMS only serves rendered images, which can't carry centimetre heights.
+- **Still open (DATA-54)**: another route to England's 1 m DTM. The WMS and WMTS serve rendered images, which can't carry centimetre heights, and the platform's file downloads answer "Not authenticated" without an account.

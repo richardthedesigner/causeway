@@ -8,6 +8,7 @@ Last updated: 2026-12-14.
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
+| Decide how we get England's terrain data again (DATA-54): sign up for a free Defra Data Services Platform account at [environment.data.gov.uk](https://environment.data.gov.uk/), or let us ask EA support whether its LiDAR service now needs a key | The Environment Agency's LiDAR service now refuses every request, so London and Newcastle slopes can't be rebuilt. They stay at their last good build until then | 10 minutes | DATA-54 |
 | Let GitHub Actions open pull requests: [Settings, Actions, General](https://github.com/richardthedesigner/causeway/settings/actions), then under Workflow permissions tick "Allow GitHub Actions to create and approve pull requests" and Save | The weekly data refresh builds everything, then GitHub refuses to let it open its PR, so no data has ever landed (DATA-51) | 1 minute | [#14](https://github.com/richardthedesigner/causeway/issues/14) |
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840 (To confirm). Recruiting plan, screener and draft invitation ready | [plan](plans/TESTERS.md) |
 | Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
