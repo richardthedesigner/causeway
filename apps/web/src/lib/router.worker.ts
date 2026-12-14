@@ -87,21 +87,22 @@ function applyWorks() {
 const post = (m: WorkerResponse) => self.postMessage(m);
 
 /** Files the page started downloading before it hydrated, handed over as they land (SPEED-13). */
-const handed = new Map<string, { promise: Promise<ArrayBuffer | null>; resolve: (b: ArrayBuffer | null) => void }>();
+const handed = new Map<string, { promise: Promise<ArrayBuffer | number | null>; resolve: (b: ArrayBuffer | number | null) => void }>();
 function handedSlot(url: string) {
   let slot = handed.get(url);
   if (!slot) {
-    let resolve!: (b: ArrayBuffer | null) => void;
-    const promise = new Promise<ArrayBuffer | null>((r) => (resolve = r));
+    let resolve!: (b: ArrayBuffer | number | null) => void;
+    const promise = new Promise<ArrayBuffer | number | null>((r) => (resolve = r));
     handed.set(url, (slot = { promise, resolve }));
   }
   return slot;
 }
-/** A file the page is handing over, or one fetched here (also when the page's download failed). */
+/** A file the page is handing over (or the status it was refused with), else one fetched here, as when the page couldn't reach it. */
 async function get(url: string): Promise<Response> {
   const slot = handed.get(url);
   const body = slot ? await slot.promise : null;
   handed.delete(url);
+  if (typeof body === "number") return new Response(null, { status: body });
   return body ? new Response(body) : fetch(url);
 }
 

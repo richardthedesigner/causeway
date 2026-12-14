@@ -49,14 +49,14 @@ describe("early downloads before hydration (SPEED-13)", () => {
   it("hands each file over once, and leaves other cities' files alone", async () => {
     const { early } = runScript({ saved: "london" });
     (globalThis as { window?: unknown }).window = { __cwEarly: early };
-    const got: [string, number | null][] = [];
+    const got: [string, ArrayBuffer | number | null][] = [];
     const done = new Promise<void>((resolve) => {
       const urls = workerFiles(city("london")).map(abs);
       expect(takeEarly(workerFiles(city("edinburgh")).map(abs), () => undefined)).toEqual([]);
-      expect(takeEarly(urls, (u, body) => got.push([u, body?.byteLength ?? null]) === urls.length && resolve())).toEqual(urls);
+      expect(takeEarly(urls, (u, body) => got.push([u, body]) === urls.length && resolve())).toEqual(urls);
     });
     await done;
-    expect(got.every(([, n]) => n === 3)).toBe(true);
+    expect(got.every(([, b]) => b instanceof ArrayBuffer && b.byteLength === 3)).toBe(true);
     expect(takeEarly(workerFiles(city("london")).map(abs), () => undefined)).toEqual([]);
   });
 });

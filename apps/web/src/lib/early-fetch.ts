@@ -34,20 +34,21 @@ interface Early {
 
 /**
  * Take the early downloads for these addresses. Returns the addresses that were started early (the
- * worker should wait to be handed them) and calls `hand` with each one's bytes, or null if its
- * download failed. Each is handed over once; a later boot (a restarted worker) fetches for itself.
+ * worker should wait to be handed them) and calls `hand` with each one's bytes, its HTTP status if
+ * the server refused it (a 404 stands: asking again would only ask twice), or null if it couldn't
+ * be reached (the worker tries itself). Each is handed over once; a later boot (a restarted worker) fetches for itself.
  * Downloads for another city are left alone: the page boots its first city before reading the saved
  * one, and the saved one's files are the ones started early.
  */
-export function takeEarly(urls: string[], hand: (url: string, body: ArrayBuffer | null) => void): string[] {
+export function takeEarly(urls: string[], hand: (url: string, body: ArrayBuffer | number | null) => void): string[] {
   const early = typeof window === "undefined" ? undefined : (window as unknown as { __cwEarly?: Early }).__cwEarly;
   if (!early) return [];
   const taken = urls.filter((u) => u in early.files);
   for (const u of taken) {
     const p = early.files[u]!;
     delete early.files[u];
-    p.then((r) => (r.ok ? r.arrayBuffer() : null))
-      .catch(() => null)
+    p.then((r): Promise<ArrayBuffer | number | null> => (r.ok ? r.arrayBuffer() : Promise.resolve(r.status)))
+      .catch((): null => null)
       .then((body) => hand(u, body));
   }
   return taken;

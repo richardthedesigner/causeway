@@ -4,6 +4,16 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+
+## 2026-12-14 (faster first visits, and a service worker that stops re-downloading)
+
+SPEED-13, SPEED-19, PR #117. D-096. [Numbers](perf/2026-12-14-speed-13-19.md).
+- **The city starts downloading as the page opens**: a script in the head starts the routing files at 0.2 s instead of 1.5 s. Edinburgh "Where to?" 6.32 to 5.54 s, Newcastle 2.55 to 2.19 s, London 2.35 to 2.19 s on Fast 4G with 4x CPU.
+- **The service worker checks by ETag, at most every six hours**, instead of fetching every city file again on each visit; pages fall back to the cache after three seconds; MapLibre's worker code is cached.
+- **`perf:web --warm`** measures a repeat visit under the service worker. The test server now answers ETags with a 304, as Vercel does.
+- **Checks**: typecheck, tests (4 new), web typecheck, web build, `pnpm e2e` (the three OpenBenches 404s also fail on `main` until the first data refresh, D-095), offline reload checked by hand.
+- **Found**: Edinburgh's graph is 84 MB of JSON; SPEED-06 promoted. SPEED-20 (time against Google Maps and Citymapper) needs a browser.
+
 ## 2026-12-14 (On the street: a board you can use)
 
 FEAT-96, PR #114. The second critic's best moves above Google Maps, on the street sheet (D-093).
