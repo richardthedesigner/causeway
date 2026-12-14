@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BusDepartures } from "@/components/BusDepartures";
 import { TubeCrowding } from "@/components/TubeCrowding";
+import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
@@ -81,6 +82,8 @@ interface Props {
   toilets: ReturnType<typeof toiletsAlong> | null;
   /** Live bus departures exist for this city (TfL in London). */
   liveBuses: boolean;
+  /** TfL taxi ranks for this city (London, DATA-43): the fallback when no route fits. */
+  taxiRanks?: string;
   /** Save the destination as home, work or a name (FEAT-04). */
   save?: React.ReactNode;
   onStart: () => void;
@@ -280,7 +283,7 @@ export function RoutePanel(props: Props) {
           }
           whatYouCanDo={
             result.status === "none" ? (
-              <NoFit v3 unit={unit} result={result} to={to} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
+              <NoFit v3 unit={unit} result={result} to={to} from={from} taxiRanks={props.taxiRanks} leaveAt={conditions.leaveAt ?? null} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
             ) : null
           }
         />
@@ -349,7 +352,7 @@ export function RoutePanel(props: Props) {
       ) : null}
 
       {result?.status === "none" && !v3Route ? (
-        <NoFit unit={unit} result={result} to={to} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
+        <NoFit unit={unit} result={result} to={to} from={from} taxiRanks={props.taxiRanks} leaveAt={conditions.leaveAt ?? null} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
       ) : null}
 
       {result?.status === "ok" && sel ? (
@@ -617,7 +620,7 @@ export function RoutePanel(props: Props) {
  * Nothing fits. Say what's in the way, then what you can do: go as close as
  * you can, or stretch a limit for this journey only. Never a dead end (D-035).
  */
-function NoFit({ unit, result, to, forLabel, alternatives, onUseForTrip, onAllowOnce, onGoClosest, onOpenMode, v3 = false }: { unit: DistanceUnit; result: Extract<PlanResult, { status: "none" }>; to: Place; forLabel?: string; alternatives: NonNullable<Props["alternatives"]>; onUseForTrip?: (id: string) => void; onAllowOnce: Props["onAllowOnce"]; onGoClosest: Props["onGoClosest"]; onOpenMode: () => void; v3?: boolean }) {
+function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternatives, onUseForTrip, onAllowOnce, onGoClosest, onOpenMode, v3 = false }: { unit: DistanceUnit; result: Extract<PlanResult, { status: "none" }>; to: Place; from: Place; taxiRanks?: string; leaveAt: Date | null; forLabel?: string; alternatives: NonNullable<Props["alternatives"]>; onUseForTrip?: (id: string) => void; onAllowOnce: Props["onAllowOnce"]; onGoClosest: Props["onGoClosest"]; onOpenMode: () => void; v3?: boolean }) {
   const b = result.blockers;
   const dist = (m: number) => formatDistance(m, unit);
   const named = b.slice(0, 2).map((x) => `${x.detail} on ${x.name}`);
@@ -689,6 +692,7 @@ function NoFit({ unit, result, to, forLabel, alternatives, onUseForTrip, onAllow
           <span className="font-bold text-accent">Allow for this journey</span>
         </button>
       ) : null}
+      {taxiRanks ? <TaxiFallback url={taxiRanks} from={[from.lon, from.lat]} leaveAt={leaveAt} unit={unit} /> : null}
       <button type="button" onClick={onOpenMode} className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink">
         <span className="font-bold">Check your limits</span>
         <span className="text-sm text-muted">If they&apos;re stricter than you need, a change here applies to every route.</span>

@@ -21,6 +21,8 @@ for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) 
   copyFileSync(`../../data/places/${n}.osm-notes.json`, `public/places/${n}.osm-notes.json`);
   copyFileSync(`../../data/places/${n}.toiletmap.json`, `public/places/${n}.toiletmap.json`);
   // OpenBenches (DATA-37) arrives with the weekly refresh; until then the app uses OSM's benches alone.
+  // TfL taxi ranks (DATA-43), London only.
+  if (existsSync(`../../data/places/${n}.taxi-ranks.json`)) copyFileSync(`../../data/places/${n}.taxi-ranks.json`, `public/places/${n}.taxi-ranks.json`);
   if (existsSync(`../../data/places/${n}.openbenches.json`)) copyFileSync(`../../data/places/${n}.openbenches.json`, `public/places/${n}.openbenches.json`);
 }
 // MapLibre 6 runs its worker as a separate module file. Each version gets its own folder, so a cached old copy is never mixed with new code.

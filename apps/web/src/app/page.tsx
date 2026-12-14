@@ -848,6 +848,7 @@ export default function Home() {
           riverCovered={!!city.riverLevel}
           worksCovered={!!city.works}
           liveBuses={city.liveLifts}
+          taxiRanks={city.taxiRanks}
           save={
             to.id.startsWith("closest:") ? undefined : (
               <SavePlace key={to.id} v3={v3} saved={saved.find((x) => x.place.id === to.id)} onSave={(label) => setSaved(savePlace(city.id, label, to))} onRemove={() => setSaved(unsavePlace(city.id, to.id))} />
