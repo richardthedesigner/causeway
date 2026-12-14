@@ -1310,3 +1310,11 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **Same results.** Heap order, tie-breaking and the costs are untouched. Routes, costs, alternatives, trade-offs and rest searches for every acceptance journey and preset hashed the same before and after, and nodes settled are identical.
 - **Results**, one machine before and after: route time -29%, rest presets' route plus trade-offs -36%, Edinburgh's slowest plan 1.29 to 0.78 s. The speed budget's stored times were scaled by these ratios (PERF_BASELINE).
 - Left for SPEED-23: building each edge's list of reasons is now the biggest cost.
+
+## D-110 A graph without its terrain is not written
+
+**Decided** (reversible). 2026-12-14. DATA-53, PR #123. Code: `scripts/build-area.ts`.
+
+- **The Environment Agency's LiDAR WCS answers HTTP 429 to every GetCoverage**, like its noise WCS (D-108). The second refresh run built Newcastle and London with all terrain chunks missing: edges with a gradient fell from 5,583 to 7 and from 3,140 to 198. Merged, that would have sent wheelchair users up the Tyne's banks.
+- **Now a build with more than a tenth of its terrain chunks missing fails**, so the refresh keeps last week's graph for that area and says so in its warnings. Edinburgh's last run missed 2 of 204, well inside.
+- **Still open**: another route to England's 1 m DTM. The EA's WMS only serves rendered images, which can't carry centimetre heights.

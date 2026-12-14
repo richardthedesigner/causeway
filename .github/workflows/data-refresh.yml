@@ -102,7 +102,7 @@ jobs:
           pnpm test >> app-check.log 2>&1
           u=$?
           cat app-check.log
-          fails=$(grep -E '^ *(FAIL|×|✗) ' app-check.log | sed -E 's/^ +//' | sort -u | head -40)
+          fails=$(sed -E 's/\x1b\[[0-9;]*m//g' app-check.log | grep -E '^ *(FAIL|×|✗) ' | sed -E 's/^ +//' | sort -u | head -40)
           { echo 'fails<<EOF'; echo "$fails"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
           echo "failed=$([ $t -ne 0 ] || [ $u -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           rm -f app-check.log

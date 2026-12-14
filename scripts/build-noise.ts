@@ -118,12 +118,12 @@ async function englandGrid(e0: number, n0: number, e1: number, n1: number): Prom
   return { ox: e0, oy: n1, rx: 10, ry: -10, w, h, nodata: null, band };
 }
 
-/** SEPA's road LAeq,16h image service, found by name so a renamed service fails loudly with the list. */
+/** SEPA's road LAeq,16h image service (Noise/Noise_Road_L16H_ALL in December 2026), found by name so a renamed service fails loudly with the list. */
 async function sepaService(): Promise<string> {
   const res = await fetch(`${SEPA}/Noise?f=json`, { headers: UA });
   if (!res.ok) throw new Error(`SEPA noise services: HTTP ${res.status}`);
   const { services = [] } = (await res.json()) as { services?: { name: string; type: string }[] };
-  const pick = services.find((x) => x.type === "ImageServer" && /road/i.test(x.name) && /laeq.?16/i.test(x.name) && /all/i.test(x.name));
+  const pick = services.find((x) => x.type === "ImageServer" && /road/i.test(x.name) && /(laeq.?16|l16h)/i.test(x.name) && /all/i.test(x.name));
   if (!pick) throw new Error(`SEPA: no road LAeq,16h image service among ${services.map((x) => `${x.name} (${x.type})`).join(", ")}`);
   return `${SEPA}/${pick.name}/ImageServer`;
 }
