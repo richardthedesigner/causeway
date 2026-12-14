@@ -239,6 +239,17 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
       const w = busWait(sv.perHour, now);
       return { stopId: sv.stopId ?? "", stopName: (s.edge.name ?? "").split(", ")[0]!, route: sv.route, headsign: sv.headsign, perHour: w?.perHour ?? 0 };
     });
+  // Tube legs, for "usually busy" and a quieter time (DATA-40). TfL's crowding covers the Tube, not the DLR.
+  const tubeLegs: PlannedRoute["tubeLegs"] = [];
+  let secondsIn = 0;
+  for (const s of r.steps) {
+    const [kind, line, station] = (s.edge.ref ?? "").split(":");
+    if (s.forward && s.edge.kind === "board" && !s.edge.service && kind === "board" && line && line !== "dlr" && station?.startsWith("940G")) {
+      const [stationName = "", ...rest] = (s.edge.name ?? "").split(", ");
+      tubeLegs.push({ naptan: station, station: stationName, line: rest.join(", ").replace(/ towards .*/, "") || line, minutesIn: Math.round(secondsIn / 60) });
+    }
+    secondsIn += s.eval.seconds + s.nodeEval.seconds;
+  }
   const rides: PlannedRoute["rides"] = [];
   let ride: PlannedRoute["rides"][number] | null = null;
   for (const s of r.steps) {
@@ -264,6 +275,7 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
     ...stripOf(r, nav),
     unknowns,
     busLegs,
+    tubeLegs,
     stretches: stretchesOf(r),
     streetBands: withLines(r.steps, streetBands(r)),
     id,

@@ -3,6 +3,8 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 mkdirSync("public/graph", { recursive: true });
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/snapshots/${n}.graph.json.gz`, `public/graph/${n}.graph.json.gz`);
 copyFileSync("../../data/transit/london/network.json", "public/graph/london-network.json");
+// TfL crowding for Tube legs (DATA-40).
+if (existsSync("../../data/transit/london/crowding.json")) copyFileSync("../../data/transit/london/crowding.json", "public/graph/london-crowding.json");
 mkdirSync("public/basemap", { recursive: true });
 mkdirSync("public/fonts", { recursive: true });
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/basemap/${n}.pmtiles`, `public/basemap/${n}.pmtiles`);

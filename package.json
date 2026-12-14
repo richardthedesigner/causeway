@@ -25,6 +25,7 @@
     "build:osm-notes": "tsx scripts/build-osm-notes.ts",
     "build:toilets": "tsx scripts/build-toiletmap.ts",
     "build:benches": "tsx scripts/build-openbenches.ts",
+    "build:crowding": "tsx scripts/build-crowding.ts",
     "perf:baseline": "tsx scripts/perf-baseline.ts",
     "perf:web": "node scripts/perf-web.mjs",
     "a11y": "node scripts/a11y-check.mjs && node scripts/v3dir-a11y.mjs street",

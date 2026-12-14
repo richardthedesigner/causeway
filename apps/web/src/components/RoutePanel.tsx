@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BusDepartures } from "@/components/BusDepartures";
+import { TubeCrowding } from "@/components/TubeCrowding";
 import { leaveLabel, ukTime } from "@/lib/leave";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
@@ -534,6 +535,8 @@ export function RoutePanel(props: Props) {
             </Section>
 
             <BusDepartures legs={sel.busLegs} live={props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now"} />
+
+            <TubeCrowding legs={sel.tubeLegs ?? []} leaveAt={conditions.leaveAt ?? null} live={leaveLabel(conditions.leaveAt ?? null) === "now"} />
 
             {props.toilets ? <Toilets data={props.toilets} wantM={profile.maxToiletIntervalM} unit={unit} /> : null}
 
