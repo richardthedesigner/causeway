@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadSnapshot } from "@causeway/graph/node";
 import { PRESETS } from "@causeway/profile";
-import { DRY, evaluateEdge, explain, Router, summarise, tradeoffs, type Route } from "@causeway/router";
+import { DRY, evaluateEdge, explain, Router, slopeMargin, summarise, tradeoffs, type Route } from "@causeway/router";
 import { EDINBURGH_JOURNEYS } from "../../../scripts/journeys.js";
 
 const SNAPSHOT = join(import.meta.dirname, "../../../data/snapshots/edinburgh-old-town.graph.json.gz");
@@ -78,7 +78,7 @@ describe("Cockburn Street", () => {
 
   it("is excluded for a manual chair where it exceeds the limit, in both directions", () => {
     const p = PRESETS["manual-wheelchair"];
-    const steep = router.graph.edges.filter((e) => e.name === "Cockburn Street" && Math.abs(e.attrs.inclineMax.value ?? 0) > p.maxInclineUpPct + 0.5);
+    const steep = router.graph.edges.filter((e) => e.name === "Cockburn Street" && Math.abs(e.attrs.inclineMax.value ?? 0) > p.maxInclineUpPct + slopeMargin(e.lengthM));
     expect(steep.length).toBeGreaterThan(0);
     for (const e of steep) {
       expect(evaluateEdge(e, true, p, DRY).passable).toBe("no");

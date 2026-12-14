@@ -181,7 +181,12 @@ function report(all: Trip[]): string {
   lines.push("");
   lines.push("What this does and doesn't show. It shows how often the obvious step-free way crosses ground our data says this person can't pass. It doesn't show what Google itself returns (we can't run Google's router), and it doesn't show the ground is as mapped: that needs testers (WIN-02). The presets' limits are estimates until RES-01 checks them.");
   lines.push("");
-  lines.push("Read the numbers with doubt. They are high, and two things in our data could make them too high: LiDAR on ground with more than one level (Canary Wharf's podium reads Upper Bank Street as 26% downhill), and the router's rule that the steepest 10 m of a stretch decides whether it passes. The slope limits follow Inclusive Mobility (a 1 in 12 ramp is 8.3%), but they are still each preset's estimate. Testers should check the named streets below first (WIN-02).");
+  lines.push("How slopes are judged (D-113). A stretch is too steep when its steepest 10 m is over the person's limit. The 10 m is the standards' own scale: Approved Document M (Table 1.1) and BS 8300-1:2018 allow a 1 in 20 ramp for 10 m between landings, and 1 in 12 for only 2 m, and Inclusive Mobility (2021, section 4.3) calls 1 in 12 the absolute maximum. Two things keep LiDAR from overstating it:");
+  lines.push("");
+  lines.push("- **Not sure is not a barrier (RES-13).** A reading only just over the limit is within what LiDAR can tell apart: we take 10 cm of height error between two nearby points, which is 1 point of gradient over 10 m and 2 points over 5 m. Inside that margin the stretch counts as not known, never as a barrier. The 10 cm is our estimate, inside the Environment Agency's stated 15 cm; testers check it.");
+  lines.push("- **A change of level is not a slope (DATA-36).** Where a deck, podium, quay or retaining wall meets lower ground, the model steps from one level to the other, and a footway over it reads as a short, very steep pitch. Where the steepest 10 m is steeper than 1 in 12, climbs at least 0.5 m (one ramp flight's limit), and holds nearly all the height gained over 50 m of the line, we mark the stretch not known: it may be a ramp, steps or nothing. Canary Wharf's Upper Bank Street is one.");
+  lines.push("");
+  lines.push("Before these two rules (2026-12-13) the manual wheelchair figures were 77% in Edinburgh, 77% in Newcastle and 66% in London. The slope limits are still each preset's estimate until RES-01, and testers should check the named streets below first (WIN-02).");
   lines.push("");
   for (const area of [...new Set(all.map((t) => t.area))]) {
     const trips = all.filter((t) => t.area === area);
