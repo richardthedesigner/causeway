@@ -110,6 +110,8 @@ interface Props {
   pinActions?: boolean;
   /** Open the sheet to 94% (design v3: the moment and the unfolded way). */
   onSheetFull?: () => void;
+  /** Drop the sheet to half so the map shows a stretch (On the street). */
+  onSheetHalf?: () => void;
 }
 
 const groundWord = (c: Conditions) => (c.ice ? "icy ground" : c.wet ? "wet ground" : "dry ground");
@@ -250,6 +252,9 @@ export function RoutePanel(props: Props) {
           planning={planning}
           onStart={props.onStart}
           onSheetFull={props.onSheetFull}
+          onSheetHalf={props.onSheetHalf}
+          arrive={result.status === "ok" && sel ? ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000)) : null}
+          onReportWhatsThere={props.onReportWhatsThere}
           others={others.map((o) => ({ id: o.r.id, title: o.title || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit), verdict: o.r.summary.verdict }))}
           onSelect={onSelect}
           lines={

@@ -476,6 +476,9 @@ export default function Home() {
   const selectedRoute = routes.find((r) => r.id === selected) ?? routes[0] ?? null;
   // A heat health alert in force (DATA-45): name the Cool Spaces close to the route.
   const coolSpaces = useMemo(() => (index && selectedRoute && view === "route" && planner.healthAlert.state === "ok" && planner.healthAlert.alert?.kind === "heat" ? coolSpacesNear(index, selectedRoute.coords, 250, routeProfile.maxSteps === 0) : null), [index, selectedRoute, view, planner.healthAlert, routeProfile]);
+  // One array for the whole journey: a new one each render made the map reframe the route at every position fix,
+  // so it never followed you (FEAT-94).
+  const mapRoutes = useMemo(() => (navigating && selectedRoute ? [selectedRoute] : routes), [navigating, selectedRoute, routes]);
   const toilets = useMemo(() => (index && selectedRoute && view === "route" ? toiletsAlong(index, selectedRoute.coords, 80, passingAt(selectedRoute, departure(conditions))) : null), [index, selectedRoute, view, conditions]);
   const entrances = useMemo(() => (result?.status === "ok" ? result.entrances.map((e) => ({ lon: e.lon, lat: e.lat, ok: e.verdict.passable })) : []), [result]);
 
@@ -871,6 +874,7 @@ export default function Home() {
           onUndoOnce={() => setOnce(null)}
           pinActions={!wide && !navigating}
           onSheetFull={() => setSnap(SNAP.full)}
+          onSheetHalf={() => open(SNAP.half)}
           onGoClosest={(p) => {
             setTo(p);
             setOnce(null);
@@ -885,7 +889,7 @@ export default function Home() {
     <main className="fixed inset-0">
       <MapView
         network={planner.ready?.network ?? null}
-        routes={navigating && selectedRoute ? [selectedRoute] : routes}
+        routes={mapRoutes}
         selectedId={selected}
         from={startKnown ? from : null}
         to={view === "route" ? to : null}

@@ -93,7 +93,7 @@ export function NavWay(p: NavWayProps) {
 
   return (
     <>
-      <section aria-label={p.arrived ? "Arrived" : "Next instruction"} className={styles.top}>
+      <section aria-label={p.arrived ? "Arrived" : "Next instruction"} className={styles.top} data-map-cover="top">
         {p.arrived ? (
           <div className={styles.arrived}>
             <Stone state="fits" size={112} idle />
@@ -141,7 +141,7 @@ export function NavWay(p: NavWayProps) {
         ) : null}
       </section>
 
-      <section aria-label="Journey progress" className={styles.bottom} data-layout={p.arrived ? "arrived" : "ribbon"}>
+      <section aria-label="Journey progress" className={styles.bottom} data-map-cover="bottom" data-layout={p.arrived ? "arrived" : "ribbon"}>
         {/* Focusable so the way ahead can be scrolled from the keyboard (axe: scrollable-region-focusable). */}
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="The way ahead">
           {p.arrived ? null : way ? (

@@ -3,6 +3,29 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-14 (On the street: a board you can use)
+
+FEAT-96, PR #114. The second critic's best moves above Google Maps, on the street sheet (D-093).
+- **Tap a street, see it.** Each row on the board is a button. It lights its stretch on the map and its segment in the bar. A tap lowers the sheet to half first, so the map shows it; keyboard focus lights it and leaves the sheet open.
+- **Arrival time** under the minutes, from the trip's leaving time.
+- **"Tell us what it's like"** on the unmeasured street opens the report at that street, with the router's words for what's missing. This is the loop of D-084, where the problem is.
+- **Map fix**: after the locate button, the route stopped framing itself. The map kept the locate padding and fitBounds added its own, so nothing fit ("Map cannot fit within canvas"). Both fits now clear it first.
+- **Checks**: typecheck, tests (4 new in `street-way.test.ts`), build, `pnpm a11y`. Stills `street-lit-*` and `street-tellus-*` in `docs/ux/v3/directions/`.
+- **Not done**: who measured each stretch and when (FEAT-99).
+
+## 2026-12-14 (design v3: the map speaks the bar's language)
+
+FEAT-97, FEAT-98, PR #116. D-090 addendum.
+- **One language for unmeasured ground**: saffron hatched on the line and on its tag, as on the bar. Measured ground is ink, rides ink with paper dashes, what's in the way solid tomato. The green and white dashes a critic saw were an older overlay; it is hatched in v3 now.
+- **Tags keep off the line**: the line is sampled into small boxes the placement avoids. The destination, blockers, unmeasured ground and the lit band may cross it rather than vanish.
+- **Checks**: 609 tests (2 new for the line), typecheck, `pnpm a11y`.
+
+## 2026-12-13 (navigation: the map follows you)
+
+FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps you low in the window between the turn card and the ribbon, and zooms to show the next turn and the street after it.
+- **Bug fixed**: the page handed the map a new route list at every position fix, so it reframed the whole route each time and never followed you, in either design.
+- The bearing comes from the route, not the compass, and only changes when the way has turned by more than 12 degrees.
+
 ## 2026-12-13 (OpenBenches, new data rows, Ireland)
 
 DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.

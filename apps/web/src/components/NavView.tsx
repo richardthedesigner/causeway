@@ -9,6 +9,7 @@ import type { PlannedRoute } from "@/lib/plan-types";
 import { NoSignal } from "@/components/NoSignal";
 import { useOnline } from "@/lib/use-online";
 import { NavWay } from "@/components/v3/NavWay";
+import { type Follow, navFollow } from "@/lib/nav-camera";
 import { loadSpeak, saveSpeak, shouldSpeak, SPEAK_LABEL, SPEAK_NEXT, type SpeakMode } from "@/lib/speak";
 
 
@@ -17,6 +18,8 @@ export interface Me {
   lat: number;
   accuracyM: number;
   heading: number | null;
+  /** v3 only (FEAT-94): which way the map faces and how far ahead it shows. */
+  follow?: Follow;
 }
 
 interface Props {
@@ -77,8 +80,8 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
 
   const feed = (m: Me) => {
     me.current = m;
-    onPosition(m);
     const pr = nav.current.update(m.lon, m.lat, m.accuracyM);
+    onPosition(v3 && !pr.arrived ? { ...m, follow: navFollow(route.nav, pr.along, pr.distanceToNext) } : m);
     setP(pr);
     if (mode === "live") {
       const now = Date.now(), pc = pace.current;
