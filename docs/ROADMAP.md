@@ -71,7 +71,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | done (2026-12-13) | Claude | FEAT-11 done, D-094. FEAT-12 (live arrival link) still to do |
 | WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
 | WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
-| WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
+| WIN-07 | Install prompt and offline city packs | L | now | doing | Claude | FEAT-08. Claimed 2026-12-14, branch claude/project-thread-ksfgee |
 | WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
 | WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
 | WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
@@ -168,7 +168,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-05 | Arrive by a time, as well as leave at one | M | later | todo | Claude | D-040 built "Leaving later" |
 | FEAT-06 | Changing Places toilets as their own search and route option | M | later | blocked | Claude | Needs a licensed source first (DATA-01, §9) |
 | FEAT-07 | Rest points on the route for people with a rest limit (benches, seats) | M | later | todo | Claude | D-018 |
-| FEAT-08 | Offline city packs: download a city once, with its size shown | L | later | todo | Claude | D-023 caches what's been loaded |
+| FEAT-08 | Offline city packs: download a city once, with its size shown | L | now | doing | Claude | With WIN-07, 2026-12-14, claude/project-thread-ksfgee |
 | FEAT-09 | Step-free routes across all of London's Underground, not only the Jubilee line and DLR | L | later | todo | Claude | Builds on DATA-03 |
 | FEAT-10 | National Rail stations with Passenger Assist details | M | later | todo | Claude | Live trains wait on a key ([#9](https://github.com/richardthedesigner/causeway/issues/9)) |
 | FEAT-11 | Shareable route links | M | later | done (2026-12-13) | Claude | WIN-04, D-094. `lib/share-link.ts` |
