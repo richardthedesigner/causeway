@@ -929,12 +929,15 @@ for (const [scheme, size, zoom] of [["light", { width: 390, height: 844 }, false
       const bandButtons = page.locator('ol[aria-label="The way, street by street"] button');
       if ((await bandButtons.count()) > 1) {
         await bandButtons.nth(1).focus();
-        await page.waitForTimeout(900);
+        // Lighting may move the camera first, so wait for the lit tag rather than a fixed time (slow on CI), then let
+        // it settle before measuring.
+        await page.locator("[data-v3-route-tags] [data-lit][data-shown]").first().waitFor({ timeout: 8000 }).catch(() => {});
+        await page.waitForTimeout(400);
         if ((await page.locator("[data-v3-route-tags] [data-lit][data-shown]").count()) !== 1) problems.push("a focused band's tag is not lit on the map");
         const lit = await measure(page);
         for (const p of judge(lit, j, true)) problems.push(`with a band lit: ${p}`);
         await page.evaluate(() => document.activeElement?.blur());
-        await page.waitForTimeout(300);
+        await page.locator("[data-v3-route-tags] [data-lit]").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
         if (await page.locator("[data-v3-route-tags] [data-lit]").count()) problems.push("the light stays on after the list loses focus");
       } else if (await page.locator('ol[aria-label="The way, street by street"]').count()) problems.push("the bands are not buttons");
       await page.addScriptTag({ content: AXE });
