@@ -208,6 +208,7 @@ h1, h2, h3 { text-wrap: balance; }
   --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b; --unknown: #6d655b;
   --ok-soft: #d6f3e4; --caution-soft: #ffefc2; --stop-soft: #ffe0d8;
   --glass: rgb(255 248 238 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #ffffff;
+  --map-hatch: #f6dd8f;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-design="v3"]:not([data-theme="light"]) {
@@ -216,7 +217,7 @@ h1, h2, h3 { text-wrap: balance; }
     --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
     --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
     --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
-    --chrome-edge: #8a8173;
+    --chrome-edge: #8a8173; --map-hatch: #6b5413;
   }
 }
 :root[data-design="v3"][data-theme="dark"] {
@@ -225,7 +226,7 @@ h1, h2, h3 { text-wrap: balance; }
   --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
   --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
   --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
-  --chrome-edge: #8a8173;
+  --chrome-edge: #8a8173; --map-hatch: #6b5413;
 }
 /* The map's buttons on the dark map need an edge of 3:1 or more (WCAG 1.4.11, SMALL-33). */
 :root[data-design="v3"] [data-map-chrome] button:not([role^="menuitem"]) {

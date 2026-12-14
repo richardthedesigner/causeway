@@ -119,9 +119,12 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       // The chosen route coloured by slope, the same bands as the route strip. Not-known ground is dashed, steps dotted.
       m.addLayer({ id: "route", type: "line", source: "bands", filter: ["!", ["in", ["get", "bin"], ["literal", [-1, 5]]]], paint: { "line-color": ["get", "c"], "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
       m.addLayer({ id: "route-unknown", type: "line", source: "bands", filter: ["==", ["get", "bin"], -1], paint: { "line-color": css("--unknown"), "line-width": 7, "line-dasharray": [0.6, 0.8] } });
+      // Design v3 (FEAT-97): unmeasured ground is hatched, as the bar draws it. Hidden outside v3.
+      m.addLayer({ id: "route-unknown-hatch", type: "line", source: "bands", filter: ["==", ["get", "bin"], -1], paint: { "line-color": css("--surface"), "line-width": 7, "line-dasharray": [0.35, 0.55] }, layout: { visibility: "none" } });
       m.addLayer({ id: "route-steps", type: "line", source: "bands", filter: ["==", ["get", "bin"], 5], paint: { "line-color": css("--stop"), "line-width": 7, "line-dasharray": [0.3, 0.5] } });
       // Unknown stretches: same colour, broken line, so it reads without colour.
       m.addLayer({ id: "unknown", type: "line", source: "unknown", paint: { "line-color": css("--surface"), "line-width": 3, "line-dasharray": [1, 1.5] } });
+      m.addLayer({ id: "unknown-hatch", type: "line", source: "unknown", paint: { "line-color": css("--surface"), "line-width": 7, "line-dasharray": [0.35, 0.55] }, layout: { visibility: "none" } });
       // Rides: a dotted line over the route (you're carried, not walking), with the route number where you board.
       m.addLayer({ id: "ride-casing", type: "line", source: "rides", paint: { "line-color": css("--surface"), "line-width": 9 }, layout: { "line-cap": "round", "line-join": "round" } });
       m.addLayer({ id: "ride", type: "line", source: "rides", paint: { "line-color": css("--route"), "line-width": 5, "line-dasharray": [0.1, 1.8] }, layout: { "line-cap": "round", "line-join": "round" } });
@@ -403,27 +406,39 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     m.setPaintProperty("me-halo", "circle-color", css("--accent"));
     m.setPaintProperty("me", "circle-color", css("--accent"));
     m.setPaintProperty("me", "circle-stroke-color", css("--surface"));
-    // Design v3, the map (FEAT-76): the route in verdict fills on a dark casing. Walked ground that is measured is mint,
-    // as its band is (D-088); ground nobody has measured is saffron and dotted, steps tomato and dotted, so the line
-    // reads without colour too. The high-contrast map keeps its own edged line.
+    // Design v3, the map (FEAT-97, D-090): the line speaks the bar's language. Measured ground is neutral ink, ground
+    // nobody has measured saffron and hatched, what's in the way solid tomato, a ride ink with paper dashes, all on a
+    // dark casing. Colour means a verdict and nothing else. The high-contrast map keeps its own edged line.
     if (document.documentElement.dataset.design === "v3" && !highContrast) {
       m.setPaintProperty("route-casing", "line-color", css("--moment-ground"));
       m.setPaintProperty("route-casing", "line-width", 13);
-      m.setPaintProperty("route", "line-color", css("--ok-fill"));
+      m.setPaintProperty("route", "line-color", css("--ink"));
       m.setPaintProperty("route-unknown", "line-color", css("--caution-fill"));
-      m.setPaintProperty("route-unknown", "line-dasharray", [0.2, 1.4]);
-      m.setLayoutProperty("route-unknown", "line-cap", "round");
+      m.setPaintProperty("route-unknown", "line-dasharray", undefined);
+      m.setLayoutProperty("route-unknown", "line-cap", "butt");
+      m.setPaintProperty("route-unknown-hatch", "line-color", css("--map-hatch"));
+      m.setLayoutProperty("route-unknown-hatch", "visibility", "visible");
+      // The stretches the route can't vouch for, over whatever slope band they carry: saffron and hatched too.
+      m.setPaintProperty("unknown", "line-color", css("--caution-fill"));
+      m.setPaintProperty("unknown", "line-width", 7);
+      m.setPaintProperty("unknown", "line-dasharray", undefined);
+      m.setPaintProperty("unknown-hatch", "line-color", css("--map-hatch"));
+      m.setLayoutProperty("unknown-hatch", "visibility", "visible");
       m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
+      m.setPaintProperty("route-steps", "line-dasharray", undefined);
       // FEAT-83: the other routes recede, and the ends are
       // rings: where you start on the ground, where you're going in saffron. The ride's number is in its tag.
       m.setPaintProperty("route-alt", "line-color", css("--muted"));
       m.setPaintProperty("route-alt", "line-opacity", 0.32);
       m.setPaintProperty("route-alt", "line-width", 5);
-      // A ride is a solid ink line as wide as the walked line with its casing, and no mint core: you are carried. Dots
-      // mean only "nobody has measured".
+      // A ride is an ink line as wide as the walked line with its casing, broken by paper dashes as the bar's ride is:
+      // you are carried.
       m.setPaintProperty("ride-casing", "line-color", css("--ink"));
       m.setPaintProperty("ride-casing", "line-width", 13);
-      m.setLayoutProperty("ride", "visibility", "none");
+      m.setLayoutProperty("ride", "visibility", "visible");
+      m.setPaintProperty("ride", "line-color", css("--surface"));
+      m.setPaintProperty("ride", "line-width", 3);
+      m.setPaintProperty("ride", "line-dasharray", [1.2, 1.2]);
       m.setLayoutProperty("ride-labels", "visibility", "none");
       // FEAT-90: toilets are chips in the tag layer, which keeps them off the tags.
       m.setLayoutProperty("toilets", "visibility", "none");
@@ -444,6 +459,13 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route", "line-color", ["get", "c"]);
       m.setPaintProperty("route-unknown", "line-dasharray", [0.6, 0.8]);
       m.setLayoutProperty("route-unknown", "line-cap", "butt");
+      m.setLayoutProperty("route-unknown-hatch", "visibility", "none");
+      m.setLayoutProperty("unknown-hatch", "visibility", "none");
+      m.setPaintProperty("unknown", "line-width", 3);
+      m.setPaintProperty("unknown", "line-dasharray", [1, 1.5]);
+      m.setPaintProperty("route-steps", "line-dasharray", [0.3, 0.5]);
+      m.setPaintProperty("ride", "line-color", css("--route"));
+      m.setPaintProperty("ride", "line-dasharray", [0.1, 1.8]);
     }
     redraw.current();
   }, [dark, mapReady, highContrast]);
