@@ -3,6 +3,7 @@ import {
   compositeDtm,
   enrichWithTerrain,
   loadDtmWindow,
+  markLevelChanges,
   parseOsmXml,
   registerOsgb,
   toOsgb,
@@ -38,6 +39,8 @@ export async function buildEdinburgh({ fresh = false } = {}): Promise<{ graph: G
     AREA.dtm.label,
   );
   const stats = enrichWithTerrain(graph, dtm);
+  // A deck or wall read as a steep pitch is a change of level, not a slope (DATA-36).
+  markLevelChanges(graph);
   graph.meta.sources.push({
     id: "lidar-scotland",
     licence: "OGL-UK-3.0",

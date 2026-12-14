@@ -43,6 +43,7 @@ These numbers shape routes but are our estimates, not evidence.
 
 | What | Where |
 |---|---|
+| D-113's calibrations: LiDAR's height error between nearby points (10 cm), and a change of level read as under a quarter of the steepest 10 m's gradient over 50 m (RES-14) | [D-113](DECISIONS.md#d-113-slopes-in-the-proof-and-the-router-not-sure-is-not-a-barrier-and-a-change-of-level-is-not-a-slope) |
 | Bus, tram and Metro costs: waits, wheelchair space taken, seats at stops | [#12](https://github.com/richardthedesigner/causeway/issues/12) |
 | How much detour a crossing with no lights, a silent signal or no tactile paving is worth | [D-037](DECISIONS.md#d-037-crossings-for-people-who-cross-by-sound-and-touch) |
 | How much detour an unlit street is worth after dark | [D-038](DECISIONS.md#d-038-lit-streets-after-dark) |

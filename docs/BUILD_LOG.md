@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-14 (the proof's slopes hardened)
+
+RES-13, DATA-36, PR #136. D-113. [The proof](research/proof.md).
+- **A LiDAR slope just over someone's limit is "not known", not a barrier.** The margin is 10 cm of height across the window: 1 point over 10 m, 2 points at 5 m. Mapped gradients get none.
+- **A change of level is not a slope.** A short, very steep pitch on otherwise level ground (decks, podiums, quay walls), a short stretch whose baseline reached another level, and a bridge interpolated steeper than 1 in 12 are now not known: 379 stretches in Edinburgh, 110 in Newcastle, 67 in London. `pnpm tsx scripts/mark-level-changes.ts` applied it to the committed snapshots; every build now does it.
+- **The proof, manual wheelchair:** Edinburgh 77% to 64%, Newcastle 77% to 71%, London 66% to 33%.
+- A fresh-context critic found the first version's 50 m stretch could run on along a long neighbour and hide a hill, and that the thresholds are calibrations; both fixed or said.
+
 ## 2026-12-14 (navigation: how was it?)
 
 FEAT-93, PR #132. D-112. On arrival, under "You're there.", v3 asks "How was it?": Good, Mixed or Bad.

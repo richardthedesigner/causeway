@@ -272,6 +272,20 @@ export function speedFactor(p: Profile, gradePct: number): number {
 export const onRoad = (e: Pick<GraphEdge, "kind">, p: Pick<Profile, "roadLegal" | "roadSpeedMps">) => !!p.roadLegal && !!p.roadSpeedMps && e.kind === "street_proxy";
 export const baseSpeed = (e: Pick<GraphEdge, "kind">, p: Profile) => (onRoad(e, p) ? p.roadSpeedMps! : p.speedMps);
 
+/**
+ * How far over a person's slope limit a LiDAR reading must be before it counts as a barrier
+ * (RES-13, D-113). The steepest 10 m is measured from two heights 10 m apart; 10 cm of
+ * height error between them is 1 percentage point. Shorter stretches are measured over
+ * less (5 m at the least, terrain.ts), so the same 10 cm is worth more: 2 points at 5 m.
+ * The 10 cm is our estimate of LiDAR's height error between nearby points on a hard
+ * surface, inside the Environment Agency's stated ±15 cm (RMSE) absolute; testers check it (WIN-02).
+ */
+export const SLOPE_HEIGHT_ERROR_M = 0.1;
+export function slopeMargin(lengthM: number): number {
+  const baseline = Math.max(5, Math.min(10, lengthM));
+  return (SLOPE_HEIGHT_ERROR_M / baseline) * 100;
+}
+
 /** Signed value as traversed: incline flips when walking an edge backwards. */
 const signed = (v: number, forward: boolean) => (forward ? v : -v);
 
@@ -456,8 +470,18 @@ function evaluateEdgeBase(e: GraphEdge, forward: boolean, p: Profile, c: Conditi
     const limit = worst >= 0 ? p.maxInclineUpPct : p.maxInclineDownPct;
     const dir = worst >= 0 ? "uphill" : "downhill";
     const mag = Math.abs(worst);
-    // Short pinches (under 10 m) get half a percent of grace for DTM noise.
-    if (mag > limit + (e.lengthM < 10 ? 0.5 : 0)) return exclude("incline", `${mag.toFixed(1)}% ${dir}`);
+    // A reading only just over the limit is inside what LiDAR can tell apart (RES-13, D-113):
+    // not sure, so not a barrier. Gradients mapped or surveyed by people are taken as they are.
+    const measured = isKnown(a.inclineMax) ? a.inclineMax : a.incline;
+    const margin = measured.source === "lidar-england" || measured.source === "lidar-scotland" || measured.source === "derived" ? slopeMargin(e.lengthM) : 0;
+    if (mag > limit + margin) return exclude("incline", `${mag.toFixed(1)}% ${dir}`);
+    if (mag > limit) {
+      // The same risk as a gradient we don't know, so a careful person is kept off it when there's another way.
+      const s = (UNKNOWN_RISK_PER_100M.incline! * Math.max(e.lengthM, 10)) / 100 * (1 - p.uncertaintyTolerance);
+      penalty += s;
+      reasons.push({ kind: "unknown", attr: "incline", detail: `${mag.toFixed(1)}% ${dir}, too close to your limit to be sure`, seconds: s });
+      unknownCritical = true;
+    }
     if (c.ice && WHEELED(p) && mag > p.comfortInclinePct) return exclude("incline", `${mag.toFixed(1)}% ${dir} in ice`);
     if (mag > p.comfortInclinePct) {
       const f = (mag - p.comfortInclinePct) / Math.max(0.5, limit - p.comfortInclinePct);
