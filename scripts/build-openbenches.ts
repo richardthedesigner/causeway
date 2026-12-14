@@ -4,7 +4,8 @@
  * as rest stops (apps/web/src/lib/openbenches.ts, D-095).
  *   pnpm build:benches
  * Writes data/places/<area>.openbenches.json. Only position, id and date: inscriptions
- * name private people and add nothing to a route, so they stay out.
+ * name private people and add nothing to a route, so they stay out. The API doesn't say
+ * which benches OSM has; the app matches them by OSM's openbenches:id tag and by distance (DATA-49).
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +18,7 @@ const API = "https://openbenches.org/api/nearest/";
 interface Feature {
   id: number | string;
   geometry: { coordinates: [number, number] };
-  properties?: { created_at?: string; osmID?: number | string | null };
+  properties?: { created_at?: string };
 }
 
 for (const a of Object.values(AREAS)) {
@@ -39,9 +40,7 @@ for (const a of Object.values(AREAS)) {
       x: Math.round(f.geometry.coordinates[0] * 1e6) / 1e6,
       y: Math.round(f.geometry.coordinates[1] * 1e6) / 1e6,
       added: f.properties?.created_at?.slice(0, 10) ?? null,
-      // Already in OSM: the graph has it, so the app skips it.
-      osm: f.properties?.osmID ? true : undefined,
     }));
   writeFileSync(join(ROOT, "data/places", `${a.name}.openbenches.json`), JSON.stringify({ area: a.name, source: "OpenBenches", licence: "CC BY-SA 4.0. OpenBenches contributors", builtAt: new Date().toISOString().slice(0, 10), benches }));
-  console.log(`${a.name}: ${benches.length} benches (${benches.filter((b) => b.osm).length} already in OSM)`);
+  console.log(`${a.name}: ${benches.length} benches`);
 }

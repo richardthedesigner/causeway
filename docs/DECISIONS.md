@@ -1215,7 +1215,7 @@ Autistic people and others with sensory sensitivity often avoid main roads for t
 - **Loud is 65 dB and up.** The WHO's 2018 guideline for road traffic is 53 dB Lden, so 65 is well past it; a lower line would mark most of central London.
 - **A preference, never a verdict.** With `loudPer100mS` set, loud stretches cost half the price at 65 dB, the full price at 70 and one and a half at 75 and over. Noise never closes a street.
 - **Offered, not imposed.** No preset asks for quiet. When the chosen route has 150 m or more beside loud traffic, "Quieter streets" is offered as a trade-off, priced at 60 s per 100 m, and only when it cuts the loud distance by at least 30%.
-- **Data**: Defra's WCS answers HTTP 429 to the cloud container, so the first files come from the weekly refresh. Until then each English city loads an empty layer and no option is offered. Scotland is DATA-50.
+- **Data**: superseded by D-108. Defra's WCS answers HTTP 429 to every request, from GitHub's runners too. Scotland: D-107.
 
 ## D-101 OS Open USRN as the join key
 
@@ -1265,7 +1265,42 @@ After D-102, Edinburgh's search index (1.30 MB gzipped) was the next biggest fil
 - `data/places/` is unchanged.
 - SPEED-05's 600 KB target is dropped. What is left is data the app shows (names, addresses, access tags, ids for saved places), and the index loads after "Where to?" (D-077), so trimming it further buys little.
 
-## D-105 Route searches on node positions and typed arrays
+## D-105 Works pinned to their street by USRN
+
+**Decided** (reversible). 2026-12-14. DATA-48, PR #120. Code: `packages/live/src/works.ts` (`worksStates`, `worksStreets`, `edgeUsrns`), `scripts/works-streets.ts`.
+
+Works were put on every pavement whose middle is within 8 m of the works line. On a wide road that misses both pavements, since the line runs down the middle of the road, and at a corner it catches the side street's pavement.
+
+- **Street Manager permits and activities, and the Scottish Road Works Register, keep their USRN** (100001 to 99999999, as Street Manager's rules allow). The register's column is read whatever its exact name; when it has none, nothing changes.
+- **The works file carries `streets`**: the USRN of each pavement within 25 m of a works that names one, from D-101's table. Only those, so the file stays small and the app loads nothing extra.
+- **The street decides**: a works with a USRN reaches its own street's pavements up to 16 m out (24 m for a point works), and never touches a pavement of another street, however close. Pavements with no USRN, and works without one, keep the 8 m rule.
+- **Order**: the refresh builds works before it rebuilds the graphs and USRNs, so works use the previous week's USRN table. The first refresh with USRNs pins nothing; the one after does.
+
+## D-106 OpenBenches and OSM linked by OSM's tag
+
+**Decided** (reversible). 2026-12-14. DATA-49, PR #120. Code: `apps/web/src/lib/openbenches.ts`, `packages/graph/src/osm.ts`.
+
+- **The OpenBenches API has no OSM field.** D-095 read `osmID` from it; no answer ever carried one (0 of 817 benches across the three cities).
+- **OSM keeps the link**: mappers tag a bench `openbenches:id=<id>` ([OSM wiki](https://wiki.openstreetmap.org/Key:openbenches:id)). The graph builder keeps that tag in the bench's details, and the app skips any OpenBenches bench an OSM bench names, however far apart the two positions are, as well as any within 10 m (unchanged).
+- Takes effect when the graphs are next rebuilt.
+
+## D-107 Scotland's road noise for Edinburgh
+
+**Decided** (reversible). 2026-12-14. DATA-50, PR #120. Code: `scripts/build-noise.ts` (`scotlandGrid`).
+
+- **Same metric as England**: Noise Mapping Scotland Round 4, road (all road sources) LAeq,16h, OGL v3, credited "© Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024". Everything in D-100 (65 dB, the price, when the option is offered) applies unchanged.
+- **From SEPA's ArcGIS image services**, read with exportImage on a 10 m British National Grid matching the box asked for. The service is found by name in SEPA's Noise folder (road, LAeq16, all sources), so a rename fails with the list of services in the refresh log rather than building the wrong metric.
+- **Not yet seen working**: SEPA's map server and data.gov.uk are blocked from the cloud container. The first Edinburgh file comes from the weekly refresh; until then Edinburgh loads an empty layer, as England's cities did. One country failing leaves the other's files to build.
+
+## D-108 Road noise read from Defra's map service; a refresh that always lands
+
+**Decided** (reversible). 2026-12-14. DATA-51, PR #120. Code: `scripts/build-noise.ts` (`englandGrid`, `bandValues`), `scripts/usrn-extract.py`, `.github/workflows/data-refresh.yml`.
+
+- **Defra's WCS refuses every GetCoverage** with HTTP 429, even a 500 m square, from the cloud container and from GitHub's runners alike. Its WMS answers. A WMS paletted TIFF has one palette colour per 5 dB band, and the legend (GetLegendGraphic as JSON) says which band each colour is, so each 10 m cell gets the middle of its band: 57.5, 62.5, 67.5 and so on. Below 40 dB counts as unmapped. Asked in 5 km tiles.
+- **The cost of bands**: D-100's price rises smoothly from 60 dB; with bands it rises in 5 dB steps. The 65 dB line falls on a band edge, so what counts as loud is unchanged.
+- **USRN**: OS's GeoPackage has no `fid` column; its R-tree is keyed by the table's rowid, which the extractor now uses.
+- **The refresh opens its PR even when the app check fails**, as a draft whose description lists the failing tests, and the run still fails. Before, a failing test meant no PR and nothing to fix from: the scheduled runs had failed that way for weeks unseen.
+## D-109 Route searches on node positions and typed arrays
 
 **Decided** (reversible). 2026-12-14. SPEED-15, PR #123. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
 

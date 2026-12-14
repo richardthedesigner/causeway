@@ -31,7 +31,7 @@ export interface City {
   benches?: string;
   /** TfL taxi ranks (London, DATA-43): the fallback when no route fits. */
   taxiRanks?: string;
-  /** Defra road noise per edge (England, DATA-42): the "Quieter streets" option. */
+  /** Road noise per edge (Defra for England, DATA-42; Scottish Government for Edinburgh, DATA-50): the "Quieter streets" option. */
   noise?: string;
   /** The GLA's Cool Spaces (London, DATA-45): heat refuges in search and, in a heat alert, on the route. */
   coolSpaces?: string;
@@ -66,6 +66,7 @@ export const CITIES: City[] = [
     osmNotes: "places/edinburgh-central.osm-notes.json",
     toiletMap: "places/edinburgh-central.toiletmap.json",
     benches: "places/edinburgh-central.openbenches.json",
+    noise: "places/edinburgh-central.noise.json",
     riverLevel: true,
     holidays: "scotland",
     liveLifts: false,
@@ -79,7 +80,7 @@ export const CITIES: City[] = [
       { id: "st-giles", name: "High Street by St Giles'", kind: "Royal Mile", lon: -3.1907, lat: 55.9496 },
       { id: "meadows", name: "The Meadows", kind: "Park", lon: -3.1925, lat: 55.9405 },
     ],
-    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Pavement surfaces, widths and gritting routes: Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2021 and 2026, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. River levels: SEPA, Open Government Licence v3.0.`,
+    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Pavement surfaces, widths and gritting routes: Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2021 and 2026, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. River levels: SEPA, Open Government Licence v3.0. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
   },
   {
     id: "newcastle",

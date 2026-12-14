@@ -92,10 +92,20 @@ jobs:
           pnpm build:holidays || echo "::warning::bank holidays failed"
         continue-on-error: true
 
+      # A failure no longer stops the refresh (DATA-51): the PR opens as a draft that lists the failing tests, and the run fails.
       - name: Check the app still works with the new data
+        id: app
         run: |
-          pnpm typecheck
-          pnpm test
+          set +e
+          pnpm typecheck > app-check.log 2>&1
+          t=$?
+          pnpm test >> app-check.log 2>&1
+          u=$?
+          cat app-check.log
+          fails=$(grep -E '^ *(FAIL|×|✗) ' app-check.log | sed -E 's/^ +//' | sort -u | head -40)
+          { echo 'fails<<EOF'; echo "$fails"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
+          echo "failed=$([ $t -ne 0 ] || [ $u -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          rm -f app-check.log
 
       # Counts that fell further than their limit (STAB-06): the PR still opens, as a draft that says why, and the run fails.
       - name: Guard against sudden drops
@@ -113,9 +123,19 @@ jobs:
         env:
           GUARD_FAILED: ${{ steps.guard.outputs.failed }}
           GUARD_DROPS: ${{ steps.guard.outputs.drops }}
+          APP_FAILED: ${{ steps.app.outputs.failed }}
+          APP_FAILS: ${{ steps.app.outputs.fails }}
         run: |
           {
             echo 'body<<EOF'
+            if [ "$APP_FAILED" = "true" ]; then
+              echo '**Do not merge yet.** The type check or tests fail with the new data. Fix the app, or the tests that pin old data, on this branch first:'
+              echo
+              echo '```'
+              echo "$APP_FAILS"
+              echo '```'
+              echo
+            fi
             if [ "$GUARD_FAILED" = "true" ]; then
               echo '**Do not merge yet.** These counts fell further than their limit in `scripts/data-summary.ts`. A feed was probably down or a build failed:'
               echo
@@ -136,7 +156,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: data-refresh
           base: main
-          draft: ${{ steps.guard.outputs.failed == 'true' }}
+          draft: ${{ steps.guard.outputs.failed == 'true' || steps.app.outputs.failed == 'true' }}
           title: "Data refresh: graphs, timetables, works, places and layers"
           commit-message: "Refresh street graphs, timetables, pavement works, the search index and the layers on them"
           body: ${{ steps.summary.outputs.body }}
@@ -165,4 +185,10 @@ jobs:
         if: steps.guard.outputs.failed == 'true'
         run: |
           echo "::error::Counts fell further than their limit. See the data-refresh pull request."
+          exit 1
+
+      - name: Fail when the app check failed
+        if: steps.app.outputs.failed == 'true'
+        run: |
+          echo "::error::The type check or tests fail with the new data. See the data-refresh pull request."
           exit 1
