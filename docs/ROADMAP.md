@@ -348,6 +348,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | STAB-28 | With the flag off, the end of the route sheet stays under the pinned Start bar: fully scrolled, the map credits end at 819 px under a bar from 763 px (390 by 844) | S | next | todo | Claude | Found doing FEAT-69. The list pads for the sheet's off-screen part (STAB-10) but not for the bar. v3 pads by its bar's height (`RouteUnfold.tsx`); do the same for the Start bar. The OpenStreetMap credit must be readable |
 | STAB-29 | `pnpm e2e`'s "every saved place can be tapped" failed once in three runs once the graph loaded faster (SPEED-06): the saved places may be framed before the sheet settles | S | next | todo | Claude | Found doing SPEED-06. Passed on the other two runs and on `main`. D-081 frames them at load and when the base map swaps in |
 | STAB-30 | The route screenshot is 0.22% off on some CI runs and passes on others with the same code: the map and its street tags caught mid-settle. Wait for the map to be idle before the shot | S | now | done (2026-12-14) | Claude | MapView marks `data-map-idle` while nothing moves or loads; `scripts/screenshots.mjs` waits for it before the route shot. Seen on 215ca80 and 52c8d7d. Also found on PR #122, where a second STAB-30 row was opened for it; merged into this one |
+| STAB-31 | `pnpm a11y`: the FEAT-74 check ("a focused band's tag is not lit") failed on CI only, after a fixed 900 ms wait | XS | now | done (2026-12-14) | Claude | Waits for the lit tag (and for it to go out) instead. Passes locally in full |
 | STAB-17 | The sheet trapped keyboard focus and hid the map from screen readers: Tab never reached the city, layers or location buttons | S | now | done (2026-10-05) | Claude | D-069. Found doing STAB-13. vaul 1.1.2 never passed `modal={false}` on, so a `pnpm patch` does; Radix also looped Tab inside the sheet. The map menus open above the sheet, take focus and give it back. `pnpm a11y` checks it |
 | STAB-08 | Offline test: load a city, cut the network, route | S | now | done (2026-10-05) | Claude | PR #42, with SMALL-06. `pnpm e2e` loads Edinburgh, cuts the network and routes. A reload offline (the service worker) isn't covered |
 
@@ -450,6 +451,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: STAB-31 done: the FEAT-74 accessibility check waits for the lit tag instead of a fixed time, which CI sometimes outran.
 - 2026-12-14: STAB-30 done: the route screenshot waits for the map to settle, so it stops failing on some runs.
 - 2026-12-14: SPEED-24 done in PR #127 (D-111): MapLibre's shared code downloads once, not twice. JavaScript on a cold visit 698 to 587 KB; Edinburgh "Where to?" 0.14 s sooner on Fast 4G with 4x CPU.
 - 2026-12-14: DATA-52 done in PR #126: the two tests that pinned last month's data follow the refresh, so the next refresh can pass its app check.
