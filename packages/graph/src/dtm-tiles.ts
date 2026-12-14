@@ -82,17 +82,27 @@ function scotlandPhase(p: number): ChunkSource {
     observedAt: p === 5 ? "2022-07-06T00:00:00Z" : p === 3 ? "2021-09-08T00:00:00Z" : "2020-01-01T00:00:00Z",
     async fetchChunk(e0, n0) {
       const tile = scotlandQuadrant(e0 + 1, n0 + 1);
-      const tiff = await open(`https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-${p}/dtm/27700/gridded/${tile}_50CM_DTM_PHASE${p}.tif`);
-      if (!tiff) return null;
-      const img = await retry(() => tiff.getImage());
-      const [ox, oy] = img.getOrigin() as [number, number];
-      const [rx] = img.getResolution() as [number, number];
-      const px = Math.round(CHUNK_M / rx);
-      const x0 = Math.round((e0 - ox) / rx);
-      const y0 = Math.round((oy - (n0 + CHUNK_M)) / rx);
-      if (x0 < 0 || y0 < 0 || x0 + px > img.getWidth() || y0 + px > img.getHeight()) return null;
-      const [band] = (await retry(() => img.readRasters({ window: [x0, y0, x0 + px, y0 + px] }))) as unknown as Float32Array[];
-      return { data: band!, px, nodata: img.getGDALNoData() };
+      const url = `https://srsp-open-data.s3.eu-west-2.amazonaws.com/lidar/phase-${p}/dtm/27700/gridded/${tile}_50CM_DTM_PHASE${p}.tif`;
+      // geotiff keeps the blocks it has asked for, a failed request included, so a retry on the same handle
+      // fails the same way. After a failure, open the file afresh (WIN-09: the same four Glasgow chunks, every pass).
+      return retry(async () => {
+        const tiff = await open(url);
+        if (!tiff) return null;
+        try {
+          const img = await tiff.getImage();
+          const [ox, oy] = img.getOrigin() as [number, number];
+          const [rx] = img.getResolution() as [number, number];
+          const px = Math.round(CHUNK_M / rx);
+          const x0 = Math.round((e0 - ox) / rx);
+          const y0 = Math.round((oy - (n0 + CHUNK_M)) / rx);
+          if (x0 < 0 || y0 < 0 || x0 + px > img.getWidth() || y0 + px > img.getHeight()) return null;
+          const [band] = (await img.readRasters({ window: [x0, y0, x0 + px, y0 + px] })) as unknown as Float32Array[];
+          return { data: band!, px, nodata: img.getGDALNoData() };
+        } catch (err) {
+          tiffs.delete(url);
+          throw err;
+        }
+      });
     },
   };
 }
