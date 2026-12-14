@@ -1318,3 +1318,15 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The Environment Agency's LiDAR WCS answers HTTP 429 to every GetCoverage**, like its noise WCS (D-108). The second refresh run built Newcastle and London with all terrain chunks missing: edges with a gradient fell from 5,583 to 7 and from 3,140 to 198. Merged, that would have sent wheelchair users up the Tyne's banks.
 - **Now a build with more than a tenth of its terrain chunks missing fails**, so the refresh keeps last week's graph for that area and says so in its warnings. Edinburgh's last run missed 2 of 204, well inside.
 - **Still open (DATA-54)**: another route to England's 1 m DTM. The WMS and WMTS serve rendered images, which can't carry centimetre heights, and the platform's file downloads answer "Not authenticated" without an account.
+
+## D-111 MapLibre loads from the same files as its worker
+
+**Decided** (reversible). 2026-12-14. SPEED-24, PR #127. Code: `apps/web/next.config.mjs`, `apps/web/src/app/layout.tsx`, `apps/web/scripts/copy-graphs.mjs`. [Numbers](perf/2026-12-14-speed-24.md).
+
+MapLibre 6 ships its code as three module files: the main one, a worker, and shared code both import. The worker is served from `public/maplibre/<version>/` (SEC-04), so it fetched the shared file (147 KB gzipped) there, while webpack had already bundled the same shared code into the page (a 134 KB gzipped chunk).
+
+- **In the browser, `maplibre-gl` is a webpack external** that imports `maplibre/<version>/maplibre-gl.mjs` from the page's base, as the worker's address already is. The main file and the worker then share one copy of the shared code. The server build still bundles it.
+- **Preloaded.** The layout adds `modulepreload` links for the main and shared files, so they start downloading with the page rather than once its code runs.
+- **No change to the map's code.** `MapView.tsx` and `lib/basemap.ts` still `import * as maplibregl from "maplibre-gl"`.
+- **Results**, Edinburgh, Fast 4G, 4x CPU, before and after on the same `main`: JavaScript 698 to 587 KB; "Where to?" 4.47 to 4.33 s; largest paint 5.11 to 4.90 s; map drawn 8.75 to 8.61 s. A repeat visit still downloads nothing.
+- The version folder means a new MapLibre never mixes with a cached old one.

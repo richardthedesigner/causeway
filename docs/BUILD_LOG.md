@@ -6,6 +6,11 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-14 (MapLibre downloads once)
+
+SPEED-24, PR #127. D-111. [Numbers](perf/2026-12-14-speed-24.md).
+- **111 KB less JavaScript** on a cold visit: the page loads MapLibre from the same files as its worker, so the shared code downloads once.
+
 ## 2026-12-14 (the data refresh can pass its own check)
 
 DATA-52, DATA-53, PRs #125 and #126. D-110.
