@@ -47,4 +47,4 @@ for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) 
 const mlDir = "node_modules/maplibre-gl";
 const mlVersion = JSON.parse(readFileSync(`${mlDir}/package.json`, "utf8")).version;
 mkdirSync(`public/maplibre/${mlVersion}`, { recursive: true });
-for (const f of ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) copyFileSync(`${mlDir}/dist/${f}`, `public/maplibre/${mlVersion}/${f}`);
+for (const f of ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) copyFileSync(`${mlDir}/dist/${f}`, `public/maplibre/${mlVersion}/${f}`);

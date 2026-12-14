@@ -53,10 +53,9 @@ The next five things to pick up, in order.
 
 0. **FEAT-84**: Richard looks at design v3 across the app, Jonny critiques it; then the flag defaults on.
 1. **SPEED-14**: draw Edinburgh's map sooner after the search index, now that the base map's download is small.
-2. **SPEED-24**: MapLibre's shared code downloads twice, about 140 KB gzipped of a cold visit.
-3. **SPEED-23**: cheaper edge costs in route searches, after a line-level profile.
-4. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
-5. **SPEED-12**: measure on a real mid-range Android and a real CDN.
+2. **SPEED-23**: cheaper edge costs in route searches, after a line-level profile.
+3. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
+4. **SPEED-12**: measure on a real mid-range Android and a real CDN.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
@@ -373,7 +372,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SPEED-13 | Start the graph download before the page hydrates (it starts at 2.1 s in Edinburgh), and hand it to the router worker | M | next | done (2026-12-14) | Claude | PR #117, D-096, [numbers](perf/2026-12-14-speed-13-19.md). A script in the page's head starts the city's routing files at 0.2 s (was 1.5 s); the planner hands them to the worker. Edinburgh "Where to?" 6.32 to 5.54 s, Newcastle 2.55 to 2.19 s, London 2.35 to 2.19 s on Fast 4G with 4x CPU. Not on a repeat visit the service worker answers |
 | SPEED-15 | Faster route searches: arrays in place of maps in the A*, and fewer searches in `explain` and the trade-offs. Then re-baseline the speed budget (PERF_BASELINE), which SPEED-10 left about a third loose | M | next | done (2026-12-14) | Claude | PR #123, D-109. Node positions and typed arrays in `route` and `routeWithRests`, labels as columns, the UK clock remembered. Identical routes (35 journey and preset pairs, alternatives, trade-offs and rest searches hashed before and after). Route time -29%, rest presets -36%. `explain` already runs one search; trade-offs need theirs (each a different person). Baseline scaled. Next: SPEED-23 |
 | SPEED-23 | Cheaper edge costs in route searches. What is left after SPEED-15 is mostly `evaluateEdgeBase`, the search loops and the garbage collector | M | next | todo | Claude | Found doing SPEED-15. Tried 2026-12-14: replacing every reason's text with an empty string made no measurable difference, so building the text is not the cost; per-arc flags in `routeWithRests` were within this container's noise (its yardstick swung 49 to 82 ms between runs). Needs a line-level profile (tsx minifies to one line, so build the router to plain JS first) and a quieter machine or counted work before changing the cost model |
-| SPEED-24 | MapLibre's shared code downloads twice: webpack bundles it into the page (chunk of 134 KB gzipped) and the map's worker fetches its own copy (`public/maplibre/<version>/maplibre-gl-shared.mjs`, 147 KB gzipped). Load the main thread's MapLibre from the same `public/maplibre/` files (a native module import the bundler ignores), so the shared file downloads once | M | now | todo | Claude | Found 2026-12-14 looking at SPEED-11. About a fifth of the JavaScript on a cold visit. Touches `MapView.tsx` and `lib/basemap.ts` (the map layer): check with whoever holds them |
+| SPEED-24 | MapLibre's shared code downloaded twice: bundled into the page and fetched again for the map's worker | M | now | done (2026-12-14) | Claude | PR #127, D-111, [numbers](perf/2026-12-14-speed-24.md). The page now loads MapLibre from `public/maplibre/` (a webpack external in `next.config.mjs`), preloaded from the head. No change to `MapView.tsx` or `lib/basemap.ts`. JavaScript 698 to 587 KB; Edinburgh "Where to?" 4.47 to 4.33 s, largest paint 5.11 to 4.90 s |
 | SPEED-19 | A repeat visit downloads almost nothing: the service worker re-downloaded every city file on each visit to check for a new one, saved only by the browser's own cache. Ask with the ETag instead, at most every six hours, and give pages a short wait before the cached copy | M | now | done (2026-12-14) | Claude | PR #117, D-096, [numbers](perf/2026-12-14-speed-13-19.md). `perf:web --warm`. Repeat visits within 0.2 s of before (already 0.9 to 1.7 s); MapLibre's worker code is cached too. Offline reload checked by hand, see SPEED-21 |
 | SPEED-20 | Time Causeway against Google Maps web and Citymapper on the same phone and network: first visit, repeat visit, destination to route | S | next | todo | Claude | Found doing SPEED-13. The cloud container can't reach either site; needs a browser on Richard's computer, awake |
 | SPEED-21 | `pnpm e2e` covers a reload with the network cut, under the service worker (it registers only on https, so the check registers it itself) | S | next | todo | Claude | Found doing SPEED-19; STAB-08 said it wasn't covered. Checked by hand in PR #117 |
@@ -451,6 +450,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: SPEED-24 done in PR #127 (D-111): MapLibre's shared code downloads once, not twice. JavaScript on a cold visit 698 to 587 KB; Edinburgh "Where to?" 0.14 s sooner on Fast 4G with 4x CPU.
 - 2026-12-14: DATA-52 done in PR #126: the two tests that pinned last month's data follow the refresh, so the next refresh can pass its app check.
 - 2026-12-14: DATA-53 in PR #125 (D-110): a graph build with more than a tenth of its terrain missing now fails, so the refresh keeps last week's gradients. Also SEPA's road noise service found by its real name, and failing tests listed in the refresh PR.
 - 2026-12-14: SPEED-15 done in PR #123 (D-109): route searches run on node positions and typed arrays, with identical routes. Route time -29%, rest presets' route plus trade-offs -36%; Edinburgh's slowest plan 1.29 to 0.78 s unslowed. Speed budget baseline scaled to match. Added SPEED-23 and STAB-30. SPEED-23 takes SPEED-15's place in Now.
