@@ -62,8 +62,18 @@ export interface ChunkSource {
 function scotlandPhase(p: number): ChunkSource {
   const tiffs = new Map<string, Promise<GeoTIFF | null>>();
   const open = (url: string) => {
-    // A missing tile (404) is normal: that phase didn't fly there. Anything else is retried.
-    if (!tiffs.has(url)) tiffs.set(url, retry(() => fromUrl(url), 3).catch(() => null));
+    // A missing tile (404 or 403 on the bucket) is normal: that phase didn't fly there. Anything else is
+    // retried, and never taken for a missing tile: a dropped connection once cost Glasgow a fifth of its slopes (WIN-09).
+    if (!tiffs.has(url))
+      tiffs.set(
+        url,
+        retry(async () => {
+          const head = await fetch(url, { method: "HEAD" });
+          if (head.status === 404 || head.status === 403) return null;
+          if (!head.ok) throw new Error(`LiDAR tile HTTP ${head.status}`);
+          return fromUrl(url);
+        }, 6),
+      );
     return tiffs.get(url)!;
   };
   return {
