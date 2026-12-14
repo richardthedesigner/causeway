@@ -25,6 +25,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* SPEED-13: start the city's routing files downloading now, before the bundles load and hydrate. */}
         {process.env.NEXT_PUBLIC_GRAPH_B64 ? null : <script dangerouslySetInnerHTML={{ __html: earlyFetchScript() }} />}
+        {/* SPEED-24: MapLibre loads from public/maplibre/ (next.config.mjs), found only once the page's code runs. Start it now. */}
+        <link rel="modulepreload" href={`maplibre/${process.env.MAPLIBRE_VERSION}/maplibre-gl.mjs`} />
+        <link rel="modulepreload" href={`maplibre/${process.env.MAPLIBRE_VERSION}/maplibre-gl-shared.mjs`} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
