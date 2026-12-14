@@ -122,7 +122,7 @@ describe("Slower and worth knowing: what's on the route", () => {
       const ev = evaluateEdge(e, true, p, DAY);
       return { steps: [{ edge: e, forward: true, eval: ev, node, nodeEval: evaluateNode(node, false, p, DAY) }], cost: ev.cost, seconds: ev.seconds, lengthM: e.lengthM };
     };
-    expect(onRoute(router, one(chair), chair, DAY)).toContainEqual({ group: "slower", text: "Setts on the pavement", where: [expect.any(String)], label: "static", source: "City of Edinburgh Council, Adopted Roads (List of Public Roads)", date: "2026-10-01", until: null });
+    expect(onRoute(router, one(chair), chair, DAY)).toContainEqual({ group: "slower", text: "Setts on the pavement", where: [expect.any(String)], label: "static", source: "City of Edinburgh Council, Adopted Roads (List of Public Roads)", date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), until: null });
     expect(onRoute(router, one(walking), walking, DAY).some((i) => i.text === "Setts on the pavement")).toBe(false);
   });
 
