@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLines, halfway, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
+import { bandLines, halfway, lineBoxes, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
 
 const step = (id: number, geometry: [number, number][], forward = true): LineStep => ({ edge: { id, geometry }, forward });
 
@@ -129,5 +129,35 @@ describe("FEAT-89 and FEAT-90", () => {
     const chip = { key: "wc", x: 100, y: 100, w: 20, h: 14, priority: 0, fixed: true };
     expect(placeTags([chip], [], { w: 400, h: 400 }).get("wc")).toEqual({ side: "on", box: { x: 90, y: 93, w: 20, h: 14 } });
     expect(placeTags([chip], [{ x: 95, y: 95, w: 10, h: 10 }], { w: 400, h: 400 }).size).toBe(0);
+  });
+});
+
+describe("lineBoxes (FEAT-98)", () => {
+  it("covers a line with a box every step, ends included", () => {
+    const boxes = lineBoxes([{ x: 0, y: 0 }, { x: 30, y: 0 }], { w: 100, h: 100 }, 12, 10);
+    expect(boxes.map((b) => b.x + b.w / 2)).toEqual([0, 10, 20, 30]);
+    expect(boxes.every((b) => b.w === 12 && b.h === 12 && b.y === -6)).toBe(true);
+  });
+  it("leaves out what is off the view", () => {
+    expect(lineBoxes([{ x: -100, y: 0 }, { x: -50, y: 0 }], { w: 100, h: 100 })).toEqual([]);
+  });
+  it("keeps a tag off the line when given to placeTags", () => {
+    // A horizontal line through the anchor: a tag to the right of a point on it would sit on the line further along.
+    const line = lineBoxes([{ x: 0, y: 50 }, { x: 200, y: 50 }], { w: 300, h: 100 });
+    const placed = placeTags([{ key: "a", x: 60, y: 50, w: 40, h: 20, priority: 1 }], line, { w: 300, h: 100 });
+    const at = placed.get("a")!;
+    expect(at.box.y + at.box.h <= 44 || at.box.y >= 56).toBe(true);
+  });
+  it("lets a tag that matters cross the line rather than go missing", () => {
+    const view = { w: 120, h: 60 };
+    // A line all over a small view: nowhere off it.
+    const line = [0, 10, 20, 30, 40, 50].flatMap((y) => lineBoxes([{ x: 0, y }, { x: 120, y }], view));
+    const items = [
+      { key: "end", x: 60, y: 30, w: 40, h: 14, priority: 2000 },
+      { key: "street", x: 30, y: 30, w: 30, h: 14, priority: 100 },
+    ];
+    const placed = placeTags(items, [], view, Infinity, { boxes: line, yieldFrom: 800 });
+    expect(placed.has("end")).toBe(true);
+    expect(placed.has("street")).toBe(false);
   });
 });

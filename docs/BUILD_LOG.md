@@ -13,6 +13,14 @@ FEAT-96, PR #114. The second critic's best moves above Google Maps, on the stree
 - **Map fix**: after the locate button, the route stopped framing itself. The map kept the locate padding and fitBounds added its own, so nothing fit ("Map cannot fit within canvas"). Both fits now clear it first.
 - **Checks**: typecheck, tests (4 new in `street-way.test.ts`), build, `pnpm a11y`. Stills `street-lit-*` and `street-tellus-*` in `docs/ux/v3/directions/`.
 - **Not done**: who measured each stretch and when (FEAT-99).
+
+## 2026-12-14 (design v3: the map speaks the bar's language)
+
+FEAT-97, FEAT-98, PR #116. D-090 addendum.
+- **One language for unmeasured ground**: saffron hatched on the line and on its tag, as on the bar. Measured ground is ink, rides ink with paper dashes, what's in the way solid tomato. The green and white dashes a critic saw were an older overlay; it is hatched in v3 now.
+- **Tags keep off the line**: the line is sampled into small boxes the placement avoids. The destination, blockers, unmeasured ground and the lit band may cross it rather than vanish.
+- **Checks**: 609 tests (2 new for the line), typecheck, `pnpm a11y`.
+
 ## 2026-12-13 (OpenBenches, new data rows, Ireland)
 
 DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.
