@@ -375,6 +375,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     });
     if (seen) return;
     const b = coords.reduce((bb, x) => bb.extend(x), new maplibregl.LngLatBounds(coords[0], coords[0]));
+    // The locate button's easeTo leaves its padding on the map, and fitBounds adds its own on top; clear it first.
+    m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     m.fitBounds(b, { padding: pad, maxZoom: 17, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
   }, [litIds, mapReady]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -523,6 +525,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     if (!m || coords.length < 2) return;
     const b = coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
     const wide = window.innerWidth >= 768;
+    m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
     m.fitBounds(b, { padding: wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 30, right: 70 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600, maxZoom: 17 });
   }, [routes, selectedId, preview, blockers]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -17,7 +17,7 @@ const browser = await launchBrowser();
 const DEST = process.env.DEST ?? "The Meadows";
 
 for (const scheme of schemes) for (const dir of dirs) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR ?? 2), colorScheme: scheme, ...hereIn("edinburgh") });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(process.env.DPR ?? 2), colorScheme: scheme, reducedMotion: process.env.RM ? "reduce" : "no-preference", ...hereIn("edinburgh") });
   const page = await ctx.newPage();
   const q = `?v3&v3dir=${dir}`;
   await page.goto(server.url + q);
@@ -79,6 +79,24 @@ for (const scheme of schemes) for (const dir of dirs) {
   }
   await page.screenshot({ path: join(OUT, `${dir}-route-${scheme}.png`) });
   if (dir === "street") {
+    // FEAT-96: choose the unmeasured street; the sheet settles at half so the map shows it lit.
+    // By pointer, before any keyboard use, as a person tapping would.
+    const unknownRow = page.locator('li[data-state="unknown"] button[aria-pressed]').first();
+    if (await unknownRow.count()) {
+      await unknownRow.scrollIntoViewIfNeeded();
+      await unknownRow.click();
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: join(OUT, `${dir}-lit-${scheme}.png`) });
+      const tell = page.getByRole("button", { name: /^Tell us what/ }).first();
+      if (await tell.count()) {
+        await tell.click();
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: join(OUT, `${dir}-tellus-${scheme}.png`) });
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(800);
+      }
+    }
+
     // Pulled up: keyboard focus inside the sheet opens it fully (page.tsx), then back to the top of the way.
     await page.locator("#v3-unfold-h").focus();
     await page.keyboard.press("Tab");
