@@ -27,6 +27,18 @@ LICENCES = {"Street Café", "Scaffolding", "Hoarding", "Containers/Cabins/Storag
 TRAFFIC = {"Works Entirely On The Footway", "Road Closure"}
 
 z = zipfile.ZipFile(cfg["zip"])
+
+def usrn_of(r):
+    """The register's USRN column, whatever its exact name (DATA-48), or None."""
+    for k, v in r.items():
+        if k and k.strip().lower() == "usrn":
+            try:
+                u = int(float(v))
+            except (TypeError, ValueError):
+                return None
+            return u if 100001 <= u <= 99999999 else None
+    return None
+
 rows = csv.DictReader(io.TextIOWrapper(z.open("CurrentActivities.csv"), encoding="utf-8-sig", newline=""))
 out: dict[str, list] = {a: [] for a in boxes}
 for r in rows:
@@ -54,6 +66,7 @@ for r in rows:
         "end": r["EndDateTimeUTC"],
         "updated": r["LastUpdatedDateTimeUTC"] or None,
         "geom": r["GeometryFull"] or r["GeometryCentroid"],
+        "usrn": usrn_of(r),
     })
 
 json.dump(out, open(cfg["out"], "w"))

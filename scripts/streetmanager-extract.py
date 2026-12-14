@@ -23,6 +23,15 @@ import sys
 import zipfile
 import zlib
 
+
+def usrn_of(d):
+    """The street's USRN (DATA-48): a whole number from 100001 to 99999999, or None."""
+    try:
+        u = int(d.get("usrn") or 0)
+    except (TypeError, ValueError):
+        return None
+    return u if 100001 <= u <= 99999999 else None
+
 cfg = json.loads(sys.argv[1])
 boxes = cfg["boxes"]
 NUM = re.compile(r"-?\d+(?:\.\d+)?")
@@ -68,6 +77,7 @@ def read_month(path: str) -> dict[str, dict]:
             "start_date": d.get("start_date"),
             "start_time": d.get("start_time"),
             "end_date": d.get("end_date"),
+            "usrn": usrn_of(d),
             "end_time": d.get("end_time"),
         }
     return month
@@ -130,6 +140,7 @@ for name in z.namelist():
         "start": d.get("actual_start_date_time") or d.get("proposed_start_date"),
         "end": d.get("actual_end_date_time") or d.get("proposed_end_date"),
         "proposed_end": d.get("proposed_end_date"),
+        "usrn": usrn_of(d),
     }
 
 out = list(latest.values())

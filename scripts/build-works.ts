@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { fromOsgb, registerOsgb, toOsgb } from "@causeway/graph/node";
 import { streetManagerActivityObservations, streetManagerObservations, type StreetManagerActivity, type StreetManagerPermit } from "@causeway/live";
 import { AREAS } from "./areas.js";
+import { streetsFor } from "./works-streets.js";
 import { cached, CACHE, EDINBURGH_OLD_TOWN, toArrayBuffer } from "./sources.js";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -91,10 +92,12 @@ for (const a of english) {
     now,
   ).filter(inTiles);
   const obs = [...works, ...acts];
+  // Pin works to their street's pavements by USRN (DATA-48).
+  const pinned = streetsFor(a.name, obs);
   const months = readMonths.length ? `activity archives ${readMonths[0]} to ${readMonths[readMonths.length - 1]}${skipped.length ? ` (${skipped.join(", ")} skipped)` : ""}` : "no activity archive";
   writeFileSync(
     join(ROOT, "data/live", `${a.name}.works.json`),
-    JSON.stringify({ area: a.name, source: `Street Manager open data, permit archive ${month}, ${months}`, licence: "Open Government Licence v3.0", builtAt: now.toISOString(), works: obs }, null, 0),
+    JSON.stringify({ area: a.name, source: `Street Manager open data, permit archive ${month}, ${months}`, licence: "Open Government Licence v3.0", builtAt: now.toISOString(), works: obs, ...(pinned ? { streets: pinned.streets, streetsSource: pinned.usrnSource } : {}) }, null, 0),
   );
   const count = (h: string) => acts.filter((o) => o.headline?.startsWith(h)).length;
   console.log(
