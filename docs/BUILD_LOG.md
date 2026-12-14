@@ -15,6 +15,11 @@ DATA-48 to DATA-51, PR #120. D-105 to D-108.
 - **"Quieter streets" works in London and Newcastle now.** Defra's coverage service refuses every request, so the values come from its map service: one colour per 5 dB band, read through the legend. Newcastle: 5,193 edges with road noise, 2,262 at 65 dB or more; London: 3,092 and 1,434.
 - **The weekly refresh can land.** The first run (started from this session) failed its app check, so it never opened a PR. Now it opens a draft that lists the failing tests (DATA-52), and the USRN extractor reads OS's GeoPackage.
 
+## 2026-12-14 (faster route searches)
+
+SPEED-15, PR #123. D-109.
+- **Route plans 29 to 36% faster**, same routes: searches use node positions and typed arrays. Edinburgh's slowest plan 1.29 to 0.78 s unslowed.
+
 ## 2026-12-14 (addresses by street)
 
 SPEED-22, PR #122. D-104.

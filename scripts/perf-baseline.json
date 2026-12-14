@@ -1,7 +1,7 @@
 {
   "measuredAt": "2026-10-05T10:20:12.269Z",
-  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose.",
-  "normalised": 27.562,
+  "note": "Written by pnpm perf:baseline --write. Read by scripts/perf-budget.test.ts. Re-baseline only on purpose. 2026-12-14 (SPEED-15): both normalised times scaled by the speed-up measured on one machine before and after (route 0.708, rest presets 0.635), so CI's yardstick keeps its meaning; nodes settled unchanged.",
+  "normalised": 19.513,
   "calibrationMs": 100.87,
   "totalMs": 2780.3,
   "cities": [
@@ -55,7 +55,7 @@
     ],
     "measuredAt": "2026-10-05T10:22:26.359Z",
     "note": "Route plus trade-offs for the rest presets (measurePlans).",
-    "normalised": 65.747,
+    "normalised": 41.781,
     "calibrationMs": 96.69,
     "totalMs": 6356.8
   }

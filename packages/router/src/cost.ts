@@ -95,10 +95,16 @@ const UK_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", ho
 
 /** UK local hour, minute and day type for a moment. */
 export function ukClock(d: Date): { hour: number; minute: number; day: "wd" | "sa" | "su" } {
+  // A search asks this for every bus edge it meets, always with the same time: remember the last answer (SPEED-15).
+  const t = d.getTime();
+  if (t === lastClock.t) return { ...lastClock.v };
   const parts = Object.fromEntries(UK_TIME.formatToParts(d).map((x) => [x.type, x.value]));
   const day = parts.weekday === "Sat" ? "sa" : parts.weekday === "Sun" ? "su" : "wd";
-  return { hour: Number(parts.hour) % 24, minute: Number(parts.minute), day };
+  const v = { hour: Number(parts.hour) % 24, minute: Number(parts.minute), day } as const;
+  lastClock = { t, v };
+  return { ...v };
 }
+let lastClock: { t: number; v: { hour: number; minute: number; day: "wd" | "sa" | "su" } } = { t: NaN, v: { hour: 0, minute: 0, day: "wd" } };
 
 /** Expected wait for a bus from departures per hour: half the gap now, or until the first one next hour. */
 export function busWait(perHour: { wd: number[]; sa: number[]; su: number[] } | undefined, now: Date): { seconds: number; perHour: number } | null {

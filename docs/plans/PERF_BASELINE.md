@@ -70,6 +70,8 @@ Refreshed 2026-10-05 after the council footway layer was rebuilt (D-062): 502 KB
 
 ## Route time
 
+**2026-12-14, SPEED-15 (D-109):** searches run on node positions and typed arrays, with the same routes, costs and nodes settled. On one machine, before and after: route time 18.32 to 12.97 normalised (-29%), rest presets' route plus trade-offs 58.90 to 37.43 (-36%); Edinburgh's slowest plan (Waverley to the Grassmarket, rollator) 1.29 to 0.78 s. The stored baseline's two times were scaled by those ratios (27.56 to 19.51, 65.75 to 41.78) rather than replaced by this machine's figures, so CI's yardstick keeps its meaning. The tables below are from 2026-10-05.
+
 After a warm-up pass, the median of 5 rounds; each timing is the fastest of 3 runs. Calibration workload: 100.9 ms. All cities: 2780 ms, normalised 27.56.
 
 | City | Load and index | Route time (all journeys) | Nodes settled |

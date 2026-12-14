@@ -12,6 +12,10 @@ interface Arc {
   edge: GraphEdge;
   forward: boolean;
   to: number;
+  /** The target node's position in `Router.nodeAt`: searches index typed arrays by it (SPEED-15). */
+  ti: number;
+  /** This arc's own number, 0 to twice the edges: searches keep each arc's cost in an array by it. */
+  slot: number;
 }
 
 export interface Step {
@@ -58,11 +62,25 @@ export class Router {
     return { benchM: this.benchM.get(id), note: this.noteSignals.get(id), community: this.communitySignals.get(id) };
   }
 
+  /**
+   * Searches work on node positions, not ids (SPEED-15): `nodeAt[i]` is the node, `adj[i]` its arcs,
+   * so a search's costs, flags and links live in typed arrays rather than maps keyed by OSM id.
+   */
+  private readonly nodeAt: GraphNode[] = [];
+  private readonly at = new Map<number, number>();
+  private readonly adj: Arc[][] = [];
+  private arcs = 0;
+
   constructor(readonly graph: Graph) {
-    for (const n of graph.nodes) this.nodes.set(n.id, n);
+    for (const n of graph.nodes) {
+      this.nodes.set(n.id, n);
+      this.at.set(n.id, this.nodeAt.length);
+      this.nodeAt.push(n);
+      this.adj.push([]);
+    }
     for (const e of graph.edges) {
-      this.arc(e.from, { edge: e, forward: true, to: e.to });
-      this.arc(e.to, { edge: e, forward: false, to: e.from });
+      this.arc(e.from, { edge: e, forward: true, to: e.to, ti: this.at.get(e.to)!, slot: this.arcs++ });
+      this.arc(e.to, { edge: e, forward: false, to: e.from, ti: this.at.get(e.from)!, slot: this.arcs++ });
     }
     this.labelComponents();
     this.indexBenches();
@@ -166,6 +184,7 @@ export class Router {
 
   private arc(from: number, a: Arc) {
     (this.out.get(from) ?? this.out.set(from, []).get(from)!).push(a);
+    this.adj[this.at.get(from)!]!.push(a);
   }
 
   /** Nearest node the profile can actually use, so we never start someone on a staircase. */
@@ -196,20 +215,25 @@ export class Router {
   ): Route | null {
     const vmax = this.fastest(p);
     const h = (n: GraphNode) => haversine([n.lon, n.lat], [to.lon, to.lat]) / vmax;
-    const g = new Map<number, number>([[from.id, 0]]);
-    const prev = new Map<number, Step>();
+    // By node position: best cost so far, settled or not, and the step that reached it (SPEED-15).
+    const N = this.nodeAt.length;
+    const g = new Float64Array(N).fill(Infinity);
+    const closed = new Uint8Array(N);
+    const prev: (Step | undefined)[] = new Array(N);
+    const fi = this.at.get(from.id)!;
+    const ti = this.at.get(to.id)!;
+    g[fi] = 0;
     const heap = new MinHeap();
-    heap.push(from.id, h(from));
-    const closed = new Set<number>();
+    heap.push(fi, h(from));
     while (heap.size) {
       const u = heap.pop()!;
-      if (closed.has(u)) continue;
-      closed.add(u);
+      if (closed[u]) continue;
+      closed[u] = 1;
       this.settled++;
-      if (u === to.id) break;
-      const gu = g.get(u)!;
-      for (const a of this.out.get(u) ?? []) {
-        if (closed.has(a.to)) continue;
+      if (u === ti) break;
+      const gu = g[u]!;
+      for (const a of this.adj[u]!) {
+        if (closed[a.ti]) continue;
         const ek = a.edge.id * 2 + (a.forward ? 1 : 0);
         let ev = memo?.edges.get(ek);
         if (!ev) {
@@ -217,7 +241,7 @@ export class Router {
           memo?.edges.set(ek, ev);
         }
         if (ev.cost === Infinity) continue;
-        const v = this.nodes.get(a.to)!;
+        const v = this.nodeAt[a.ti]!;
         const crossing = a.edge.kind === "crossing";
         const nk = a.to * 2 + (crossing ? 1 : 0);
         let nv = memo?.nodes.get(nk);
@@ -228,19 +252,19 @@ export class Router {
         if (nv.cost === Infinity) continue;
         const pen = edgePenalty?.get(a.edge.id) ?? 1;
         const cost = gu + ev.cost * pen + nv.cost;
-        if (cost < (g.get(a.to) ?? Infinity)) {
-          g.set(a.to, cost);
-          prev.set(a.to, { edge: a.edge, forward: a.forward, eval: ev, node: v, nodeEval: nv });
-          heap.push(a.to, cost + h(v));
+        if (cost < g[a.ti]!) {
+          g[a.ti] = cost;
+          prev[a.ti] = { edge: a.edge, forward: a.forward, eval: ev, node: v, nodeEval: nv };
+          heap.push(a.ti, cost + h(v));
         }
       }
     }
-    if (!prev.has(to.id) && from.id !== to.id) return null;
+    if (!prev[ti] && fi !== ti) return null;
     const steps: Step[] = [];
-    for (let cur = to.id; cur !== from.id; ) {
-      const s = prev.get(cur)!;
+    for (let cur = ti; cur !== fi; ) {
+      const s = prev[cur]!;
       steps.push(s);
-      cur = s.forward ? s.edge.from : s.edge.to;
+      cur = this.at.get(s.forward ? s.edge.from : s.edge.to)!;
     }
     steps.reverse();
     return {
@@ -267,70 +291,99 @@ export class Router {
     const bucketM = maxGapM / B;
     const vmax = this.fastest(p);
     const h = (n: GraphNode) => haversine([n.lon, n.lat], [to.lon, to.lat]) / vmax;
-    type Lab = { node: number; gap: number; cost: number; prev: Lab | null; step: Step | null };
-    // State keys are numbers (node times buckets plus bucket), not strings, and each edge and node is costed once
-    // per search rather than once per bucket that reaches it: the same results, faster (D-055).
+    // A state is a node position times buckets plus a bucket (D-055). Best costs and settled flags are typed arrays
+    // by state, each arc and node is costed once per search into arrays by its number, and labels are columns
+    // rather than objects: the same results with far less to allocate and collect (SPEED-15).
     const K = B + 1;
-    const best = new Map<number, number>();
+    const N = this.nodeAt.length;
+    const best = new Float64Array(N * K).fill(Infinity);
+    const closed = new Uint8Array(N * K);
+    const edgeEval: (Evaluation | undefined)[] = new Array(this.arcs);
+    const nodeEval: (Evaluation | undefined)[] = new Array(N * 2);
+    const hOf = new Float64Array(N).fill(NaN);
+    // Labels as columns: node position, gap, cost, the label before, and the arc taken to get here.
+    let cap = 1024;
+    let labNode = new Int32Array(cap);
+    let labGap = new Float64Array(cap);
+    let labCost = new Float64Array(cap);
+    let labPrev = new Int32Array(cap);
+    const labArc: (Arc | null)[] = [null];
+    let n = 1;
+    const fi = this.at.get(from.id)!;
+    const ti = this.at.get(to.id)!;
+    labNode[0] = fi;
+    labPrev[0] = -1;
     const heap = new MinHeap();
-    const labels: Lab[] = [{ node: from.id, gap: 0, cost: 0, prev: null, step: null }];
     heap.push(0, h(from));
-    const closed = new Set<number>();
-    const edgeEval = new Map<number, Evaluation>();
-    const nodeEval = new Map<number, Evaluation>();
-    const hOf = new Map<number, number>();
-    let goal: Lab | null = null;
+    let goal = -1;
     while (heap.size) {
       const li = heap.pop()!;
-      const L = labels[li]!;
-      const key = L.node * K + Math.floor(L.gap / bucketM);
-      if (closed.has(key)) continue;
-      closed.add(key);
-      if (L.node === to.id) {
-        goal = L;
+      const node = labNode[li]!;
+      const lgap = labGap[li]!;
+      const lcost = labCost[li]!;
+      const key = node * K + Math.floor(lgap / bucketM);
+      if (closed[key]) continue;
+      closed[key] = 1;
+      if (node === ti) {
+        goal = li;
         break;
       }
-      for (const a of this.out.get(L.node) ?? []) {
+      for (const a of this.adj[node]!) {
         const benchHere = (near.get(a.edge.id) ?? Infinity) <= reach;
-        const gap = RAIL.has(a.edge.kind) ? 0 : benchHere ? 0 : L.gap + a.edge.lengthM;
+        const gap = RAIL.has(a.edge.kind) ? 0 : benchHere ? 0 : lgap + a.edge.lengthM;
         if (gap > maxGapM) continue;
-        const ek = a.edge.id * 2 + (a.forward ? 1 : 0);
-        let ev = edgeEval.get(ek);
+        let ev = edgeEval[a.slot];
         if (!ev) {
           ev = evaluateEdge(a.edge, a.forward, p, c, { note: this.noteSignals.get(a.edge.id) });
-          edgeEval.set(ek, ev);
+          edgeEval[a.slot] = ev;
         }
         if (ev.cost === Infinity) continue;
-        const v = this.nodes.get(a.to)!;
         const crossing = a.edge.kind === "crossing";
-        const nk = a.to * 2 + (crossing ? 1 : 0);
-        let nv = nodeEval.get(nk);
+        const nk = a.ti * 2 + (crossing ? 1 : 0);
+        let nv = nodeEval[nk];
         if (!nv) {
-          nv = evaluateNode(v, crossing, p, c);
-          nodeEval.set(nk, nv);
+          nv = evaluateNode(this.nodeAt[a.ti]!, crossing, p, c);
+          nodeEval[nk] = nv;
         }
         if (nv.cost === Infinity) continue;
-        const cost = L.cost + ev.cost + nv.cost;
-        const k = a.to * K + Math.floor(gap / bucketM);
-        if (cost >= (best.get(k) ?? Infinity)) continue;
-        let hv = hOf.get(a.to);
-        if (hv === undefined) {
-          hv = h(v);
-          hOf.set(a.to, hv);
+        const cost = lcost + ev.cost + nv.cost;
+        const k = a.ti * K + Math.floor(gap / bucketM);
+        if (cost >= best[k]!) continue;
+        let hv = hOf[a.ti]!;
+        if (hv !== hv) {
+          hv = h(this.nodeAt[a.ti]!);
+          hOf[a.ti] = hv;
         }
         if (cost + hv > maxCost) continue;
-        best.set(k, cost);
-        labels.push({ node: a.to, gap, cost, prev: L, step: { edge: a.edge, forward: a.forward, eval: ev, node: v, nodeEval: nv } });
-        heap.push(labels.length - 1, cost + hv);
+        best[k] = cost;
+        if (n === cap) {
+          cap *= 2;
+          const grow = <T extends Int32Array | Float64Array>(x: T, y: T) => (y.set(x), y);
+          labNode = grow(labNode, new Int32Array(cap));
+          labGap = grow(labGap, new Float64Array(cap));
+          labCost = grow(labCost, new Float64Array(cap));
+          labPrev = grow(labPrev, new Int32Array(cap));
+        }
+        labNode[n] = a.ti;
+        labGap[n] = gap;
+        labCost[n] = cost;
+        labPrev[n] = li;
+        labArc[n] = a;
+        heap.push(n, cost + hv);
+        n++;
       }
     }
-    if (!goal) return null;
+    if (goal < 0) return null;
     const steps: Step[] = [];
-    for (let l: Lab | null = goal; l && l.step; l = l.prev) steps.push(l.step);
+    for (let l = goal; labPrev[l]! >= 0; l = labPrev[l]!) {
+      const a = labArc[l]!;
+      const v = this.nodeAt[a.ti]!;
+      steps.push({ edge: a.edge, forward: a.forward, eval: edgeEval[a.slot]!, node: v, nodeEval: nodeEval[a.ti * 2 + (a.edge.kind === "crossing" ? 1 : 0)]! });
+    }
     steps.reverse();
     return {
       steps,
-      cost: goal.cost,
+      cost: labCost[goal]!,
       seconds: steps.reduce((t, s) => t + s.eval.seconds + s.nodeEval.seconds, 0),
       lengthM: steps.reduce((t, s) => t + s.edge.lengthM, 0),
     };

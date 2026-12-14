@@ -1300,3 +1300,13 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The cost of bands**: D-100's price rises smoothly from 60 dB; with bands it rises in 5 dB steps. The 65 dB line falls on a band edge, so what counts as loud is unchanged.
 - **USRN**: OS's GeoPackage has no `fid` column; its R-tree is keyed by the table's rowid, which the extractor now uses.
 - **The refresh opens its PR even when the app check fails**, as a draft whose description lists the failing tests, and the run still fails. Before, a failing test meant no PR and nothing to fix from: the scheduled runs had failed that way for weeks unseen.
+## D-109 Route searches on node positions and typed arrays
+
+**Decided** (reversible). 2026-12-14. SPEED-15, PR #123. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
+
+- **Node positions.** The router numbers its nodes 0 to N once, and each arc carries its target's position and its own number. Searches keep best costs, settled flags and links in typed arrays by position instead of maps keyed by OSM id.
+- **Rest searches' labels as columns.** `routeWithRests` keeps each label's node, gap, cost and parent in growing typed arrays, and builds steps only for the route it returns. Edge and node costs are kept in arrays by arc and node number. Far less for the garbage collector.
+- **The UK clock remembered.** `ukClock` formatted the date for every bus edge a search met; it now remembers the last time asked.
+- **Same results.** Heap order, tie-breaking and the costs are untouched. Routes, costs, alternatives, trade-offs and rest searches for every acceptance journey and preset hashed the same before and after, and nodes settled are identical.
+- **Results**, one machine before and after: route time -29%, rest presets' route plus trade-offs -36%, Edinburgh's slowest plan 1.29 to 0.78 s. The speed budget's stored times were scaled by these ratios (PERF_BASELINE).
+- Left for SPEED-23: building each edge's list of reasons is now the biggest cost.
