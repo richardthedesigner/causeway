@@ -16,6 +16,8 @@
  *   --city edinburgh    only this city (repeat for more); edinburgh, newcastle, london
  *   --json out.json     also write every run as JSON
  *   --debug             print the draw-call frames the map-drawn time is read from, and when each file loaded
+ *   --warm              a repeat visit instead: the service worker is registered and the city loaded twice
+ *                       (unthrottled) first, then the measured visit opens in the same browser profile
  *   --trace dir         record a Chrome trace of each run from choosing the destination to the route, into dir,
  *                       and print where the main thread and the worker spent that time (SPEED-10)
  *
@@ -45,6 +47,7 @@ const CPU = Number(opt("cpu", 4));
 const DEBUG = args.includes("--debug");
 const JSON_OUT = opt("json", null);
 const TRACE = opt("trace", null);
+const WARM = args.includes("--warm");
 const ONLY = args.flatMap((a, i) => (a === "--city" ? [args[i + 1]] : []));
 
 /** Chrome DevTools' presets. Bytes per second is what the protocol takes. */
@@ -99,11 +102,14 @@ async function serve() {
     const ext = extname(file);
     const base = { ...headers, "content-type": TYPES[ext] ?? "application/octet-stream", "cache-control": "public, max-age=0, must-revalidate" };
     const count = (n) => sent.set(path, (sent.get(path) ?? 0) + n);
+    const etag = `"${statSync(file).size}"`;
+    // A conditional request for a file that hasn't changed gets a 304, as Vercel answers (SPEED-19).
+    if (req.headers["if-none-match"] === etag) return res.writeHead(304, { ...base, etag }).end();
     if (COMPRESSIBLE.has(ext) && /\bbr\b/.test(req.headers["accept-encoding"] ?? "")) {
       let body = brotli.get(file);
       if (!body) brotli.set(file, (body = brotliCompressSync(readFileSync(file), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })));
       count(body.length);
-      return res.writeHead(200, { ...base, "content-encoding": "br", "content-length": body.length, vary: "Accept-Encoding" }).end(body);
+      return res.writeHead(200, { ...base, "content-encoding": "br", "content-length": body.length, vary: "Accept-Encoding", etag }).end(body);
     }
     const size = statSync(file).size;
     // Byte ranges, as Vercel serves them (D-079): one "bytes=a-b" range, a 206 and a strong ETag.
@@ -194,10 +200,48 @@ function pageHooks() {
  */
 const DRAWN_CALLS = 150;
 
+/**
+ * A repeat visit's starting point (--warm): register the service worker (the app only does so on https),
+ * then load the city again under it, so every file goes through it, and wait for the whole base map,
+ * which the page fetches in the background once the map has settled (D-079).
+ */
+async function prime(context, server, city) {
+  const page = await context.newPage();
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goto(server.url);
+    await page.getByPlaceholder("Where to?").waitFor({ timeout: 120_000 });
+    if (visit === 0) await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+    });
+  }
+  // Polled from here: waitForFunction would take the async check's promise as a truthy answer.
+  const cached = () =>
+    page.evaluate(async () => {
+      const keys = [];
+      for (const name of await caches.keys()) keys.push(...(await (await caches.open(name)).keys()).map((k) => k.url));
+      return keys.some((k) => k.endsWith(".pmtiles")) && keys.some((k) => k.includes("/fonts/glyphs"));
+    });
+  for (let t = Date.now(); !(await cached()); await page.waitForTimeout(500))
+    if (Date.now() - t > 120_000) throw new Error(`${city.id}: the base map and glyphs were never cached`);
+  if (DEBUG) console.log("  cached:", await page.evaluate(async () => {
+    const out = [];
+    for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) {
+      const r = await (await caches.open(name)).match(k);
+      out.push(`${new URL(k.url).pathname} ${r.headers.get("etag")} ${r.headers.get("x-causeway-checked") ? "checked" : "-"}`);
+    }
+    return out.filter((x) => !x.includes("_next")).join(", ");
+  }));
+  await page.close();
+}
+
 async function run(browser, server, city) {
   server.sent.clear();
   // The phone shares where it is, near the city's start, so the first route starts from "Your location" (FEAT-20).
   const context = await browser.newContext({ ...PHONE, ...hereIn(city.id) });
+  await context.addInitScript((id) => localStorage.setItem("causewayside.city.v1", id), city.id);
+  if (WARM) await prime(context, server, city);
+  server.sent.clear();
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
@@ -211,7 +255,6 @@ async function run(browser, server, city) {
     finished.push(f);
     sizing.push(req.sizes().then((z) => (f.bytes = z.responseBodySize), () => undefined));
   });
-  await page.addInitScript((id) => localStorage.setItem("causewayside.city.v1", id), city.id);
   await page.addInitScript(pageHooks);
   const t0 = Date.now();
   await page.goto(server.url, { waitUntil: "commit" });
@@ -257,6 +300,7 @@ async function run(browser, server, city) {
   const landed = drawnAt === null ? [] : finished.filter((f) => f.end <= drawnAt);
   const beforeMap = drawnAt === null ? null : landed.reduce((s, f) => s + f.bytes, 0);
   const tilesBeforeMap = drawnAt === null ? null : landed.filter((f) => f.path.endsWith(".pmtiles")).reduce((s, f) => s + f.bytes, 0);
+  if (DEBUG) console.log("  sent:", [...server.sent].map(([p, n]) => `${p} ${Math.round(n / 1024)} KB`).join(", "));
   const bytes = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const [path, n] of server.sent) bytes[kindOf(path)] += n;
   return {
@@ -363,7 +407,7 @@ const kb = (n) => `${Math.round(n / 1024)} KB`;
 const server = await serve();
 const browser = await launchBrowser();
 const all = [];
-console.log(`perf:web: ${RUNS} cold runs per city, ${PHONE.viewport.width}x${PHONE.viewport.height} at ${PHONE.deviceScaleFactor}x, CPU ${CPU}x slower, network ${NETWORK}`);
+console.log(`perf:web: ${RUNS} ${WARM ? "warm (repeat visit, service worker)" : "cold"} runs per city, ${PHONE.viewport.width}x${PHONE.viewport.height} at ${PHONE.deviceScaleFactor}x, CPU ${CPU}x slower, network ${NETWORK}`);
 try {
   for (const city of CITIES) {
     const runs = [];
