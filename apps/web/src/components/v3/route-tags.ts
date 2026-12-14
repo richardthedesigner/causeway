@@ -14,7 +14,7 @@
  */
 import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import { halfway, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
+import { halfway, lineBoxes, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
 import type { StreetBand } from "@/lib/street-bands";
 import { easeOut, stoneTarget } from "./route-moment";
 import styles from "./route-tags.module.css";
@@ -103,6 +103,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   let lit: string | null = null;
   let stone: { el: HTMLElement; at: LonLat; band: string | null } | null = null;
   let ends: LonLat[] = [];
+  /** The route's lines: no tag sits over them (FEAT-98). */
+  let lines: LonLat[][] = [];
   let shownKey: string | null = null;
   let frame = 0;
   /** The stone walking the route to its stretch: a new journey's arrival. Null once it rests, or with reduced motion. */
@@ -130,6 +132,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const r = e.getBoundingClientRect();
       if (r.width && r.height) keep.push({ x: r.left - origin.left - 4, y: r.top - origin.top - 4, w: r.width + 8, h: r.height + 8 });
     }
+    // The route itself: a tag beside the line points at it, never covers it (FEAT-98).
+    const line = lines.flatMap((l) => lineBoxes(l.map((q) => m.project(q)), view));
     let stoneBox: Box | null = null;
     if (stone) {
       const w = view.w >= 768 ? 76 : 60;
@@ -164,7 +168,9 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
           return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
         })
       : [];
-    const placed = placeTags(items, keep, view, (view.w >= 768 ? BUDGET.wide : BUDGET.phone) + 1 + (lit ? 1 : 0));
+    // Ordinary streets keep off the line; the destination, what's in the way, unmeasured ground and the lit band may
+    // cross it rather than go missing.
+    const placed = placeTags(items, keep, view, (view.w >= 768 ? BUDGET.wide : BUDGET.phone) + 1 + (lit ? 1 : 0), { boxes: line, yieldFrom: 800 });
     // Toilets go last, each over its own place, wherever they cover no tag, the stone or a button.
     const wcs = zoomed
       ? toilets.map((t) => {
@@ -172,7 +178,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
           return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: 0, fixed: true };
         })
       : [];
-    const wcPlaced = placeTags(wcs, [...keep, ...[...placed.values()].map((v) => v.box)], view);
+    const wcPlaced = placeTags(wcs, [...keep, ...line, ...[...placed.values()].map((v) => v.box)], view);
     for (const t of toilets) {
       const at = wcPlaced.get(t.key);
       if (!at || progress < 1) {
@@ -216,11 +222,13 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     toilets = [];
     stone = null;
     ends = [];
+    lines = [];
     if (!input || !input.bands.length) {
       shownKey = null;
       return;
     }
     const { bands, verdict, unit } = input;
+    lines = bands.map((b) => b.coords ?? []).filter((l) => l.length > 1);
     const target = stoneTarget(bands, verdict);
     const route = stoneWalk(
       bands.map((b) => b.coords ?? []),
