@@ -5,6 +5,14 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+
+## 2026-12-14 (the data refresh can pass its own check)
+
+DATA-52, DATA-53, PRs #125 and #126. D-110.
+- **A graph build with more than a tenth of its terrain missing now fails**, so the refresh keeps last week's slopes. The Environment Agency's LiDAR service refuses every request; the second refresh run would have taken London and Newcastle from 5,583 and 3,140 edges with a gradient to 7 and 198. A new source is DATA-54, waiting on Richard.
+- **Two tests no longer pin last month's data** (Newcastle works, Edinburgh setts). Checked against both the committed data and the second refresh's.
+- **SEPA's road noise service is found** (`Noise_Road_L16H_ALL`), and the refresh PR lists failing tests.
+
 ## 2026-12-14 (roadworks on the right street)
 
 DATA-48 to DATA-51, PR #120. D-105 to D-108.

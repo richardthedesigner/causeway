@@ -152,13 +152,24 @@ describe("works on the Newcastle graph", () => {
   const file = JSON.parse(readFileSync(join(import.meta.dirname, "../../../data/live/newcastle-gateshead.works.json"), "utf8")) as { works: WorksObservation[] };
 
   it("closes pavement edges near a closure for everyone, only while the works last", () => {
-    const states = worksStates(file.works, g.edges, NOW);
-    expect(applyEdgeStates(g, states, ["Street Manager"])).toBeGreaterThan(0);
-    const closed = g.edges.find((e) => e.live?.status === "closed" && Date.parse(e.live.validFrom) <= NOW.getTime() && Date.parse(e.live.validUntil) > NOW.getTime())!;
+    // A moment inside each closure in the file, so the test follows the weekly refresh (DATA-52).
+    const closures = file.works.filter((w) => w.footway === "closed");
+    expect(closures.length).toBeGreaterThan(0);
+    let closed: (typeof g.edges)[number] | undefined;
+    let during = DRY;
+    for (const c of closures) {
+      const at = new Date(Date.parse(c.start) + 60_000);
+      applyEdgeStates(g, worksStates(file.works, g.edges, at), ["Street Manager"]);
+      closed = g.edges.find((e) => e.live?.status === "closed" && Date.parse(e.live.validFrom) <= at.getTime() && Date.parse(e.live.validUntil) > at.getTime());
+      if (closed) {
+        during = { ...DRY, now: at };
+        break;
+      }
+    }
     expect(closed).toBeTruthy();
-    expect(evaluateEdge(closed, true, PRESETS.walking, DRY).cost).toBe(Infinity);
-    const after = { ...DRY, now: new Date(Date.parse(closed.live!.validUntil) + 60_000) };
-    expect(evaluateEdge(closed, true, PRESETS.walking, after).cost).toBeLessThan(Infinity);
+    expect(evaluateEdge(closed!, true, PRESETS.walking, during).cost).toBe(Infinity);
+    const after = { ...DRY, now: new Date(Date.parse(closed!.live!.validUntil) + 60_000) };
+    expect(evaluateEdge(closed!, true, PRESETS.walking, after).cost).toBeLessThan(Infinity);
   });
 
   it("never touches rail or lift edges", () => {
