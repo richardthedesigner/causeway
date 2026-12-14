@@ -6,6 +6,11 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-14 (faster route searches)
+
+SPEED-15, PR #123. D-105.
+- **Route plans 29 to 36% faster**, same routes: searches use node positions and typed arrays. Edinburgh's slowest plan 1.29 to 0.78 s unslowed.
+
 ## 2026-12-14 (addresses by street)
 
 SPEED-22, PR #122. D-104.
