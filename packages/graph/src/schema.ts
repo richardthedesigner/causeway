@@ -221,6 +221,8 @@ export interface GraphEdge {
   attrs: EdgeAttrs;
   live?: LiveState;
   osmWayId?: number;
+  /** Road traffic noise beside this edge, LAeq,16h in dB (Defra strategic noise maps, England Round 4; DATA-42). Set when the city loads; absent where not mapped. */
+  noiseDb?: number;
   /** Stable reference for non-OSM edges, e.g. "board:jubilee:940GZZLUCYF", so live feeds can find them. */
   ref?: string;
   /** A path shared with cycles (OSM bicycle=designated or yes without segregated=yes). */

@@ -6,7 +6,7 @@
 import { confidence, haversine, isKnown, type Graph, type GraphEdge, type GraphNode, type NoteSignal, type CommunitySignal } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import { levelAccessAdvice } from "./boarding.js";
-import { baseSpeed, darkCost, DRY, entranceVerdict, evaluateEdge, evaluateNode, needsStepFree, surfaceLabel, type Conditions, type EdgeContext, type EntranceVerdict, type Evaluation, type Reason } from "./cost.js";
+import { baseSpeed, darkCost, DRY, LOUD_DB, entranceVerdict, evaluateEdge, evaluateNode, needsStepFree, surfaceLabel, type Conditions, type EdgeContext, type EntranceVerdict, type Evaluation, type Reason } from "./cost.js";
 
 interface Arc {
   edge: GraphEdge;
@@ -821,7 +821,7 @@ export function toGeoJSON(r: Route, props: Record<string, unknown> = {}) {
 // ------------------------------------------------------------- trade-offs
 
 export interface Tradeoff {
-  id: "smoother" | "gentler" | "more-certain" | "more-benches" | "more-toilets";
+  id: "smoother" | "gentler" | "more-certain" | "more-benches" | "more-toilets" | "quieter";
   label: string;
   /** null when no route exists with this constraint: we say so rather than hide it. */
   route: Route | null;
@@ -833,6 +833,14 @@ export interface Tradeoff {
  * but "the one without setts" and "the one that's less steep". For each soft
  * cost on the chosen route, make it hard and see what that costs.
  */
+/** Metres of a route beside road noise of LOUD_DB or more. */
+export function loudM(r: Route): number {
+  return r.steps.reduce((t, s) => t + (s.edge.noiseDb != null && s.edge.noiseDb >= LOUD_DB ? s.edge.lengthM : 0), 0);
+}
+/** Offer a quieter way when the chosen one has this much beside loud traffic; priced as the visual-impairment preset prices shared paths. */
+const QUIETER_MIN_M = 150;
+const QUIETER_PER_100M_S = 60;
+
 export function tradeoffs(router: Router, chosen: Route, from: GraphNode, to: GraphNode, p: Profile, c: Conditions = DRY): Tradeoff[] {
   const dist = (m: number) => formatDistance(m, distanceUnit(p));
   const sum = summarise(chosen, c.now);
@@ -914,6 +922,13 @@ export function tradeoffs(router: Router, chosen: Route, from: GraphNode, to: Gr
             : `Longest stretch without one ${dist(best.gap)} instead of ${dist(gap)}. Adds ${mins(best.r)} min.`,
       });
     }
+  }
+  // Road noise (DATA-42): offered when the chosen way spends a while beside loud traffic and this person hasn't asked for quiet already.
+  const loud = loudM(chosen);
+  if (loud >= QUIETER_MIN_M && !p.loudPer100mS) {
+    const r = router.route(from, to, { ...p, loudPer100mS: QUIETER_PER_100M_S }, c);
+    const l2 = r ? loudM(r) : Infinity;
+    if (r && l2 <= loud * 0.7) out.push({ id: "quieter", label: "Quieter streets", route: r, message: `${l2 < 20 ? "Almost none" : dist(l2)} beside loud traffic instead of ${dist(loud)}. Adds ${mins(r)} min.` });
   }
   if (sum.unknownM > 0) {
     const r = router.route(from, to, { ...p, uncertaintyTolerance: 0 }, c);

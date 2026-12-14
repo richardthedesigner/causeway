@@ -1,11 +1,13 @@
 "use client";
-import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Toilet, Trees, Undo2 } from "lucide-react";
+import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
 import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BusDepartures } from "@/components/BusDepartures";
+import { TubeCrowding } from "@/components/TubeCrowding";
+import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
@@ -80,6 +82,10 @@ interface Props {
   toilets: ReturnType<typeof toiletsAlong> | null;
   /** Live bus departures exist for this city (TfL in London). */
   liveBuses: boolean;
+  /** TfL taxi ranks for this city (London, DATA-43): the fallback when no route fits. */
+  taxiRanks?: string;
+  /** Cool Spaces close to the chosen route, during a heat health alert (DATA-45). */
+  coolSpaces?: { name: string; m: number; facts: string[] }[] | null;
   /** Save the destination as home, work or a name (FEAT-04). */
   save?: React.ReactNode;
   onStart: () => void;
@@ -284,7 +290,7 @@ export function RoutePanel(props: Props) {
           }
           whatYouCanDo={
             result.status === "none" ? (
-              <NoFit v3 unit={unit} result={result} to={to} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
+              <NoFit v3 unit={unit} result={result} to={to} from={from} taxiRanks={props.taxiRanks} leaveAt={conditions.leaveAt ?? null} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
             ) : null
           }
         />
@@ -353,7 +359,7 @@ export function RoutePanel(props: Props) {
       ) : null}
 
       {result?.status === "none" && !v3Route ? (
-        <NoFit unit={unit} result={result} to={to} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
+        <NoFit unit={unit} result={result} to={to} from={from} taxiRanks={props.taxiRanks} leaveAt={conditions.leaveAt ?? null} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
       ) : null}
 
       {result?.status === "ok" && sel ? (
@@ -540,6 +546,27 @@ export function RoutePanel(props: Props) {
 
             <BusDepartures legs={sel.busLegs} live={props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now"} />
 
+            <TubeCrowding legs={sel.tubeLegs ?? []} leaveAt={conditions.leaveAt ?? null} live={leaveLabel(conditions.leaveAt ?? null) === "now"} />
+
+            {props.coolSpaces?.length ? (
+              <section aria-labelledby="cool-h" className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
+                <h2 id="cool-h" className="m-0 flex items-center gap-2 text-lg font-bold">
+                  <Snowflake aria-hidden className="size-5" /> Places to cool down
+                </h2>
+                <ul className="m-0 grid list-none gap-2 p-0">
+                  {props.coolSpaces.map((c) => (
+                    <li key={c.name} className="grid gap-0.5">
+                      <span>
+                        <span className="font-bold">{c.name}</span>, {c.m < 30 ? "on the route" : `${formatDistance(c.m, unit)} off the route`}
+                      </span>
+                      {c.facts.length ? <span className="text-sm text-muted">{c.facts.slice(0, 5).join(". ")}.</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="m-0 text-sm text-muted">Cool Spaces from the Greater London Authority: free to go in and rest during the heat alert. Details are what each venue told the GLA.</p>
+              </section>
+            ) : null}
+
             {props.toilets ? <Toilets data={props.toilets} wantM={profile.maxToiletIntervalM} unit={unit} /> : null}
 
             <div className="grid gap-2 [&>*]:min-w-0">
@@ -619,7 +646,7 @@ export function RoutePanel(props: Props) {
  * Nothing fits. Say what's in the way, then what you can do: go as close as
  * you can, or stretch a limit for this journey only. Never a dead end (D-035).
  */
-function NoFit({ unit, result, to, forLabel, alternatives, onUseForTrip, onAllowOnce, onGoClosest, onOpenMode, v3 = false }: { unit: DistanceUnit; result: Extract<PlanResult, { status: "none" }>; to: Place; forLabel?: string; alternatives: NonNullable<Props["alternatives"]>; onUseForTrip?: (id: string) => void; onAllowOnce: Props["onAllowOnce"]; onGoClosest: Props["onGoClosest"]; onOpenMode: () => void; v3?: boolean }) {
+function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternatives, onUseForTrip, onAllowOnce, onGoClosest, onOpenMode, v3 = false }: { unit: DistanceUnit; result: Extract<PlanResult, { status: "none" }>; to: Place; from: Place; taxiRanks?: string; leaveAt: Date | null; forLabel?: string; alternatives: NonNullable<Props["alternatives"]>; onUseForTrip?: (id: string) => void; onAllowOnce: Props["onAllowOnce"]; onGoClosest: Props["onGoClosest"]; onOpenMode: () => void; v3?: boolean }) {
   const b = result.blockers;
   const dist = (m: number) => formatDistance(m, unit);
   const named = b.slice(0, 2).map((x) => `${x.detail} on ${x.name}`);
@@ -691,6 +718,7 @@ function NoFit({ unit, result, to, forLabel, alternatives, onUseForTrip, onAllow
           <span className="font-bold text-accent">Allow for this journey</span>
         </button>
       ) : null}
+      {taxiRanks ? <TaxiFallback url={taxiRanks} from={[from.lon, from.lat]} leaveAt={leaveAt} unit={unit} /> : null}
       <button type="button" onClick={onOpenMode} className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink">
         <span className="font-bold">Check your limits</span>
         <span className="text-sm text-muted">If they&apos;re stricter than you need, a change here applies to every route.</span>

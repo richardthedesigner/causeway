@@ -73,17 +73,22 @@ jobs:
           for a in edinburgh-central newcastle-gateshead london-jubilee; do pnpm build:area "$a" || echo "::warning::graph failed for $a"; done
         continue-on-error: true
       # Keyed to the graphs' OSM ways and nodes, so they follow a rebuild.
-      - name: Council footways and flood areas
+      - name: Council footways, flood areas, road noise and USRNs
         run: |
           pnpm build:footways || echo "::warning::council footways failed"
           pnpm build:floods || echo "::warning::flood areas failed"
+          pnpm build:noise || echo "::warning::road noise failed"
+          pnpm build:usrn || echo "::warning::OS Open USRN failed"
         continue-on-error: true
-      - name: Park gates, OSM notes, the Toilet Map, OpenBenches and bank holidays
+      - name: Park gates, OSM notes, the Toilet Map, OpenBenches, TfL crowding and taxi ranks, Cool Spaces and bank holidays
         run: |
           pnpm build:greenspace || echo "::warning::park gates failed"
           pnpm build:osm-notes || echo "::warning::OSM notes failed"
           pnpm build:toilets || echo "::warning::Toilet Map failed"
           pnpm build:benches || echo "::warning::OpenBenches failed"
+          pnpm build:crowding || echo "::warning::TfL crowding failed"
+          pnpm build:taxis || echo "::warning::TfL taxi ranks failed"
+          pnpm build:cool || echo "::warning::Cool Spaces failed"
           pnpm build:holidays || echo "::warning::bank holidays failed"
         continue-on-error: true
 
@@ -141,6 +146,11 @@ jobs:
             data/places/*.osm-notes.json
             data/places/*.toiletmap.json
             data/places/*.openbenches.json
+            data/places/*.taxi-ranks.json
+            data/places/*.cool-spaces.json
+            data/places/*.noise.json
+            data/places/*.usrn.json
+            data/transit/london/crowding.json
             data/transit/*/bus.json
             data/live/*.works.json
             data/live/*.flood-areas.json

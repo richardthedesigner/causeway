@@ -24,9 +24,9 @@ for (const a of Object.values(AREAS)) {
   const [x0, y0, x1, y1] = a.bbox;
   const lat = (y0 + y1) / 2,
     lon = (x0 + x1) / 2;
-  // A circle round the box, in km, then cut back to the box.
+  // A circle round the box, in km, then cut back to the box. Without a limit the API returns only the nearest 20.
   const km = Math.ceil(haversine([x0, y0], [x1, y1]) / 2 / 1000 + 1);
-  const res = await fetch(`${API}?latitude=${lat}&longitude=${lon}&distance=${km}&created=true`);
+  const res = await fetch(`${API}?latitude=${lat}&longitude=${lon}&distance=${km}&created=true&limit=5000`);
   if (!res.ok) throw new Error(`OpenBenches: HTTP ${res.status} for ${a.name}`);
   const fc = (await res.json()) as { features: Feature[] };
   const benches = fc.features
