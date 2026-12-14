@@ -69,7 +69,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. [Plan](plans/TESTERS.md), drafted 2026-12-13: about £840 with expenses (To confirm). Nothing sent without Richard |
 | WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
 | WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | done (2026-12-13) | Claude | FEAT-11 done, D-094. FEAT-12 (live arrival link) still to do |
-| WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
+| WIN-05 | Arrive by a time | M | next | doing | Claude | FEAT-05. 2026-12-14, `claude/project-thread-1pog7c` |
 | WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
 | WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
 | WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
@@ -165,7 +165,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-02 | Separate road and pavement speeds for road scooters | M | later | done (2026-10-05) | Claude | D-051. Road speed setting is FEAT-18 |
 | FEAT-03 | "Report what's there" from "What we don't know" on a route | M | now | done (2026-10-06) | Claude | D-076. PR #65. One question per gap, prefilled with the street and point. Kept on the phone in the reports list and in Your data until the backend is on (DEF-04) |
 | FEAT-04 | Saved places (home, work, a friend's) | M | now | done (2026-10-05) | Claude | PR #42. D-060. "Save this place" on a route; saved places come first in search, with a verdict. On the phone only, in Your data |
-| FEAT-05 | Arrive by a time, as well as leave at one | M | later | todo | Claude | D-040 built "Leaving later" |
+| FEAT-05 | Arrive by a time, as well as leave at one | M | later | doing | Claude | D-040 built "Leaving later". 2026-12-14, `claude/project-thread-1pog7c` (WIN-05) |
 | FEAT-06 | Changing Places toilets as their own search and route option | M | later | blocked | Claude | Needs a licensed source first (DATA-01, §9) |
 | FEAT-07 | Rest points on the route for people with a rest limit (benches, seats) | M | later | todo | Claude | D-018 |
 | FEAT-08 | Offline city packs: download a city once, with its size shown | L | later | todo | Claude | D-023 caches what's been loaded |
