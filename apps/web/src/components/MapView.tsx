@@ -109,6 +109,9 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       pitchWithRotate: false,
     });
     map.current = m;
+    // `data-map-idle` while nothing is moving or loading, so the screenshot test can wait for a settled map (STAB-30).
+    m.on("idle", () => (m.getContainer().dataset.mapIdle = ""));
+    for (const e of ["movestart", "dataloading"] as const) m.on(e, () => delete m.getContainer().dataset.mapIdle);
     m.on("load", () => {
       const empty = fc([]);
       for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });

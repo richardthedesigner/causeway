@@ -166,6 +166,10 @@ for (const size of SIZES) {
     await page.getByRole("option", { name: /^Causewayside\s+Suggested start/ }).click();
     await page.getByText("Why this way?").waitFor({ timeout: 60_000 });
     await page.waitForTimeout(1500);
+    // The route shot has the map in it: wait until it has stopped moving and loading, then a beat for the
+    // street tags (a DOM layer) to follow, so runs don't differ by where a frame landed (STAB-30).
+    await page.locator("[data-map-idle]").waitFor({ state: "attached", timeout: 20_000 }).catch(() => {});
+    await page.waitForTimeout(400);
     await shoot(page, "route", scheme, size);
 
     await page.getByRole("button", { name: "Add a note about this route" }).click();
