@@ -155,10 +155,14 @@ export async function loadChunkedDtm(
   const queue = [...keys];
   let done = 0;
 
+  const errors: string[] = [];
   const loadOne = async (k: string) => {
     const [cx, cy] = k.split(":").map(Number) as [number, number];
     for (const src of sources) {
-      const r = await src.fetchChunk(cx * CHUNK_M, cy * CHUNK_M).catch(() => null);
+      const r = await src.fetchChunk(cx * CHUNK_M, cy * CHUNK_M).catch((err: unknown) => {
+        errors.push(`${src.label} ${cx * CHUNK_M},${cy * CHUNK_M}: ${(err as Error).message ?? err}`);
+        return null;
+      });
       if (!r) continue;
       const { data: band, px, nodata } = r;
       const ok = (v: number) => v > -100 && v !== nodata && Number.isFinite(v);
@@ -182,6 +186,16 @@ export async function loadChunkedDtm(
     }
   });
   await Promise.all(workers);
+  // A second, gentler pass for chunks that came back empty while a read failed: on a busy runner S3 drops
+  // range reads, and Glasgow's first builds lost a fifth of their chunks that way (WIN-09).
+  if (errors.length) {
+    opts.log?.(`dtm: ${errors.length} failed reads, e.g. ${errors.slice(0, 3).join("; ")}. Retrying empty chunks one at a time`);
+    errors.length = 0;
+    for (const [k, c] of [...chunks]) if (!c) await loadOne(k);
+    if (errors.length) opts.log?.(`dtm: still ${errors.length} failed reads, e.g. ${errors.slice(0, 3).join("; ")}`);
+  }
+  const empty = [...chunks].filter(([, c]) => !c).map(([k]) => k.split(":").map((v) => Number(v) * CHUNK_M).join(","));
+  if (empty.length) opts.log?.(`dtm: no ground in ${empty.length} chunks (SW corners, OSGB): ${empty.slice(0, 30).join(" ")}`);
 
   // Chunks can differ in resolution (Scotland 0.5 m, England 1 m); sample at the finest.
   const at = (e: number, n: number): number | null => {

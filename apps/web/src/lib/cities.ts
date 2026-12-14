@@ -39,7 +39,7 @@ export interface City {
   ukhsaRegion?: { code: string; name: string };
   /** SEPA's Water of Leith level at Murrayfield (Edinburgh, D-066). */
   riverLevel?: boolean;
-  /** Built but not yet open to everyone: only in the picker with the preview flag on (WIN-09, D-113, lib/city-preview.ts). */
+  /** Built but not yet open to everyone: only in the picker with the preview flag on (WIN-09, D-116, lib/city-preview.ts). */
   preview?: true;
   /** Whose bank holidays apply to opening hours (SMALL-01). */
   holidays: HolidayDivision;

@@ -1,5 +1,5 @@
 /**
- * Cities in preview (WIN-09, D-113): built and routable, but left out of the city picker until
+ * Cities in preview (WIN-09, D-116): built and routable, but left out of the city picker until
  * testers show the depth holds and Richard says yes. Glasgow is the first.
  *
  * On when the address has `?preview` (or `?preview=1`), which is then remembered on this phone under
