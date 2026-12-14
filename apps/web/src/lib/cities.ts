@@ -31,6 +31,8 @@ export interface City {
   benches?: string;
   /** TfL taxi ranks (London, DATA-43): the fallback when no route fits. */
   taxiRanks?: string;
+  /** The GLA's Cool Spaces (London, DATA-45): heat refuges in search and, in a heat alert, on the route. */
+  coolSpaces?: string;
   /** UKHSA region for heat and cold health alerts (England only, D-066). */
   ukhsaRegion?: { code: string; name: string };
   /** SEPA's Water of Leith level at Murrayfield (Edinburgh, D-066). */
@@ -119,6 +121,7 @@ export const CITIES: City[] = [
     toiletMap: "places/london-jubilee.toiletmap.json",
     benches: "places/london-jubilee.openbenches.json",
     taxiRanks: "places/london-jubilee.taxi-ranks.json",
+    coolSpaces: "places/london-jubilee.cool-spaces.json",
     holidays: "england-and-wales",
     network: "graph/london-network.json",
     ukhsaRegion: { code: "E12000007", name: "London" },
@@ -130,7 +133,7 @@ export const CITIES: City[] = [
       { id: "westminster-abbey", name: "Westminster Abbey", kind: "Westminster", lon: -0.1275, lat: 51.4994, venue: true },
       { id: "museum-docklands", name: "Museum of London Docklands", kind: "West India Quay", lon: -0.0235, lat: 51.5075, venue: true },
     ],
-    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. ${UKHSA} Park gates: contains OS data © Crown copyright and database right.`,
+    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. ${UKHSA} Cool Spaces: Greater London Authority. Park gates: contains OS data © Crown copyright and database right.`,
   },
 ];
 

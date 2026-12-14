@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Toilet, Trees, Undo2 } from "lucide-react";
+import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
 import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
@@ -84,6 +84,8 @@ interface Props {
   liveBuses: boolean;
   /** TfL taxi ranks for this city (London, DATA-43): the fallback when no route fits. */
   taxiRanks?: string;
+  /** Cool Spaces close to the chosen route, during a heat health alert (DATA-45). */
+  coolSpaces?: { name: string; m: number; facts: string[] }[] | null;
   /** Save the destination as home, work or a name (FEAT-04). */
   save?: React.ReactNode;
   onStart: () => void;
@@ -540,6 +542,25 @@ export function RoutePanel(props: Props) {
             <BusDepartures legs={sel.busLegs} live={props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now"} />
 
             <TubeCrowding legs={sel.tubeLegs ?? []} leaveAt={conditions.leaveAt ?? null} live={leaveLabel(conditions.leaveAt ?? null) === "now"} />
+
+            {props.coolSpaces?.length ? (
+              <section aria-labelledby="cool-h" className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">
+                <h2 id="cool-h" className="m-0 flex items-center gap-2 text-lg font-bold">
+                  <Snowflake aria-hidden className="size-5" /> Places to cool down
+                </h2>
+                <ul className="m-0 grid list-none gap-2 p-0">
+                  {props.coolSpaces.map((c) => (
+                    <li key={c.name} className="grid gap-0.5">
+                      <span>
+                        <span className="font-bold">{c.name}</span>, {c.m < 30 ? "on the route" : `${formatDistance(c.m, unit)} off the route`}
+                      </span>
+                      {c.facts.length ? <span className="text-sm text-muted">{c.facts.slice(0, 5).join(". ")}.</span> : null}
+                    </li>
+                  ))}
+                </ul>
+                <p className="m-0 text-sm text-muted">Cool Spaces from the Greater London Authority: free to go in and rest during the heat alert. Details are what each venue told the GLA.</p>
+              </section>
+            ) : null}
 
             {props.toilets ? <Toilets data={props.toilets} wantM={profile.maxToiletIntervalM} unit={unit} /> : null}
 

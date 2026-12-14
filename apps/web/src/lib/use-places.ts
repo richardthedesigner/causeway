@@ -5,6 +5,7 @@ import type { Place } from "./plan-types";
 import { buildIndex, type Index, type PlacesFile } from "./search";
 import { mergeStationToilets, type NetworkFile } from "./station-toilets";
 import { mergeToiletMap, type ToiletMapFile } from "./toiletmap";
+import { mergeCoolSpaces, type CoolSpacesFile } from "./cool-spaces";
 
 /** Load a city's search index (places, addresses, postcodes) and merge in the street names from its graph. */
 export function usePlaces(city: City, streets: Place[] | null): Index | null {
@@ -21,6 +22,18 @@ export function usePlaces(city: City, streets: Place[] | null): Index | null {
     fetch(new URL(city.toiletMap, document.baseURI), { signal: ctl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<ToiletMapFile>) : null))
       .then(setLoos)
+      .catch(() => undefined);
+    return () => ctl.abort();
+  }, [city, graphIn]);
+  // The GLA's Cool Spaces (DATA-45), London only: a bonus like the Toilet Map.
+  const [cool, setCool] = useState<CoolSpacesFile | null>(null);
+  useEffect(() => {
+    setCool(null);
+    if (!city.coolSpaces || !graphIn) return;
+    const ctl = new AbortController();
+    fetch(new URL(city.coolSpaces, document.baseURI), { signal: ctl.signal })
+      .then((r) => (r.ok ? (r.json() as Promise<CoolSpacesFile>) : null))
+      .then(setCool)
       .catch(() => undefined);
     return () => ctl.abort();
   }, [city, graphIn]);
@@ -63,8 +76,9 @@ export function usePlaces(city: City, streets: Place[] | null): Index | null {
       const index = buildIndex(file, streets);
       mergeToiletMap(index, loos);
       mergeStationToilets(index, network);
+      mergeCoolSpaces(index, cool);
       setIndex(index);
     }
-  }, [file, failed, streets, loos, network]);
+  }, [file, failed, streets, loos, network, cool]);
   return index;
 }

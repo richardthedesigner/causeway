@@ -43,6 +43,7 @@ import { SavePlace } from "@/components/SavePlace";
 import { useNotes } from "@/lib/use-notes";
 import { hoursText, setBankHolidays } from "@/lib/opening-hours";
 import { toiletsAlong } from "@/lib/toilets";
+import { coolSpacesNear } from "@/lib/cool-spaces";
 import { usePlaces } from "@/lib/use-places";
 import { departure, usePlanner, type Conditions } from "@/lib/use-planner";
 
@@ -473,6 +474,8 @@ export default function Home() {
     return typeof document === "undefined" || mapCity !== city.id ? null : { url: u(city.basemap), key: city.id, glyphs: u("fonts/glyphs.json"), center: [city.start.lon, city.start.lat] as [number, number] };
   }, [city, mapCity]); // eslint-disable-line react-hooks/exhaustive-deps
   const selectedRoute = routes.find((r) => r.id === selected) ?? routes[0] ?? null;
+  // A heat health alert in force (DATA-45): name the Cool Spaces close to the route.
+  const coolSpaces = useMemo(() => (index && selectedRoute && view === "route" && planner.healthAlert.state === "ok" && planner.healthAlert.alert?.kind === "heat" ? coolSpacesNear(index, selectedRoute.coords, 250, routeProfile.maxSteps === 0) : null), [index, selectedRoute, view, planner.healthAlert, routeProfile]);
   const toilets = useMemo(() => (index && selectedRoute && view === "route" ? toiletsAlong(index, selectedRoute.coords, 80, passingAt(selectedRoute, departure(conditions))) : null), [index, selectedRoute, view, conditions]);
   const entrances = useMemo(() => (result?.status === "ok" ? result.entrances.map((e) => ({ lon: e.lon, lat: e.lat, ok: e.verdict.passable })) : []), [result]);
 
@@ -849,6 +852,7 @@ export default function Home() {
           worksCovered={!!city.works}
           liveBuses={city.liveLifts}
           taxiRanks={city.taxiRanks}
+          coolSpaces={coolSpaces}
           save={
             to.id.startsWith("closest:") ? undefined : (
               <SavePlace key={to.id} v3={v3} saved={saved.find((x) => x.place.id === to.id)} onSave={(label) => setSaved(savePlace(city.id, label, to))} onRemove={() => setSaved(unsavePlace(city.id, to.id))} />
