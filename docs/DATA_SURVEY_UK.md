@@ -439,3 +439,22 @@ Researched 2026-10-08 for FEAT-42. Plan and safety rules: [plans/SAFE_SPACES.md]
 | SIMD, police.uk crime | OGL | | Deprivation, crime | **no** (D-085) | V |
 | Queering the Map; Grindr and similar | None / terms forbid | | | **no**: exposes people | S |
 
+
+## 13. Ireland: first look
+
+Researched 2026-12-13 (DATA-47) from catalogue pages and search, so mostly **S**. Only matters if Causewayside goes to Dublin. Northern Ireland is in §5. Ireland's government portal (data.gov.ie) defaults to CC BY 4.0, but check each dataset.
+
+| Source | Licence | Coverage | Adds | Verdict | V/S |
+|---|---|---|---|---|---|
+| **NTA GTFS and GTFS-Realtime** (data.gov.ie `nta-gtfs`; developer.nationaltransport.ie) | CC BY 4.0; free key for realtime | All of Ireland: buses, Luas, Irish Rail and DART | Timetables daily, live trip updates and vehicle positions. Wheelchair fields to confirm: the download host is blocked from the cloud container | keep | S |
+| **GSI Open Topographic LiDAR** | CC BY 4.0 | Island of Ireland in patches; 1 m (GSI), 2 m (OPW, TII), some 0.13 to 0.25 m | Slopes, same pipeline as EA and SRSP | keep | S |
+| **NYU 2015 Dublin aerial laser scan** (NYU archive, `2451/38684`) | CC BY 4.0 | 2 km² of central Dublin, about 1.4 billion points (roughly 700 per m²) | Dense enough for kerbs, which no UK open LiDAR is. From March 2015, so check against today | trial | S |
+| **OPW waterlevel.ie** | CC BY 4.0; stations 00001 to 41000 may be republished; courtesy email to OPW | Ireland's river gauges, every 15 minutes, GeoJSON, no key | Riverside paths (Liffey, Dodder), as SEPA and EA levels | keep | S |
+| **Met Éireann warnings** (JSON, RSS, CAP) | Met Éireann open data licence: CC BY 4.0 basis, warnings shown unaltered and kept current | Ireland | As Met Office warnings | keep (show the text as given) | S |
+| Dublin City Council: disabled bays, street lighting poles, public toilets (location and hours only), café table and chair licences (CSV, yearly; snapshot from 2021), pedestrian counters (EcoCounter, every 15 minutes, key on the page) | CC BY 4.0 | Dublin City | Drop-off near destinations, "probably lit", toilets, pavement obstructions, quiet times | keep (expansion) | S |
+| Tailte Éireann buildings (High Value Dataset, January 2026) | Not stated on the page | Ireland | Building footprints | ask | S |
+| Dublin Wheel Chair Access Guide | CC BY 4.0 | Dublin venues | Data stops in 2013 | drop | S |
+| MapRoad Roadworks Licensing System (Road Management Office) | Not open: shared with public bodies only | Ireland, daily | Road opening licences | partner | S |
+| Irish Rail lifts and escalators | No feed; alerts on station pages updated weekly | Irish Rail | Elevator Uptime claims a status feed; not found | partner | S |
+
+**Not found in Ireland:** open roadworks with coordinates, live lift status for Irish Rail or Luas, a Changing Places list, dropped-kerb or tactile paving data, pavement widths. Crowd4Access (Insight Centre) mapped footpath accessibility in Cork by volunteers in 2021; whether its data is open is to confirm.
