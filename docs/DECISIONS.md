@@ -1254,3 +1254,13 @@ After D-102, Edinburgh's search index (1.30 MB gzipped) was the next biggest fil
 - **Only the web copy.** `data/places/` is unchanged. The build writes `places/<area>.pack.json.gz`; the app still reads an unpacked file.
 - **Results:** Edinburgh 1.30 to 0.95 MB (-27%), Newcastle 0.21 to 0.17 MB, London 0.11 to 0.09 MB. Short of SPEED-05's 600 KB target, which needs changes to the data (SPEED-22).
 - The service worker drops the old unpacked copies it cached.
+
+## D-104 Addresses listed by street in the search index download
+
+**Decided** (reversible). 2026-12-14. SPEED-22, PR #122. Code: `orderAddresses` in `packages/graph/src/pack.ts`, `apps/web/scripts/copy-graphs.mjs`.
+
+- The web copy of each index lists addresses by street (house numbers ignored, however they're written), then south to north. Neighbours sit together, so the coordinate steps of D-103 are short and street names repeat close by.
+- Edinburgh 0.95 to 0.88 MB gzipped. Newcastle and London change by under 200 bytes.
+- **Search is unaffected.** The old order was OpenStreetMap's object order, which meant nothing. Search only falls back on file order for exact score ties, and 21 test searches (house numbers, streets, categories, postcodes) gave the same results in the same order.
+- `data/places/` is unchanged.
+- SPEED-05's 600 KB target is dropped. What is left is data the app shows (names, addresses, access tags, ids for saved places), and the index loads after "Where to?" (D-077), so trimming it further buys little.

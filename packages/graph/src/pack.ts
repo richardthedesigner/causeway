@@ -207,3 +207,18 @@ export function unpackPlaces<T>(p: PackedPlaces): T {
   }
   return index as T;
 }
+
+/** The street of an address, without its house numbers: "41 - 43 Grove Street" and "13A; 14 Grange Court" give "Grove Street" and "Grange Court". */
+const street = (n: string) => n.replace(/^(?:\d+\w*(?:\s*[-,;&/]\s*|\s+-\s+|,\s*)?)+\s*/, "");
+
+/**
+ * Addresses by street, then south to north (SPEED-22, D-104). Neighbours along a street sit
+ * together, so their coordinate steps are short and their names repeat: Edinburgh's index is 73 KB
+ * smaller. The file's own order was OpenStreetMap's object order, which meant nothing; search breaks
+ * exact ties by it, and street order is at least a readable one. Returns a new list.
+ */
+export function orderAddresses<T extends { n: string; y: number }>(list: T[]): T[] {
+  const keyed = list.map((a) => [street(a.n), a] as const);
+  keyed.sort(([sa, a], [sb, b]) => (sa < sb ? -1 : sa > sb ? 1 : a.y - b.y));
+  return keyed.map(([, a]) => a);
+}
