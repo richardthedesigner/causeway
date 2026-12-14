@@ -1159,3 +1159,57 @@ Rest stops come from OSM's `amenity=bench`, and many benches aren't mapped. Open
 - **Freshness.** It arrives with the weekly refresh (`data-refresh.yml`). openbenches.org is blocked from the cloud build container, so the first file comes from the first refresh. Until then the app uses OSM's benches alone, as before.
 
 **Rejected:** importing OpenBenches into OSM ourselves (that is a community import with its own process); showing inscriptions.
+
+## D-097 TfL crowding on Tube legs
+
+**Decided** (reversible). 2026-12-14. DATA-40, PR #118. Code: `scripts/build-crowding.ts`, `apps/web/src/lib/crowding.ts`, `components/TubeCrowding.tsx`.
+
+A full platform and a full train matter more to someone using a wheelchair, or who finds crowds hard, than to anyone else: the wheelchair space may be taken and there is no room to wait. Google shows "usually busy" for venues, not for the station you change at.
+
+- **Usual crowding, weekly.** `pnpm build:crowding` stores TfL's profile for each Tube station on our network: 96 bands of 15 minutes a day, as a share of that station's own busiest normal time. TfL publishes it for the Tube only, so DLR legs say nothing.
+- **TfL's bands.** Under 40% quiet, under 70% busy, otherwise very busy (survey §4.3).
+- **When you get there, not when you leave.** The walk to the station counts. When it's busy, the first leave time within the hour that reaches the station a level quieter is offered, rounded up to 5 minutes. Nothing quieter in the hour: nothing is offered.
+- **Live when leaving now**, labelled as live, refreshed every 2 minutes, straight from TfL's CORS-enabled endpoint.
+
+**Rejected:** routing around busy stations (we only have stations on one line, so there's no other way to route); showing a chart (one sentence answers the question).
+
+## D-098 Taxi ranks and Cabwise when no route fits
+
+**Decided** (reversible). 2026-12-14. DATA-43, PR #118. Code: `scripts/build-taxi-ranks.ts`, `apps/web/src/lib/taxi.ts`, `components/TaxiFallback.tsx`.
+
+"No route fits" should never be the end. Every licensed London black cab has a ramp and takes a wheelchair, so in London the next step is a cab.
+
+- **Working ranks only**, cut to the London area with a small margin: rest and refreshment ranks are for drivers on a break. 97 ranks.
+- **Open at your leave time.** TfL's hours ("24 hours", "18:30 - 06:30", "Fri - Sat") are read, overnight hours included. Hours we can't read (events only) are shown as TfL words them, never claimed open. Nearest two within 1.5 km of your start.
+- **Cabwise**: up to two minicab firms near you that tell TfL they have wheelchair accessible cars, with a number to call, fetched live. Labelled as what the firms say.
+
+## D-099 The GLA's Cool Spaces
+
+**Decided** (reversible). 2026-12-14. DATA-45, PR #118. Code: `scripts/build-cool-spaces.ts`, `apps/web/src/lib/cool-spaces.ts`.
+
+- **In search**, as "Cool Space, tier 1" or "tier 2", with what each venue told the GLA: wheelchair access first, toilets, water, seats, hours (as free text) and address. Tier 1 venues meet the GLA's access and hours criteria; tier 2 may not.
+- **On the route only during a UKHSA heat alert**: up to three within 250 m of the line. For wheelchair, powerchair and scooter users, venues that say they aren't accessible are left out.
+- **Licence not stated** on the London Datastore. The Datastore says its data can be used freely, and the GLA pointed an FOI requester to it as public. Credited to the Greater London Authority; Richard to confirm (OPEN_ITEMS).
+- Rebuilt weekly; the GLA updates the list once a year.
+
+## D-100 Road noise and "Quieter streets"
+
+**Decided** (reversible). 2026-12-14. DATA-42, PR #118. Code: `scripts/build-noise.ts`, `apps/web/src/lib/noise.ts`, `packages/router/src/cost.ts` (`loudCost`), `router.ts` (`tradeoffs`).
+
+Autistic people and others with sensory sensitivity often avoid main roads for the noise. Defra's strategic noise maps (England Round 4, OGL v3) model road noise on a 10 m grid.
+
+- **The metric**: LAeq,16h (07:00 to 23:00), 4 m above the ground. Each outdoor walking edge gets the energy average of samples every 5 m; unmapped samples count as 50 dB. Kept from 55 dB. A separate layer keyed like the council footways (D-008).
+- **Loud is 65 dB and up.** The WHO's 2018 guideline for road traffic is 53 dB Lden, so 65 is well past it; a lower line would mark most of central London.
+- **A preference, never a verdict.** With `loudPer100mS` set, loud stretches cost half the price at 65 dB, the full price at 70 and one and a half at 75 and over. Noise never closes a street.
+- **Offered, not imposed.** No preset asks for quiet. When the chosen route has 150 m or more beside loud traffic, "Quieter streets" is offered as a trade-off, priced at 60 s per 100 m, and only when it cuts the loud distance by at least 30%.
+- **Data**: Defra's WCS answers HTTP 429 to the cloud container, so the first files come from the weekly refresh. Until then each English city loads an empty layer and no option is offered. Scotland is DATA-50.
+
+## D-101 OS Open USRN as the join key
+
+**Decided** (reversible). 2026-12-14. DATA-46, PR #118. Code: `scripts/build-usrn.ts`, `usrn-extract.py`, `usrn-lib.ts`.
+
+Street Manager, the Scottish Road Works Register, council layers and pavement licences carry a USRN. Matching each to our pavements by distance is a guess; matching by USRN is exact once each pavement knows its street.
+
+- **Each walking edge takes the USRN of the nearest street centre line within 20 m that runs the same way** (within 30 degrees), voted on at its quarter, middle and three-quarter points. Edges that cross a street, or are far from one, get none.
+- `data/places/<area>.usrn.json`, keyed "<osm way>:<from node>:<to node>", rebuilt after the graphs. Not loaded by the app yet: DATA-48 uses it for works.
+- **Data**: OS serves the GB GeoPackage (about 300 MB) from Azure blob storage, which the cloud container can't reach. The first files come from the weekly refresh.

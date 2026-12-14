@@ -26,6 +26,17 @@ FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps y
 - **Bug fixed**: the page handed the map a new route list at every position fix, so it reframed the whole route each time and never followed you, in either design.
 - The bearing comes from the route, not the compass, and only changes when the way has turned by more than 12 degrees.
 
+## 2026-12-14 (TfL crowding, taxi ranks, Cool Spaces, road noise, USRN)
+
+DATA-40, DATA-42, DATA-43, DATA-45, DATA-46, PR #118. D-097 to D-101.
+- **How busy** on Tube legs: usually quiet, busy or very busy when you reach the station, the first quieter leave time within the hour, and TfL's live reading when leaving now. `pnpm build:crowding`.
+- **Take a black cab** when no route fits in London: the nearest open taxi ranks, and Cabwise minicab firms with wheelchair cars. `pnpm build:taxis`.
+- **Cool Spaces** in London search, and "Places to cool down" on the route during a heat alert. `pnpm build:cool`.
+- **Quieter streets**: Defra road noise per edge and a trade-off when a route has 150 m or more beside loud traffic. `pnpm build:noise`. Data comes with the weekly refresh.
+- **OS Open USRN** per walking edge, the join key for works and council layers. `pnpm build:usrn`. Data comes with the weekly refresh.
+- **Fixed**: OpenBenches returned only the nearest 20 benches without a `limit`. Now 687 in Edinburgh, 128 in London, 2 in Newcastle, committed so the app and e2e no longer 404.
+- **Checks**: typecheck, tests (15 new), knip, web build, a11y, e2e.
+
 ## 2026-12-13 (OpenBenches, new data rows, Ireland)
 
 DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.

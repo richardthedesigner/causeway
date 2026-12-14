@@ -331,7 +331,7 @@ export function weatherCosts(e: GraphEdge, base: Evaluation, p: Profile, c: Cond
 export const LOUD_DB = 65;
 
 /**
- * Beside loud road traffic, for those who asked for quieter streets (DATA-42, D-099), priced per 100 m and
+ * Beside loud road traffic, for those who asked for quieter streets (DATA-42, D-100), priced per 100 m and
  * rising with the noise: half the price at 65 dB, the full price at 70, one and a half at 75 and over.
  * A preference only: noise never closes a street or makes it unknown.
  */
