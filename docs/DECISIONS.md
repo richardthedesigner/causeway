@@ -1094,6 +1094,7 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 - **Dots mean one thing.** Rides become a solid ink line as wide as the walked line; dotted is only "nobody has measured" (and steps, in tomato). A critic found the old dotted ride line read as unmeasured ground.
 - **The base map goes warm** (paper, soft green parks, quiet labels at 4.8:1 or more) so the route's fills lead. The high-contrast map is unchanged.
 - **Addendum, 2026-12-13 (FEAT-74, 89, 90):** focusing or hovering a band in the list lights its stretch on the map: a soft halo in the focus colour under the line, its tag placed first and outlined, and the camera moves only if the stretch is out of view. The list and the map talk through `lib/band-focus.ts`, so `RouteUnfold` is untouched. When several things are in the way, the one tag says how many more ("34 steps + 5 more", short enough to sit beside the stone on a phone at 200% text) rather than leaving red dots unexplained. Toilets become "WC" chips in the tag layer, placed after the tags and dropped where they would cover one; the canvas toilet symbols are hidden in v3. Tag effects never use `scale` or `rotate`, since those multiply the inline translate that places them.
+- **Addendum, 2026-12-14 (FEAT-97, FEAT-98): one language with the bar.** On the map, as on On the street's bar, measured ground is neutral ink, ground nobody has measured is saffron hatched (the line, its tag and the old white-dashed overlay alike), what's in the way is solid tomato, and a ride is ink broken by paper dashes. Colour now means a verdict and nothing else; this replaces the mint walked line and the saffron dots above. Tags keep off the route line (`lineBoxes`); only the destination, what's in the way, unmeasured ground and the lit band may cross it rather than go missing. Raised by the FEAT-88 critic. Reverse by restoring the v3 branch of the theme effect in `MapView.tsx`.
 
 ## D-091 Design v3 navigation: the way ahead as bands (the ribbon)
 
@@ -1144,3 +1145,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 **Rejected:** a short-link service (a server and a store of everyone's journeys); putting the device type in the link (health data in a URL that gets forwarded and logged).
 
 
+
+## D-095 OpenBenches joins the rest stops
+
+**Decided** (reversible). 2026-12-13. DATA-37, PR #115. Code: `scripts/build-openbenches.ts`, `apps/web/src/lib/openbenches.ts`.
+
+Rest stops come from OSM's `amenity=bench`, and many benches aren't mapped. OpenBenches is a crowd-sourced UK map of photographed benches (CC BY-SA 4.0; 918 in Edinburgh, 2,283 in London and 28 in Newcastle in October, survey §4.4). Google has no bench data, so a "bench at least every 50 m" route is one it can't plan.
+
+- **A separate share-alike layer** (D-008). `pnpm build:benches` cuts it to each city as `data/places/<area>.openbenches.json`, which carries its own licence. It never enters the ODbL graph file. The worker adds the benches to the in-memory graph before the router indexes rest stops.
+- **OSM wins.** A bench OpenBenches says came from OSM, or one within 10 m of an OSM bench, is skipped. The rest count as mapped benches for "More benches" and "a bench at least every…". Each carries its OpenBenches id and the date it was added.
+- **Position only.** Inscriptions name private people and add nothing to a route, so the build drops them.
+- **Credit** in each city's line: "Extra benches: OpenBenches contributors (CC BY-SA 4.0)".
+- **Freshness.** It arrives with the weekly refresh (`data-refresh.yml`). openbenches.org is blocked from the cloud build container, so the first file comes from the first refresh. Until then the app uses OSM's benches alone, as before.
+
+**Rejected:** importing OpenBenches into OSM ourselves (that is a community import with its own process); showing inscriptions.

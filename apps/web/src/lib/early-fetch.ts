@@ -18,7 +18,7 @@ import { CITIES, type City } from "./cities";
 
 /** The files the router worker reads while loading a city, in the order it wants them. Shared with `usePlanner`. */
 export const workerFiles = (c: City): string[] =>
-  [c.graph, c.bus, c.footways, c.greenspace, c.osmNotes, c.floods, c.network].filter((f): f is string => !!f);
+  [c.graph, c.bus, c.footways, c.greenspace, c.osmNotes, c.benches, c.floods, c.network].filter((f): f is string => !!f);
 
 const CITY_KEY = "causewayside.city.v1";
 

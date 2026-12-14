@@ -32,6 +32,7 @@ import {
 } from "@causeway/router";
 import type { Check, Place, PlannedRoute, PlanResult, RouteStrip, WorkerRequest, WorkerResponse } from "./plan-types";
 import { parkGates, type GreenspaceFile } from "./greenspace";
+import { addOpenBenches, type OpenBenchesFile } from "./openbenches";
 import { withLines } from "./map-tags";
 import { streetBands } from "./street-bands";
 import { doorFirst } from "./destination";
@@ -104,7 +105,7 @@ async function get(url: string): Promise<Response> {
   return body ? new Response(body) : fetch(url);
 }
 
-async function load(url: string, networkUrl: string | undefined, worksUrl: string | undefined, busUrl: string | undefined, footwaysUrl: string | undefined, floodsUrl: string | undefined, greenspaceUrl: string | undefined, osmNotesUrl: string | undefined, demo: Place[]) {
+async function load(url: string, networkUrl: string | undefined, worksUrl: string | undefined, busUrl: string | undefined, footwaysUrl: string | undefined, floodsUrl: string | undefined, greenspaceUrl: string | undefined, osmNotesUrl: string | undefined, benchesUrl: string | undefined, demo: Place[]) {
   // The files that join the graph download alongside it, not one by one after it (SPEED-08, D-077).
   // A bonus file that fails reads as null; the rail network still fails the load, as before.
   const side = <T,>(u: string | undefined) => (u ? get(u).then((r) => r.json() as Promise<T>) : null);
@@ -114,7 +115,8 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   const greenspaceP = side<GreenspaceFile>(greenspaceUrl);
   const floodsP = side<FloodAreas>(floodsUrl);
   const networkP = side<TransitNetwork>(networkUrl);
-  for (const p of [busP, footwaysP, osmNotesP, greenspaceP, floodsP, networkP]) p?.catch(() => undefined);
+  const benchesP = side<OpenBenchesFile>(benchesUrl);
+  for (const p of [busP, footwaysP, osmNotesP, greenspaceP, floodsP, networkP, benchesP]) p?.catch(() => undefined);
   const res = await get(url);
   if (!res.ok || !res.body) throw new Error(`graph: HTTP ${res.status}`);
   // Hosts that won't serve .gz get the same bytes as base64 text (the private preview build).
@@ -145,6 +147,14 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
       osmNotes = await osmNotesP;
     } catch {
       /* no notes: nothing extra to say */
+    }
+  }
+  // OpenBenches fills benches OSM lacks, before the router indexes rest stops (DATA-37). Missing: OSM's benches alone.
+  if (benchesUrl) {
+    try {
+      addOpenBenches(graph, await benchesP);
+    } catch {
+      /* the layer is a bonus */
     }
   }
   greenspace = null;
@@ -521,7 +531,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     if (m.type === "file") handedSlot(m.url).resolve(m.body);
     else if (m.type === "init") {
       for (const u of m.handed ?? []) handedSlot(u);
-      await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.places);
+      await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.benchesUrl, m.places);
     }
     else if (m.type === "floods") {
       if (!graph || !floodAreas) return;

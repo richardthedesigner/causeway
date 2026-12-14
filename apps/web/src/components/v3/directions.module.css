@@ -231,7 +231,19 @@
 /* The board: Signal's rows, on the sheet's ground. The row that decides it is inverted. */
 .stBoardWrap { position: relative; margin-top: 1.25rem; }
 .stBoard { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--st-rule); }
-.stRow { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 20px; border-bottom: 1px solid var(--line); }
+.stRow { display: grid; border-bottom: 1px solid var(--line); }
+.stRowBtn { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.5rem 20px; text-align: left; color: inherit; background: none; border: 0; font: inherit; cursor: pointer; }
+div.stRowBtn { cursor: default; }
+.stRowBtn:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+/* The stretch lit on the map: a bar down its edge, and its segment in the bar raised. */
+.stRow[data-lit] .stRowBtn { box-shadow: inset 6px 0 0 currentColor; }
+.stSeg { cursor: pointer; transition: transform 160ms ease-out; }
+.stSeg[data-lit] { transform: scaleY(1.45); }
+@media (prefers-reduced-motion: reduce) { .stSeg { transition: none; } }
+.stArrive { margin: 0.25rem 0 0; font-size: 1rem; color: var(--st-muted); }
+/* "Tell us" on the unknown row: the loop that turns unknown ground into measured (D-084). */
+.stTell { justify-self: start; min-height: 2.75rem; margin: -0.25rem 20px 0.625rem; padding: 0 1rem; border-radius: 999px; background: var(--caution-fill); color: #111110; font-weight: 700; border: 0; }
+.stTell:focus-visible { outline: 3px solid var(--caution-fill); outline-offset: 3px; }
 .stName { display: grid; min-width: 0; flex: 1; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; line-height: 1.05; overflow-wrap: anywhere; }
 .stName small { margin-top: 0.2rem; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 400; font-stretch: 100%; line-height: 1.25; color: var(--st-muted); }
 .stScale { display: block; height: 4px; margin-top: 0.35rem; background: currentColor; }
