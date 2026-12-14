@@ -1215,7 +1215,7 @@ Autistic people and others with sensory sensitivity often avoid main roads for t
 - **Loud is 65 dB and up.** The WHO's 2018 guideline for road traffic is 53 dB Lden, so 65 is well past it; a lower line would mark most of central London.
 - **A preference, never a verdict.** With `loudPer100mS` set, loud stretches cost half the price at 65 dB, the full price at 70 and one and a half at 75 and over. Noise never closes a street.
 - **Offered, not imposed.** No preset asks for quiet. When the chosen route has 150 m or more beside loud traffic, "Quieter streets" is offered as a trade-off, priced at 60 s per 100 m, and only when it cuts the loud distance by at least 30%.
-- **Data**: Defra's WCS answers HTTP 429 to the cloud container, so the first files come from the weekly refresh. Until then each English city loads an empty layer and no option is offered. Scotland: D-104.
+- **Data**: Defra's WCS answers HTTP 429 to the cloud container, so the first files come from the weekly refresh. Until then each English city loads an empty layer and no option is offered. Scotland: D-105.
 
 ## D-101 OS Open USRN as the join key
 
@@ -1227,7 +1227,22 @@ Street Manager, the Scottish Road Works Register, council layers and pavement li
 - `data/places/<area>.usrn.json`, keyed "<osm way>:<from node>:<to node>", rebuilt after the graphs. Not loaded by the app yet: DATA-48 uses it for works.
 - **Data**: OS serves the GB GeoPackage (about 300 MB) from Azure blob storage, which the cloud container can't reach. The first files come from the weekly refresh.
 
-## D-102 Works pinned to their street by USRN
+## D-102 The graph downloads packed
+
+**Decided** (reversible). 2026-12-14. SPEED-06, PR #119. Code: `packages/graph/src/pack.ts`, `apps/web/scripts/copy-graphs.mjs`. [Numbers](perf/2026-12-14-speed-06.md).
+
+Edinburgh's graph was 84 MB of JSON, 3.9 MB gzipped: the biggest download before "Where to?" and the biggest parse in the worker. About four fifths of it was provenance (state, source, date, method) repeated on every attribute.
+
+- **Provenance kept once.** Each distinct provenance is stored once in a table; an attribute is written `{"~": [value, row]}`.
+- **Lists of records by column.** A list of 8 or more objects is written one list per key, so like values sit together. Keys that some rows lack are recorded with the rows that lack them (or have them, whichever is shorter), so a missing key stays apart from `null`.
+- **Lossless.** Unpacking gives back an equal graph; a test checks a whole city. Each attribute is its own object again. Rows are built without `delete`, so the router reads them as fast as before (checked with the speed budget's journeys).
+- **Only the web copy.** `data/snapshots/` and every script that reads them are unchanged. The web build packs each snapshot into `graph/<area>.graph.pack.json.gz`; the worker unpacks it, and still loads a plain graph.
+- **Results:** Edinburgh 2.6 MB gzipped (-33%) and 17 MB of text; Newcastle 0.66 to 0.44 MB; London 0.41 to 0.28 MB.
+- The service worker drops the old unpacked copies it cached; everyone downloads each city's graph once more after this change.
+
+**Rejected for now:** brotli (2.5 MB without packing) needs a decoder the browser doesn't reliably have for a `.br` file we serve ourselves; a binary format (typed arrays) would cut more but changes how every package reads the graph.
+
+## D-103 Works pinned to their street by USRN
 
 **Decided** (reversible). 2026-12-14. DATA-48, PR #120. Code: `packages/live/src/works.ts` (`worksStates`, `worksStreets`, `edgeUsrns`), `scripts/works-streets.ts`.
 
@@ -1238,7 +1253,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The street decides**: a works with a USRN reaches its own street's pavements up to 16 m out (24 m for a point works), and never touches a pavement of another street, however close. Pavements with no USRN, and works without one, keep the 8 m rule.
 - **Order**: the refresh builds works before it rebuilds the graphs and USRNs, so works use the previous week's USRN table. The first refresh with USRNs pins nothing; the one after does.
 
-## D-103 OpenBenches and OSM linked by OSM's tag
+## D-104 OpenBenches and OSM linked by OSM's tag
 
 **Decided** (reversible). 2026-12-14. DATA-49, PR #120. Code: `apps/web/src/lib/openbenches.ts`, `packages/graph/src/osm.ts`.
 
@@ -1246,7 +1261,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **OSM keeps the link**: mappers tag a bench `openbenches:id=<id>` ([OSM wiki](https://wiki.openstreetmap.org/Key:openbenches:id)). The graph builder keeps that tag in the bench's details, and the app skips any OpenBenches bench an OSM bench names, however far apart the two positions are, as well as any within 10 m (unchanged).
 - Takes effect when the graphs are next rebuilt.
 
-## D-104 Scotland's road noise for Edinburgh
+## D-105 Scotland's road noise for Edinburgh
 
 **Decided** (reversible). 2026-12-14. DATA-50, PR #120. Code: `scripts/build-noise.ts` (`scotlandGrid`).
 
