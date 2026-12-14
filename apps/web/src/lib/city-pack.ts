@@ -73,7 +73,7 @@ export async function loadSizes(): Promise<Record<string, number>> {
 }
 
 /** Which of these files are cached already, by address, in any of our caches. */
-export async function cached(files: string[]): Promise<boolean[]> {
+async function cached(files: string[]): Promise<boolean[]> {
   return Promise.all(files.map(async (f) => !!(await caches.match(abs(f), { ignoreVary: true }))));
 }
 
