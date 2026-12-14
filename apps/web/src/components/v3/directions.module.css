@@ -241,7 +241,7 @@ div.stRowBtn { cursor: default; }
 .stSeg[data-lit] { transform: scaleY(1.45); }
 @media (prefers-reduced-motion: reduce) { .stSeg { transition: none; } }
 .stArrive { margin: 0.25rem 0 0; font-size: 1rem; color: var(--st-muted); }
-/* The arrival line opens "when you're going" (D-113): ink, as every action is, and a full touch target. */
+/* The arrival line opens "when you're going" (D-114): ink, as every action is, and a full touch target. */
 .stWhen { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--st-ink); text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .stWhen:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
 .stWhenPanel { margin-top: 0.25rem; padding: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--line); }

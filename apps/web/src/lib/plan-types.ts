@@ -42,7 +42,7 @@ export interface PlannedRoute {
   elevation: { d: number; z: number | null }[];
   segments: string[];
   minutesExtra: number;
-  /** Seconds to allow for its rides' waits beyond the average, when arriving by a time (D-113). 0 with no rides. */
+  /** Seconds to allow for its rides' waits beyond the average, when arriving by a time (D-114). 0 with no rides. */
   spareS: number;
   /** Turn-by-turn plan for this route (manoeuvres, hazards, geometry). */
   nav: NavPlan;
@@ -88,7 +88,7 @@ export interface Tradeoff {
   route: PlannedRoute | null;
 }
 
-/** Arriving by a time (WIN-05, D-113): when to leave, and when you'd get there. ISO times. */
+/** Arriving by a time (WIN-05, D-114): when to leave, and when you'd get there. ISO times. */
 export interface PlanTiming {
   arriveBy: string;
   leaveAt: string;
@@ -180,7 +180,7 @@ export type WorkerRequest =
       to: Place;
       profile: Profile;
       conditions: Omit<Conditions, "now"> & { now: string };
-      /** Arrive by this time (WIN-05, D-113): the worker finds when to leave, and plans from then. */
+      /** Arrive by this time (WIN-05, D-114): the worker finds when to leave, and plans from then. */
       arriveBy?: string;
       /** Notes on this device, without photos. Soft signals for the cost model only. */
       notes: UserNote[];

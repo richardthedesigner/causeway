@@ -11,7 +11,7 @@ import { AREAS } from "./areas.js";
 import { CACHE } from "./sources.js";
 
 const ROOT = join(import.meta.dirname, "..");
-const REGION: Record<string, string> = { "edinburgh-central": "scotland", "newcastle-gateshead": "north_east", "london-jubilee": "london" };
+const REGION: Record<string, string> = { "edinburgh-central": "scotland", "glasgow-central": "scotland", "newcastle-gateshead": "north_east", "london-jubilee": "london" };
 /** GTFS route types to add beyond buses and trams: the Metro in Newcastle (London's comes from TfL). */
 const EXTRA_MODES: Record<string, Record<string, string>> = { "newcastle-gateshead": { "1": "metro" } };
 /**
@@ -42,7 +42,7 @@ for (const name of process.argv[2] ? [process.argv[2]] : Object.keys(REGION)) {
   const data = JSON.parse(readFileSync(out, "utf8")) as { stops: Record<string, { facts?: unknown }> };
 
   // Shelter, seat and kerb from OSM, joined on the NaPTAN code that both share.
-  const osmInputs = "file" in area.osm ? [join(CACHE, "Edinburgh.osm.pbf")] : area.osm.apiTiles.map((_, i) => join(CACHE, `${name}-${i}.osm`));
+  const osmInputs = "file" in area.osm ? [join(CACHE, area.osm.pbf)] : area.osm.apiTiles.map((_, i) => join(CACHE, `${name}-${i}.osm`));
   const factsFile = join(CACHE, `${name}.bus-stop-facts.json`);
   execFileSync("python3", [join(ROOT, "scripts/osm-bus-stops.py"), JSON.stringify({ inputs: osmInputs, out: factsFile })], { stdio: "inherit" });
   const facts = JSON.parse(readFileSync(factsFile, "utf8")) as Record<string, unknown>;

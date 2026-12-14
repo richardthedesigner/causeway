@@ -407,11 +407,11 @@ function conditionsOf(r: Omit<Conditions, "now"> & { now: string }): Conditions 
   return { wet: r.wet, ice: r.ice, now, dark: isDark(now, (x0 + x1) / 2, (y0 + y1) / 2), ...(r.gust ? { gust: r.gust } : {}), ...(r.healthAlert ? { healthAlert: r.healthAlert } : {}) };
 }
 
-/** The spare time to allow for each ride's wait when arriving by a time (D-113). */
+/** The spare time to allow for each ride's wait when arriving by a time (D-114). */
 const spareFor = (r: Route, at: Date) => rideSpareSeconds(r.steps.filter((s) => s.forward && s.edge.kind === "board" && s.edge.service).map((s) => busWait(s.edge.service!.perHour, at)));
 
 /**
- * Arrive by a time (WIN-05, D-113): find the latest time to leave with quick single searches, plan in full from then,
+ * Arrive by a time (WIN-05, D-114): find the latest time to leave with quick single searches, plan in full from then,
  * and check the full plan's best route against the time once more (it may end at a door the quick search didn't).
  */
 function planArriving(req: Extract<WorkerRequest, { type: "plan" }>, arriveBy: string): PlanResult {

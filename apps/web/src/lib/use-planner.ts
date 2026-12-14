@@ -15,7 +15,7 @@ export interface Conditions {
   source: string;
   /** Leaving later: the router's clock (bus waits, after dark, works). Absent or past: now. */
   leaveAt?: Date | null;
-  /** Arriving by a time instead (WIN-05, D-113): the worker finds when to leave. Absent or past: leaving now. */
+  /** Arriving by a time instead (WIN-05, D-114): the worker finds when to leave. Absent or past: leaving now. */
   arriveBy?: Date | null;
   /** The strongest gust now, or at the hour you leave (Open-Meteo, D-066). Stays when you set the ground yourself. */
   gust?: { kmh: number; at: string; source: string };

@@ -1,5 +1,5 @@
 /**
- * Arrive by a time (WIN-05, FEAT-05, D-113): find the latest time to leave
+ * Arrive by a time (WIN-05, FEAT-05, D-114): find the latest time to leave
  * that still gets you there by then.
  *
  * A trip's length depends on when it starts (bus waits, timetables, after
@@ -7,7 +7,7 @@
  * plan, move the guess by the difference, plan again. Walking-only trips
  * settle on the first or second try; trips with a ride on them settle in two
  * or three. This is the same fixed-point search journey planners use for
- * "arrive by" on frequency-based timetables (see D-113).
+ * "arrive by" on frequency-based timetables (see D-114).
  *
  * `seconds(leave)` is how long the trip takes leaving then, including the
  * spare time for a ride's wait (`rideSpareSeconds`), or null if there's no
@@ -85,7 +85,7 @@ export function timingFor<T extends { arriveBy: string; leaveAt: string }>(t: T,
   return { ...t, arriveAt: new Date(arrive).toISOString(), spareMin: Math.round(spareS / 60), late: arrive > new Date(t.arriveBy).getTime() + MIN };
 }
 
-/** What the route says when you asked to arrive by a time (D-113). `head` sits under the destination; `detail` with the route's lines. */
+/** What the route says when you asked to arrive by a time (D-114). `head` sits under the destination; `detail` with the route's lines. */
 export function timingWords(t: { arriveBy: string; leaveAt: string; arriveAt: string; spareMin: number; late: boolean }, leavingNow: boolean): { head: string; detail: string | null } {
   const by = clock(t.arriveBy);
   const usual = clock(new Date(new Date(t.arriveAt).getTime() - t.spareMin * 60_000).toISOString());

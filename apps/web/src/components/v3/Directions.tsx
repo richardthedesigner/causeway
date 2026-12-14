@@ -105,9 +105,9 @@ interface WayProps {
   /** Another way that fits, when this one doesn't quite: offered under the answer. */
   better?: { id: string; minutes: number; title: string } | null;
   onSelect?: (id: string) => void;
-  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (D-113). */
+  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (D-114). */
   arrive?: string | null;
-  /** When you're going: leave now, at a time, or arrive by one (D-113). Given, the arrival line opens it. */
+  /** When you're going: leave now, at a time, or arrive by one (D-114). Given, the arrival line opens it. */
   when?: ReactNode;
   /** Opens the report on an unmeasured stretch ("Tell us"). */
   onTellUs?: (u: RouteUnknown) => void;
@@ -261,7 +261,7 @@ function StreetWay(p: Inner) {
     lightBand(i === null ? null : (p.bands[i]?.edgeIds ?? null));
   };
   const unknowns = p.route?.unknowns ?? [];
-  // When you're going (D-113): folded under the arrival line, which opens it, as journey planners do.
+  // When you're going (D-114): folded under the arrival line, which opens it, as journey planners do.
   const [whenOpen, setWhenOpen] = useState(false);
   return (
     <>

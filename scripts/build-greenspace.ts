@@ -15,7 +15,7 @@ import { CACHE, EDINBURGH_OLD_TOWN, cached, toArrayBuffer } from "./sources.js";
 const ROOT = join(import.meta.dirname, "..");
 const URL_ = (tile: string) => `https://api.os.uk/downloads/v1/products/OpenGreenspace/downloads?area=${tile}&format=ESRI%C2%AE+Shapefile&redirect`;
 /** The 100 km squares our areas sit in. */
-const TILES: Record<string, string> = { "edinburgh-central": "NT", "newcastle-gateshead": "NZ", "london-jubilee": "TQ" };
+const TILES: Record<string, string> = { "edinburgh-central": "NT", "glasgow-central": "NS", "newcastle-gateshead": "NZ", "london-jubilee": "TQ" };
 
 await registerOsgb(toArrayBuffer(await cached(EDINBURGH_OLD_TOWN.ostn15.file, EDINBURGH_OLD_TOWN.ostn15.url)));
 const dir = join(CACHE, "ogs");

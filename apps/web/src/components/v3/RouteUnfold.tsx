@@ -174,9 +174,9 @@ interface Props {
   /** Today's card lines that say what changed the route or needs doing, placed under the bands. */
   lines?: ReactNode;
   /** Nothing fits: today's "What you can do", in v3. */
-  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (On the street, D-113). */
+  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (On the street, D-114). */
   arrive?: string | null;
-  /** When you're going, opened from the arrival line (On the street, D-113). */
+  /** When you're going, opened from the arrival line (On the street, D-114). */
   when?: ReactNode;
   /** Opens the report on an unmeasured stretch (On the street's "Tell us"). */
   onReportWhatsThere?: (u: RouteUnknown) => void;

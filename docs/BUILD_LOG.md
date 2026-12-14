@@ -5,11 +5,19 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-14 (arrive by a time)
 
-WIN-05 / FEAT-05, PR #135. D-113. Design v3, behind the flag.
+WIN-05 / FEAT-05, PR #135. D-114. Design v3, behind the flag.
 - **"Leave by 21:39 to arrive by 22:42"**: tap the route's arrival line for "When" (Now, In 30 min, In 1 hour, Leave at, Arrive by).
 - **The worker finds the latest leaving time** that arrives on time, trying a few times because bus waits change through the day, then plans in full from it.
 - **Rides get the whole gap**, not the average wait: "Usually there about 22:31. That allows 10 min for a long wait at the stop." Too late even now says so.
 - Opening hours, toilets and crowding follow the leaving time found. `node scripts/arrive-by-check.mjs` checks it in a browser, with axe, light and dark.
+
+## 2026-12-14 (the proof's slopes hardened)
+
+RES-13, DATA-36, PR #136. D-113. [The proof](research/proof.md).
+- **A LiDAR slope just over someone's limit is "not known", not a barrier.** The margin is 10 cm of height across the window: 1 point over 10 m, 2 points at 5 m. Mapped gradients get none.
+- **A change of level is not a slope.** A short, very steep pitch on otherwise level ground (decks, podiums, quay walls), a short stretch whose baseline reached another level, and a bridge interpolated steeper than 1 in 12 are now not known: 379 stretches in Edinburgh, 110 in Newcastle, 67 in London. `pnpm tsx scripts/mark-level-changes.ts` applied it to the committed snapshots; every build now does it.
+- **The proof, manual wheelchair:** Edinburgh 77% to 64%, Newcastle 77% to 71%, London 66% to 33%.
+- A fresh-context critic found the first version's 50 m stretch could run on along a long neighbour and hide a hill, and that the thresholds are calibrations; both fixed or said.
 
 ## 2026-12-14 (navigation: how was it?)
 

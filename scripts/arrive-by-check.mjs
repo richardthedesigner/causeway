@@ -1,5 +1,5 @@
 /**
- * WIN-05 (D-113): arrive by a time in design v3. Plans a trip that uses a bus, opens "when" from the arrival line,
+ * WIN-05 (D-114): arrive by a time in design v3. Plans a trip that uses a bus, opens "when" from the arrival line,
  * sets "Arrive by" and reads the route's leave-by line. Screenshots to the folder given (default /tmp).
  *   pnpm web:build && node scripts/arrive-by-check.mjs [out-dir] [city] [destination]
  */

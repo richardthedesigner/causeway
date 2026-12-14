@@ -20,7 +20,7 @@ interface Props {
   onToilets: () => void;
   leaveAt: Date | null;
   onLeave: (d: Date | null) => void;
-  /** Arrive by a time (WIN-05, D-113): design v3 only, for now. Given, the row offers it beside leaving at one. */
+  /** Arrive by a time (WIN-05, D-114): design v3 only, for now. Given, the row offers it beside leaving at one. */
   arriveBy?: Date | null;
   onArrive?: (d: Date | null) => void;
   /** Design v3: the summary row above is the heading, so leave this one out and label the list by `labelledBy`. */
@@ -104,7 +104,7 @@ const SOON = [
 
 /**
  * Now, soon, or a set time (the next time the clock reads it: today, or tomorrow if it's passed).
- * With `onArrive`, also "Arrive by" a time (D-113): the route then says when to leave.
+ * With `onArrive`, also "Arrive by" a time (D-114): the route then says when to leave.
  */
 export function WhenPicker(p: { leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
   return <Leaving row="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1" {...p} />;

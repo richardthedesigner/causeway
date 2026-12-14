@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 interface Props {
   deviceLabel: string;
   leaveAt: Date | null;
-  /** Arriving by a time instead (WIN-05, D-113). */
+  /** Arriving by a time instead (WIN-05, D-114). */
   arriveBy?: Date | null;
   ground: Ground;
   buses: boolean;

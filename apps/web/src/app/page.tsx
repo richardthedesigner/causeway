@@ -161,7 +161,7 @@ export default function Home() {
   const [ground0, setConditions] = useState<Conditions>({ ...PRESET_CONDITIONS.dry, summary: "Checking the weather", source: "Open-Meteo" });
   // Leaving later: everything time-dependent follows it (D-040).
   const [leaveAt, setLeaveAt] = useState<Date | null>(null);
-  // Or arriving by a time (WIN-05, D-113): the router finds when to leave. One or the other, never both.
+  // Or arriving by a time (WIN-05, D-114): the router finds when to leave. One or the other, never both.
   const [arriveBy, setArriveBy] = useState<Date | null>(null);
   const leaveAtTime = useCallback((d: Date | null) => {
     setArriveBy(null);
@@ -496,7 +496,7 @@ export default function Home() {
   // so it never followed you (FEAT-94).
   const mapRoutes = useMemo(() => (navigating && selectedRoute ? [selectedRoute] : routes), [navigating, selectedRoute, routes]);
   // Arriving by a time: once the router says when to leave, the route screen reads that as the leaving time
-  // (opening hours, toilets open as you pass, bus departures and crowding), as if it had been chosen (D-113).
+  // (opening hours, toilets open as you pass, bus departures and crowding), as if it had been chosen (D-114).
   const leaveFound = result?.timing?.leaveAt ?? null;
   const shownConditions = useMemo(() => (arriveBy && leaveFound ? { ...conditions, leaveAt: new Date(leaveFound) } : conditions), [conditions, arriveBy, leaveFound]);
   const toilets = useMemo(() => (index && selectedRoute && view === "route" ? toiletsAlong(index, selectedRoute.coords, 80, passingAt(selectedRoute, departure(shownConditions))) : null), [index, selectedRoute, view, shownConditions]);

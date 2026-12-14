@@ -54,7 +54,7 @@ interface Props {
   onSwap: () => void;
   /** Waiting for the phone to say where you are (FEAT-20): no route yet. */
   locating?: boolean;
-  /** Design v3: when you're going (leave now, at a time, or arrive by one, D-113), opened from the arrival line. */
+  /** Design v3: when you're going (leave now, at a time, or arrive by one, D-114), opened from the arrival line. */
   when?: React.ReactNode;
   onOpenMode: () => void;
   /** Who the routes are for, and the control to change it (FEAT-21): shown under the destination. */
@@ -145,7 +145,7 @@ export function RoutePanel(props: Props) {
   const dist = (m: number) => formatDistance(m, unit);
   const all: PlannedRoute[] = result?.status === "ok" ? [...result.routes, ...result.tradeoffs.flatMap((t) => (t.route ? [t.route] : []))] : [];
   const sel = all.find((r) => r.id === selectedId) ?? (result?.status === "ok" ? result.routes[0] : undefined);
-  // Arriving by a time (WIN-05, D-113): when to leave, for the route on show.
+  // Arriving by a time (WIN-05, D-114): when to leave, for the route on show.
   const timing = result?.status === "ok" && result.timing && sel ? timingFor(result.timing, sel.summary.minutes, sel.spareS) : null;
   const timed = timing ? timingWords(timing, leaveLabel(new Date(timing.leaveAt)) === "now") : null;
   // With large text the journey, destination and ground rows fill the sheet, so a new route would open below the fold.
@@ -901,7 +901,7 @@ function Toilets({ data, wantM, unit }: { data: NonNullable<Props["toilets"]>; w
 }
 
 /** Whether the destination is open when you'd get there, from its mapped hours. */
-function ArrivalHours({ hours, minutes, leave, say }: { hours?: string; minutes: number; leave: Date | null; /** Arriving by a time (D-113): the line about when you'd get there, in place of "Leaving …". */ say?: string | null }) {
+function ArrivalHours({ hours, minutes, leave, say }: { hours?: string; minutes: number; leave: Date | null; /** Arriving by a time (D-114): the line about when you'd get there, in place of "Leaving …". */ say?: string | null }) {
   const start = departure({ leaveAt: leave });
   const arrive = new Date(start.getTime() + minutes * 60_000);
   const later = leaveLabel(leave) !== "now";

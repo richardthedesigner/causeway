@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { isKnown, loadSnapshot } from "@causeway/graph/node";
 import { PRESETS } from "@causeway/profile";
-import { DRY, evaluateEdge, explain, Router, summarise, type Route } from "@causeway/router";
+import { DRY, evaluateEdge, explain, Router, slopeMargin, summarise, type Route } from "@causeway/router";
 import { NEWCASTLE_JOURNEYS } from "../../../scripts/journeys.js";
 
 const SNAPSHOT = join(import.meta.dirname, "../../../data/snapshots/newcastle-gateshead.graph.json.gz");
@@ -55,7 +55,8 @@ describe("Grey Street to BALTIC", () => {
     const s = summarise(r);
     expect(uses(r, BANKS)).toBe(false);
     expect(s.steps).toBe(0);
-    expect(Math.abs(s.worstInclinePct ?? 0)).toBeLessThanOrEqual(p.maxInclineUpPct + 0.5);
+    // Over the limit only inside LiDAR's measuring margin, at most 2 points on the shortest stretches (RES-13, D-113).
+    expect(Math.abs(s.worstInclinePct ?? 0)).toBeLessThanOrEqual(p.maxInclineUpPct + slopeMargin(0));
   });
 
   it("the manual route crosses the tilting bridge and says so", () => {
@@ -69,7 +70,7 @@ describe("Grey Street to BALTIC", () => {
 
   it("the banks are excluded for an 8% profile in both directions", () => {
     const p = PRESETS["manual-wheelchair"];
-    const steep = router.graph.edges.filter((e) => BANKS.test(e.name ?? "") && Math.abs(e.attrs.inclineMax.value ?? 0) > p.maxInclineUpPct + 0.5);
+    const steep = router.graph.edges.filter((e) => BANKS.test(e.name ?? "") && Math.abs(e.attrs.inclineMax.value ?? 0) > p.maxInclineUpPct + slopeMargin(e.lengthM));
     expect(steep.length).toBeGreaterThan(0);
     for (const e of steep) {
       expect(evaluateEdge(e, true, p, DRY).passable).toBe("no");
