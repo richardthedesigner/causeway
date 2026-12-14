@@ -1330,3 +1330,13 @@ MapLibre 6 ships its code as three module files: the main one, a worker, and sha
 - **No change to the map's code.** `MapView.tsx` and `lib/basemap.ts` still `import * as maplibregl from "maplibre-gl"`.
 - **Results**, Edinburgh, Fast 4G, 4x CPU, before and after on the same `main`: JavaScript 698 to 587 KB; "Where to?" 4.47 to 4.33 s; largest paint 5.11 to 4.90 s; map drawn 8.75 to 8.61 s. A repeat visit still downloads nothing.
 - The version folder means a new MapLibre never mixes with a cached old one.
+
+## D-112 "How was it?" when you arrive feeds the route's notes
+
+**Decided** by Richard on 2026-12-14 ("how was it - yes"); the shape by Claude, for him to overturn. Row FEAT-93. Code: `apps/web/src/lib/how-was-it.ts`, the arrival in `components/v3/NavWay.tsx`, `onHowWasIt` in `app/page.tsx`. Design v3 only, behind the flag.
+
+- **One question on arrival**, under "You're there.": Good, Mixed or Bad, in the verdict fills. Done stays ink, since on arrival the colours belong to the answers.
+- **Good is one tap.** It saves a good note, "Got along it fine, on the way here.", on each stretch of the route nobody had measured and on the last stretch (the way in). Those are where the next person's route is least sure. "Noted." says where, with Undo, which deletes those notes.
+- **Mixed or Bad opens the note sheet** with that answer chosen and the route's stretches offered, unmeasured first, so the person says where and what. Nothing is saved from the tap alone, because a bad note with no place or words would mislead.
+- **Same notes as any other** (D-022, D-030): kept on the phone, shared only when sharing is on, never with a mobility label unless the person adds one in the sheet.
+- **Trade-off**: a new prompt after every journey. It is skippable (Done is beside it) and asks once. If it feels like nagging, the next step is to ask only when the route crossed unmeasured ground.

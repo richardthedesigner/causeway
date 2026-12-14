@@ -3,9 +3,13 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-14 (navigation: how was it?)
 
-
-
+FEAT-93, PR #132. D-112. On arrival, under "You're there.", v3 asks "How was it?": Good, Mixed or Bad.
+- **Good** is one tap: a good note on each stretch nobody had measured and on the way in, then "Noted." with where and Undo.
+- **Mixed or Bad** opens the note sheet with that answer chosen and the route's stretches, unmeasured first.
+- Done stays in reach at 320 px with 200% text (sticky bar, the panel takes more room on arrival); focus moves to Undo and back.
+- `pnpm a11y` now checks the arrival: axe in dark, and the answers, Undo and Done on screen at 320 px and 200% text.
 ## 2026-12-14 (MapLibre downloads once)
 
 SPEED-24, PR #127. D-111. [Numbers](perf/2026-12-14-speed-24.md).

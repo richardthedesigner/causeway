@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Camera, Check, Frown, Meh, Smile } from "lucide-react";
 import { mobilityLabelFor, noteAttribution, NOTE_GROUNDS, NOTE_MAX_CHARS, NOTE_SENTIMENTS, noteProblem, type NoteGround, type NoteSentiment, type NoteTarget, type UserNote } from "@causeway/graph";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -24,12 +24,14 @@ interface Props {
   onSaved: (n: UserNote) => void;
   /** Notes are shared with other people when sharing is on (D-030). */
   sharing?: boolean;
+  /** Already answered, as when "How was it?" said mixed or bad (FEAT-93). The person can still change it. */
+  sentiment?: NoteSentiment | null;
 }
 
 const ICON = { good: Smile, mixed: Meh, bad: Frown } as const;
 
 /** Three taps plus typing: open, how was it, Save. A photo and how you get around are optional. */
-export function NoteSheet({ choices, onOpenChange, city, preset, onSaved, sharing }: Props) {
+export function NoteSheet({ choices, onOpenChange, city, preset, onSaved, sharing, sentiment: given = null }: Props) {
   const [pick, setPick] = useState(0);
   const [picking, setPicking] = useState(false);
   const about = choices ? (choices[pick] ?? choices[0] ?? null) : null;
@@ -37,6 +39,10 @@ export function NoteSheet({ choices, onOpenChange, city, preset, onSaved, sharin
   const [text, setText] = useState("");
   const [shareMobility, setShareMobility] = useState(false);
   const [ground, setGround] = useState<NoteGround | null>(null);
+  const open = choices !== null;
+  useEffect(() => {
+    if (open && given) setSentiment(given);
+  }, [open, given]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [done, setDone] = useState<"saved" | "failed" | null>(null);
   const label = mobilityLabelFor(preset);

@@ -52,7 +52,18 @@ export interface NavWayProps {
   onReport: () => void;
   onEnd: () => void;
   device?: { label: string; others: { id: string; label: string }[]; onSwitch: (id: string) => void };
+  /**
+   * "How was it?" on arrival (FEAT-93). Good is saved at once and gives back where it was noted and how to undo
+   * it; mixed and bad open the note sheet, so the person says where.
+   */
+  onHowWasIt?: (s: "good" | "mixed" | "bad") => { where: string; undo: () => void } | void;
 }
+
+const ANSWERS = [
+  { s: "good", label: "Good" },
+  { s: "mixed", label: "Mixed" },
+  { s: "bad", label: "Bad" },
+] as const;
 
 /**
  * Turn-by-turn in design v3 (FEAT-87, D-091): the ribbon. Its own layout, not
@@ -76,6 +87,8 @@ export function NavWay(p: NavWayProps) {
   const { route, unit } = p;
   const fmt = (m: number) => formatDistance(Math.max(0, m), unit);
   const [asking, setAsking] = useState(false);
+  const [noted, setNoted] = useState<{ where: string; undo: () => void } | null>(null);
+  const [undone, setUndone] = useState(false);
   const placed = useMemo(() => placeBands(route.streetBands ?? [], route.nav.length), [route]);
   const way = wayAt(placed, p.along);
   const into = p.next ? bandAt(placed, p.next.at + 1) : null;
@@ -197,6 +210,51 @@ export function NavWay(p: NavWayProps) {
               Keep {p.device.label}
             </button>
           </div>
+        ) : null}
+
+        {p.arrived && p.onHowWasIt ? (
+          noted ? (
+            <div className={styles.noted}>
+              <p role="status">
+                <span className={styles.notedWord}>Noted.</span> {noted.where ? `It helps the next person on ${noted.where}.` : "Thank you."}
+              </p>
+              {/* The answer buttons are gone, so focus moves here (and scrolls it into view at large text). */}
+              <button
+                type="button"
+                className={styles.tool}
+                autoFocus
+                onClick={() => {
+                  noted.undo();
+                  setNoted(null);
+                  setUndone(true);
+                }}
+              >
+                <Undo2 aria-hidden className="size-6" />
+                <span>Undo</span>
+              </button>
+            </div>
+          ) : (
+            <div role="group" aria-labelledby="v3-how-h" className={styles.how}>
+              <h3 id="v3-how-h">How was it?</h3>
+              <div className={styles.answers}>
+                {ANSWERS.map((a) => (
+                  <button
+                    key={a.s}
+                    type="button"
+                    data-sentiment={a.s}
+                    autoFocus={undone && a.s === "good"}
+                    aria-label={a.s === "good" ? "Good" : `${a.label}. Say where`}
+                    onClick={() => {
+                      const r = p.onHowWasIt!(a.s);
+                      if (r) setNoted(r);
+                    }}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )
         ) : null}
 
         <div className={styles.bar}>

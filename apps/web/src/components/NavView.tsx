@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import type { PlannedRoute } from "@/lib/plan-types";
 import { NoSignal } from "@/components/NoSignal";
 import { useOnline } from "@/lib/use-online";
-import { NavWay } from "@/components/v3/NavWay";
+import { NavWay, type NavWayProps } from "@/components/v3/NavWay";
 import { type Follow, navFollow } from "@/lib/nav-camera";
 import { loadSpeak, saveSpeak, shouldSpeak, SPEAK_LABEL, SPEAK_NEXT, type SpeakMode } from "@/lib/speak";
 
@@ -39,6 +39,8 @@ interface Props {
   device?: { label: string; others: { id: string; label: string }[]; onSwitch: (id: string) => void };
   /** Design v3 (FEAT-87): its own layout. Read after mount by the page. */
   v3?: boolean;
+  /** "How was it?" on v3's arrival (FEAT-93). */
+  onHowWasIt?: NavWayProps["onHowWasIt"];
   /** Where the journey ends, for v3's arrival. */
   to?: string;
 }
@@ -54,7 +56,7 @@ const AHEAD_M = 300;
  * screen readers; speech is opt-in so it never talks over one, and can be
  * hazards only (SMALL-03).
  */
-export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPosition, onReport, onNote, onPace, device, v3 = false, to }: Props) {
+export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPosition, onReport, onNote, onPace, device, v3 = false, to, onHowWasIt }: Props) {
   const online = useOnline();
   const unit = route.nav.unit ?? "kmh";
   const fmt = (m: number) => formatDistance(Math.max(0, m), unit);
@@ -201,6 +203,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
             onEnd();
           }}
           device={device}
+          onHowWasIt={onHowWasIt}
         />
       </>
     );

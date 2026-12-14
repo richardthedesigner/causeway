@@ -12,6 +12,8 @@ import { DeviceSetup } from "@/components/DeviceSetup";
 import { NavView, type Me } from "@/components/NavView";
 import { UpdatePrompt } from "@/components/UpdatePrompt";
 import { NoteSheet, type NoteAbout } from "@/components/NoteSheet";
+import { goodNotes, goodTargets, noteWhere, problemChoices } from "@/lib/how-was-it";
+import { deviceAuthor, saveNote } from "@/lib/notes-store";
 import { PlaceIcon, PlaceSearch } from "@/components/PlaceSearch";
 import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
@@ -181,6 +183,8 @@ export default function Home() {
   const [me, setMe] = useState<Me | null>(null);
   const [reportAt, setReportAt] = useState<{ lon: number; lat: number; accuracyM: number | null; label: string; about?: RouteUnknown } | null>(null);
   const [noteChoices, setNoteChoices] = useState<NoteAbout[] | null>(null);
+  /** "How was it?" said mixed or bad: the note sheet opens with that answer (FEAT-93). */
+  const [noteSentiment, setNoteSentiment] = useState<"mixed" | "bad" | null>(null);
   /** A limit stretched for this journey only. Never saved; cleared when the journey changes. */
   const [once, setOnce] = useState<{ patch: Partial<Profile>; what: string[] } | null>(null);
   const [recents, setRecents] = useState<Place[]>([]);
@@ -980,6 +984,18 @@ export default function Home() {
               ]);
           }}
           onReport={(m) => setReportAt(m ? { lon: m.lon, lat: m.lat, accuracyM: m.accuracyM, label: "your location" } : to ? { lon: to.lon, lat: to.lat, accuracyM: null, label: to.name } : null)}
+          onHowWasIt={(answer) => {
+            const built = planner.ready?.builtAt ?? "";
+            const bands = selectedRoute.streetBands ?? [];
+            if (answer !== "good") {
+              setNoteSentiment(answer);
+              setNoteChoices(problemChoices(selectedRoute.stretches, bands, built));
+              return;
+            }
+            const notes = goodNotes(goodTargets(selectedRoute.stretches, bands, built), { author: deviceAuthor(), city: city.id, at: new Date().toISOString(), id: () => crypto.randomUUID() }).filter((n) => saveNote(n));
+            shared.saved();
+            return { where: noteWhere(notes.map((n) => n.target.name)), undo: () => notes.forEach((n) => void shared.remove(n.id)) };
+          }}
         />
       ) : wide ? (
         <aside aria-label={view === "route" ? "Directions" : "Search"} className="absolute top-4 bottom-4 left-4 z-10 flex w-[420px] flex-col rounded-[var(--radius)] border border-line bg-surface pt-4 shadow-[0_8px_40px_rgb(0_0_0/0.16)]">
@@ -1030,7 +1046,14 @@ export default function Home() {
             : undefined
         }
       />
-      <NoteSheet choices={noteChoices} onOpenChange={(v) => !v && setNoteChoices(null)} city={city.id} preset={profile.preset} sharing={shared.sharing !== "off"} onSaved={shared.saved} />
+      <NoteSheet
+        choices={noteChoices}
+        sentiment={noteSentiment}
+        onOpenChange={(v) => {
+          if (v) return;
+          setNoteChoices(null);
+          setNoteSentiment(null);
+        }} city={city.id} preset={profile.preset} sharing={shared.sharing !== "off"} onSaved={shared.saved} />
       <MyDataSheet open={dataOpen} onOpenChange={setDataOpen} />
       {placing ? <PlacingBar locating={locating} onHere={askHere} onDone={finishPlacing} /> : null}
       <CommunityAddSheet
