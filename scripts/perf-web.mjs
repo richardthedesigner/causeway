@@ -102,11 +102,14 @@ async function serve() {
     const ext = extname(file);
     const base = { ...headers, "content-type": TYPES[ext] ?? "application/octet-stream", "cache-control": "public, max-age=0, must-revalidate" };
     const count = (n) => sent.set(path, (sent.get(path) ?? 0) + n);
+    const etag = `"${statSync(file).size}"`;
+    // A conditional request for a file that hasn't changed gets a 304, as Vercel answers (SPEED-19).
+    if (req.headers["if-none-match"] === etag) return res.writeHead(304, { ...base, etag }).end();
     if (COMPRESSIBLE.has(ext) && /\bbr\b/.test(req.headers["accept-encoding"] ?? "")) {
       let body = brotli.get(file);
       if (!body) brotli.set(file, (body = brotliCompressSync(readFileSync(file), { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })));
       count(body.length);
-      return res.writeHead(200, { ...base, "content-encoding": "br", "content-length": body.length, vary: "Accept-Encoding" }).end(body);
+      return res.writeHead(200, { ...base, "content-encoding": "br", "content-length": body.length, vary: "Accept-Encoding", etag }).end(body);
     }
     const size = statSync(file).size;
     // Byte ranges, as Vercel serves them (D-079): one "bytes=a-b" range, a 206 and a strong ETag.
@@ -212,15 +215,23 @@ async function prime(context, server, city) {
       await navigator.serviceWorker.ready;
     });
   }
-  await page.waitForFunction(async () => {
-    for (const name of await caches.keys()) {
-      const keys = await (await caches.open(name)).keys();
-      if (keys.some((k) => k.url.includes("/basemap/") && k.url.endsWith(".pmtiles"))) return true;
+  // Polled from here: waitForFunction would take the async check's promise as a truthy answer.
+  const cached = () =>
+    page.evaluate(async () => {
+      const keys = [];
+      for (const name of await caches.keys()) keys.push(...(await (await caches.open(name)).keys()).map((k) => k.url));
+      return keys.some((k) => k.endsWith(".pmtiles")) && keys.some((k) => k.includes("/fonts/glyphs"));
+    });
+  for (let t = Date.now(); !(await cached()); await page.waitForTimeout(500))
+    if (Date.now() - t > 120_000) throw new Error(`${city.id}: the base map and glyphs were never cached`);
+  if (DEBUG) console.log("  cached:", await page.evaluate(async () => {
+    const out = [];
+    for (const name of await caches.keys()) for (const k of await (await caches.open(name)).keys()) {
+      const r = await (await caches.open(name)).match(k);
+      out.push(`${new URL(k.url).pathname} ${r.headers.get("etag")} ${r.headers.get("x-causeway-checked") ? "checked" : "-"}`);
     }
-    return false;
-  }, null, { timeout: 120_000, polling: 500 }).catch(() => {
-    throw new Error(`${city.id}: the base map was never cached`);
-  });
+    return out.filter((x) => !x.includes("_next")).join(", ");
+  }));
   await page.close();
 }
 
@@ -289,6 +300,7 @@ async function run(browser, server, city) {
   const landed = drawnAt === null ? [] : finished.filter((f) => f.end <= drawnAt);
   const beforeMap = drawnAt === null ? null : landed.reduce((s, f) => s + f.bytes, 0);
   const tilesBeforeMap = drawnAt === null ? null : landed.filter((f) => f.path.endsWith(".pmtiles")).reduce((s, f) => s + f.bytes, 0);
+  if (DEBUG) console.log("  sent:", [...server.sent].map(([p, n]) => `${p} ${Math.round(n / 1024)} KB`).join(", "));
   const bytes = Object.fromEntries(KINDS.map((k) => [k, 0]));
   for (const [path, n] of server.sent) bytes[kindOf(path)] += n;
   return {

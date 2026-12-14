@@ -85,10 +85,29 @@ function applyWorks() {
 
 const post = (m: WorkerResponse) => self.postMessage(m);
 
+/** Files the page started downloading before it hydrated, handed over as they land (SPEED-13). */
+const handed = new Map<string, { promise: Promise<ArrayBuffer | null>; resolve: (b: ArrayBuffer | null) => void }>();
+function handedSlot(url: string) {
+  let slot = handed.get(url);
+  if (!slot) {
+    let resolve!: (b: ArrayBuffer | null) => void;
+    const promise = new Promise<ArrayBuffer | null>((r) => (resolve = r));
+    handed.set(url, (slot = { promise, resolve }));
+  }
+  return slot;
+}
+/** A file the page is handing over, or one fetched here (also when the page's download failed). */
+async function get(url: string): Promise<Response> {
+  const slot = handed.get(url);
+  const body = slot ? await slot.promise : null;
+  handed.delete(url);
+  return body ? new Response(body) : fetch(url);
+}
+
 async function load(url: string, networkUrl: string | undefined, worksUrl: string | undefined, busUrl: string | undefined, footwaysUrl: string | undefined, floodsUrl: string | undefined, greenspaceUrl: string | undefined, osmNotesUrl: string | undefined, demo: Place[]) {
   // The files that join the graph download alongside it, not one by one after it (SPEED-08, D-077).
   // A bonus file that fails reads as null; the rail network still fails the load, as before.
-  const side = <T,>(u: string | undefined) => (u ? fetch(u).then((r) => r.json() as Promise<T>) : null);
+  const side = <T,>(u: string | undefined) => (u ? get(u).then((r) => r.json() as Promise<T>) : null);
   const busP = side<BusNetwork>(busUrl);
   const footwaysP = side<CouncilFootways>(footwaysUrl);
   const osmNotesP = side<OsmNotesFile>(osmNotesUrl);
@@ -96,7 +115,7 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   const floodsP = side<FloodAreas>(floodsUrl);
   const networkP = side<TransitNetwork>(networkUrl);
   for (const p of [busP, footwaysP, osmNotesP, greenspaceP, floodsP, networkP]) p?.catch(() => undefined);
-  const res = await fetch(url);
+  const res = await get(url);
   if (!res.ok || !res.body) throw new Error(`graph: HTTP ${res.status}`);
   // Hosts that won't serve .gz get the same bytes as base64 text (the private preview build).
   const gz = url.endsWith(".b64.txt") ? new Blob([Uint8Array.from(atob((await res.text()).trim()), (c) => c.charCodeAt(0))]).stream() : res.body;
@@ -499,7 +518,11 @@ function fits(req: Extract<WorkerRequest, { type: "fits" }>): { key: string; min
 self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   const m = ev.data;
   try {
-    if (m.type === "init") await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.places);
+    if (m.type === "file") handedSlot(m.url).resolve(m.body);
+    else if (m.type === "init") {
+      for (const u of m.handed ?? []) handedSlot(u);
+      await load(m.graphUrl, m.networkUrl, m.worksUrl, m.busUrl, m.footwaysUrl, m.floodsUrl, m.greenspaceUrl, m.osmNotesUrl, m.places);
+    }
     else if (m.type === "floods") {
       if (!graph || !floodAreas) return;
       // Each refresh replaces the last: a lifted warning lifts here too.
