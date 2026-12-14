@@ -14,6 +14,7 @@ SPEED-13, SPEED-19, PR #117. D-096. [Numbers](perf/2026-12-14-speed-13-19.md).
 - **Checks**: typecheck, tests (4 new), web typecheck, web build, `pnpm e2e` (the three OpenBenches 404s also fail on `main` until the first data refresh, D-095), offline reload checked by hand.
 - **Found**: Edinburgh's graph is 84 MB of JSON; SPEED-06 promoted. SPEED-20 (time against Google Maps and Citymapper) needs a browser.
 
+
 ## 2026-12-14 (On the street: a board you can use)
 
 FEAT-96, PR #114. The second critic's best moves above Google Maps, on the street sheet (D-093).
@@ -30,6 +31,12 @@ FEAT-97, FEAT-98, PR #116. D-090 addendum.
 - **One language for unmeasured ground**: saffron hatched on the line and on its tag, as on the bar. Measured ground is ink, rides ink with paper dashes, what's in the way solid tomato. The green and white dashes a critic saw were an older overlay; it is hatched in v3 now.
 - **Tags keep off the line**: the line is sampled into small boxes the placement avoids. The destination, blockers, unmeasured ground and the lit band may cross it rather than vanish.
 - **Checks**: 609 tests (2 new for the line), typecheck, `pnpm a11y`.
+
+## 2026-12-13 (navigation: the map follows you)
+
+FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps you low in the window between the turn card and the ribbon, and zooms to show the next turn and the street after it.
+- **Bug fixed**: the page handed the map a new route list at every position fix, so it reframed the whole route each time and never followed you, in either design.
+- The bearing comes from the route, not the compass, and only changes when the way has turned by more than 12 degrees.
 
 ## 2026-12-13 (OpenBenches, new data rows, Ireland)
 
