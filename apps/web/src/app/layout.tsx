@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { earlyFetchScript } from "@/lib/early-fetch";
+import { INSTALL_SCRIPT } from "@/lib/install-script";
 
 export const metadata: Metadata = {
   title: "Causewayside",
   description: "Routes you can actually complete, worked out for how you get around.",
+  applicationName: "Causewayside",
+  // Home screen on iPhone and iPad (WIN-07): the app's own name, and no Safari bars once added.
+  appleWebApp: { capable: true, title: "Causewayside", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
@@ -35,13 +39,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" />
+        {/* CORS, so the service worker can keep the type for offline (WIN-07); an opaque copy can't be checked and costs far more quota. */}
+        <link rel="stylesheet" crossOrigin="anonymous" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" />
       </head>
       <body>
         {/* Design v3 (FEAT-81): mark <html> before first paint, so every screen takes the v3 tokens with no flash.
             The same rules as lib/design-flag.ts, which the components read after they mount. */}
         <script dangerouslySetInnerHTML={{ __html: designScript }} />
         {children}
+        {/* WIN-07: keep the browser's install event, so the app offers Install where it fits (lib/install.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
         {/* Offline support where the host allows service workers (not inside embedded previews). */}
         <script
           dangerouslySetInnerHTML={{

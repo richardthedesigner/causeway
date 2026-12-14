@@ -71,7 +71,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | done (2026-12-13) | Claude | FEAT-11 done, D-094. FEAT-12 (live arrival link) still to do |
 | WIN-05 | Arrive by a time | M | next | todo | Claude | FEAT-05 |
 | WIN-06 | Freshness on every claim: each street band says how old its data is and where it came from | M | next | todo | Claude | "Still there?" needs FEAT-35's Supabase project |
-| WIN-07 | Install prompt and offline city packs | L | now | doing | Claude | FEAT-08. Claimed 2026-12-14, branch claude/project-thread-ksfgee |
+| WIN-07 | Install prompt and offline city packs | L | now | done (2026-12-14) | Claude | PR #134, D-113. Real phones: FEAT-101 |
 | WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
 | WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
 | WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
@@ -168,7 +168,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-05 | Arrive by a time, as well as leave at one | M | later | todo | Claude | D-040 built "Leaving later" |
 | FEAT-06 | Changing Places toilets as their own search and route option | M | later | blocked | Claude | Needs a licensed source first (DATA-01, §9) |
 | FEAT-07 | Rest points on the route for people with a rest limit (benches, seats) | M | later | todo | Claude | D-018 |
-| FEAT-08 | Offline city packs: download a city once, with its size shown | L | now | doing | Claude | With WIN-07, 2026-12-14, claude/project-thread-ksfgee |
+| FEAT-08 | Offline city packs: download a city once, with its size shown | L | now | done (2026-12-14) | Claude | PR #134, D-113. "Use it with no signal" card and Your data. `pnpm offline:check` |
 | FEAT-09 | Step-free routes across all of London's Underground, not only the Jubilee line and DLR | L | later | todo | Claude | Builds on DATA-03 |
 | FEAT-10 | National Rail stations with Passenger Assist details | M | later | todo | Claude | Live trains wait on a key ([#9](https://github.com/richardthedesigner/causeway/issues/9)) |
 | FEAT-11 | Shareable route links | M | later | done (2026-12-13) | Claude | WIN-04, D-094. `lib/share-link.ts` |
@@ -247,6 +247,9 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-93 | Design v3, navigation: on arrival, ask "How was it?" in one tap that feeds the route's notes | S | now | done (2026-12-14) | Claude | PR #132. D-112. Richard, 2026-12-14: "how was it - yes". Good saves a good note on each unmeasured stretch and the way in, with Undo; Mixed and Bad open the note sheet on the route's stretches, unmeasured first. `lib/how-was-it.ts`. `pnpm a11y` checks the arrival (axe, 320 px at 200% text). The step-free way in is FEAT-100 |
 | FEAT-94 | Design v3, navigation: the map follows you and looks ahead (heading up, zoom out before a turn), so it earns its half of the screen | M | now | done (2026-12-13) | Claude | PR #112. Heading up along the route (not the compass, which jumps at walking pace), you three quarters down the window the panels leave (`data-map-cover`), zoomed to fit the way to the next turn and 40 m past it (80 to 400 m). `lib/nav-camera.ts`. Fixed on the way: the map reframed the whole route at every position fix, so it had never followed anyone, in either design. Under about 72 px of window (320 px at 200% text) it keeps the old north-up follow. Stills `docs/ux/v3/review/nav/follow.png` |
 | FEAT-100 | Design v3, navigation: on arrival, show the step-free way in where we know it | S | later | todo | Claude | Split from FEAT-93. Entrances are only known for parks (DATA-08), so it waits on entrance data |
+| FEAT-101 | Install and offline on Richard's own phones: install on Android, Add to Home Screen on iPhone, keep Edinburgh, then flight mode and plan a route | S | next | todo | Richard | D-113. The container can't run a real phone. Line in OPEN_ITEMS |
+| FEAT-102 | Install sheet with screenshots: add phone screenshots and a wide one to the manifest, so Android's install sheet shows the app | S | later | todo | Claude | D-113. Needs stills from FEAT-84's final look |
+| FEAT-103 | Keep all three cities at once from Your data, with the phone's free space shown (`navigator.storage.estimate`) | S | later | todo | Claude | D-113. Today you keep the city you have open |
 | FEAT-95 | Design v3: delete The Line, Signal and the earlier v3 route result (`?v3dir`) once Jonny has critiqued On the street | S | later | todo | Claude | Found doing FEAT-88. Kept only so Jonny (FEAT-84) can compare. Removes `DirWay`'s other branches, their CSS and the moment for v3 |
 | FEAT-96 | Design v3, On the street: tap a stretch on the bar or board and the map shows it; arrival time beside the minutes; say who measured each stretch and when, with "Measure this" on the unknown one | M | next | done (2026-12-14) | Claude | Found doing FEAT-88 (second critic, against Google Maps, Apple Maps and Citymapper). The unknown stretch already has a stone; this makes it a way in to measuring it. Needs the map layer from PR #106. Done in PR #114: a street on the board is a button that lights it on the map (FEAT-74's `lightBand`) and its segment in the bar; a tap lowers the sheet to half first. "Arrive about 23:58" under the minutes. "Tell us what it's like" on the unmeasured row opens the report there (`lib/street-way.ts`). Fixed on the way: after the locate button, the route never framed itself, as the map kept the locate padding and fitBounds added its own. Who measured each stretch is FEAT-99 |
 
@@ -452,6 +455,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: WIN-07 and FEAT-08 done in PR #134 (D-113): install the app and keep a city offline, from one card on the home sheet or from Your data, with the size shown first. iPhone gets Add to Home Screen steps. Added FEAT-101 to FEAT-103.
 - 2026-12-14: FEAT-93 done in PR #132: v3 navigation asks "How was it?" on arrival. Good is one tap and notes the unmeasured stretches and the way in; Mixed and Bad open the note sheet (D-112). Added FEAT-100.
 - 2026-12-14: STAB-31 done: the FEAT-74 accessibility check waits for the lit tag instead of a fixed time, which CI sometimes outran.
 - 2026-12-14: STAB-30 done: the route screenshot waits for the map to settle, so it stops failing on some runs.

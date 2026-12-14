@@ -3,6 +3,15 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-14 (install the app, keep a city offline)
+
+WIN-07 and FEAT-08, PR #134. D-113. [Stills](ux/v3/review/offline/).
+- **"Use it with no signal"** on the home sheet once you have a recent or saved place: one button installs the app (where the browser allows) and keeps the city, with its size first (Edinburgh up to 16 MB, Newcastle 4.4, London 7.7).
+- **iPhone and iPad**: the Add to Home Screen steps, iOS 26 included.
+- **Your data** has "With no signal": what's kept, Remove, Install.
+- **Service worker**: the app page opens offline at any address, and the Google type is kept.
+- `pnpm offline:check`: keeps Edinburgh, goes offline, reopens; axe light and dark; reflow at 320 px and 200% text.
+
 ## 2026-12-14 (navigation: how was it?)
 
 FEAT-93, PR #132. D-112. On arrival, under "You're there.", v3 asks "How was it?": Good, Mixed or Bad.

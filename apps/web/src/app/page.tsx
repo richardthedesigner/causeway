@@ -24,6 +24,9 @@ import { DirPlaceRow, DirTripHead } from "@/components/v3/Directions";
 import { leaveLabel } from "@/lib/leave";
 import { GROUND } from "@/components/MapChrome";
 import { MyDataSheet } from "@/components/MyDataSheet";
+import { OfflineCard } from "@/components/OfflineCard";
+import { useInstall } from "@/lib/install";
+import { useCityPack } from "@/lib/use-city-pack";
 import { CommunityAddSheet, CommunityDetailSheet, PlacingBar, type Draft } from "@/components/Community";
 import { loadFilter, saveFilter, DEFAULT_FILTER, type CommunityFilter } from "@/lib/community-store";
 import { useCommunity } from "@/lib/use-community";
@@ -82,6 +85,9 @@ const SNAP = { peek: 0.24, half: 0.52, full: 0.94 };
  */
 export default function Home() {
   const [city, setCity] = useState<City>(CITIES[0]!);
+  // Keep the city on this phone and install the app (WIN-07, D-113).
+  const pack = useCityPack(city);
+  const { way: installWay, install } = useInstall();
   const [dataOpen, setDataOpen] = useState(false);
   // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
   const [v3, setV3] = useState(false);
@@ -749,6 +755,7 @@ export default function Home() {
               <Button onClick={() => startAdd()} className="justify-self-start">
                 <MapPinPlus aria-hidden className="size-5" /> Report good or bad access
               </Button>
+              <OfflineCard city={city} pack={pack} way={installWay} install={install} engaged={recents.length > 0 || saved.length > 0} />
               <p className="m-0 flex flex-wrap items-center gap-x-3 text-sm text-muted">
                 <span>Or tap the map to drop a pin.</span>
                 <button type="button" onClick={() => setDataOpen(true)} className="min-h-11 font-bold text-ink underline underline-offset-4">
@@ -762,6 +769,7 @@ export default function Home() {
               <Button size="lg" onClick={() => startAdd()} className="justify-self-stretch">
                 <MapPinPlus aria-hidden className="size-5" /> Add a report: good or bad access
               </Button>
+              <OfflineCard city={city} pack={pack} way={installWay} install={install} engaged={recents.length > 0 || saved.length > 0} />
               <TripSettings
                 deviceLabel={deviceLabel(routeDevice)}
                 onDevice={() => setModeOpen(true)}
@@ -1054,7 +1062,7 @@ export default function Home() {
           setNoteChoices(null);
           setNoteSentiment(null);
         }} city={city.id} preset={profile.preset} sharing={shared.sharing !== "off"} onSaved={shared.saved} />
-      <MyDataSheet open={dataOpen} onOpenChange={setDataOpen} />
+      <MyDataSheet open={dataOpen} onOpenChange={setDataOpen} offline={{ city, pack, way: installWay, install }} />
       {placing ? <PlacingBar locating={locating} onHere={askHere} onDone={finishPlacing} /> : null}
       <CommunityAddSheet
         open={addOpen}
