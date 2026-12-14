@@ -13,9 +13,11 @@
  */
 import { Bus, ChevronDown, CircleX } from "lucide-react";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
+import { lightBand } from "@/lib/band-focus";
 import type { V3Direction } from "@/lib/design-flag";
-import type { PlannedRoute, PlanResult } from "@/lib/plan-types";
+import type { PlannedRoute, PlanResult, RouteUnknown } from "@/lib/plan-types";
+import { unknownFor } from "@/lib/street-way";
 import { bandLabel, flagLine, routeVerdict } from "@/lib/route-verdict";
 import type { StreetBand } from "@/lib/street-bands";
 import { cn } from "@/lib/utils";
@@ -103,6 +105,12 @@ interface WayProps {
   /** Another way that fits, when this one doesn't quite: offered under the answer. */
   better?: { id: string; minutes: number; title: string } | null;
   onSelect?: (id: string) => void;
+  /** When you'd get there, "23:58", if known. */
+  arrive?: string | null;
+  /** Opens the report on an unmeasured stretch ("Tell us"). */
+  onTellUs?: (u: RouteUnknown) => void;
+  /** A street chosen by tap: lower the sheet so the map shows it. Not on keyboard focus, which keeps the sheet open. */
+  onShowMap?: () => void;
 }
 
 export function DirWay(p: WayProps) {
@@ -243,6 +251,14 @@ function StreetWay(p: Inner) {
   // The unknown metres from the bands themselves, so the sentence and the rows agree (SMALL-31).
   const unknownM = p.bands.filter((b) => b.state === "unknown").reduce((s, b) => s + b.m, 0);
   const say = p.v === "unsure" && unknownM ? `${formatDistance(unknownM, p.unit, { precise: true })} nobody has measured` : p.flag;
+  // A stretch lit on the map (FEAT-96, through FEAT-74's `lightBand`): the board row, the bar and the map agree.
+  // It stays lit while the sheet moves (which takes focus away) until another street is chosen.
+  const [lit, setLit] = useState<number | null>(null);
+  const light = (i: number | null) => {
+    setLit(i);
+    lightBand(i === null ? null : (p.bands[i]?.edgeIds ?? null));
+  };
+  const unknowns = p.route?.unknowns ?? [];
   return (
     <>
       <header className={styles.stHead}>
@@ -251,11 +267,19 @@ function StreetWay(p: Inner) {
           {p.to}
           {p.minutes !== null ? <span className="tabular">, {p.minutes} min</span> : null}
         </Heading>
+        {p.minutes !== null && p.arrive ? <p className={cn(styles.stArrive, "tabular")}>Arrive about {p.arrive}</p> : null}
       </header>
       <div aria-hidden className={styles.stBarWrap}>
         <div className={styles.stBar}>
           {p.bands.map((b, i) => (
-            <span key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} className={styles.stSeg} />
+            <span
+              key={i}
+              data-state={b.state}
+              data-lit={lit === i ? "" : undefined}
+              style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }}
+              className={styles.stSeg}
+              onClick={() => b.edgeIds.length && light(lit === i ? null : i)}
+            />
           ))}
         </div>
         <p className={styles.stEnds}>
@@ -280,23 +304,60 @@ function StreetWay(p: Inner) {
         </button>
       ) : null}
       <div className={styles.stBoardWrap}>
-        <ol role="list" aria-label="The way, street by street" className={styles.stBoard}>
-          {p.bands.map((b, i) => (
-            <li key={i} data-state={b.state} className={styles.stRow}>
-              <span className="sr-only">{bandLabel(b, p.unit)}</span>
-              <span aria-hidden className={styles.stName}>
-                {b.state === "ride" ? <Bus className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
-                {b.state === "blocked" ? <CircleX className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
-                {b.name}
-                <small>{b.condition}</small>
-                {b.state === "measured" || b.state === "unknown" ? <i className={styles.stScale} style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
-              </span>
-              <span aria-hidden className={styles.stRight}>
-                {i === p.stoneAt ? <span data-stone-target className={styles.stStone} /> : null}
-                {b.state === "ride" ? <b>Ride</b> : b.state === "blocked" ? <b>Blocked</b> : <Dist m={b.m} unit={p.unit} />}
-              </span>
-            </li>
-          ))}
+        <ol
+          role="list"
+          aria-label="The way, street by street. Choose a street to see it on the map."
+          className={styles.stBoard}
+        >
+          {p.bands.map((b, i) => {
+            const row = (
+              <>
+                <span className="sr-only">{bandLabel(b, p.unit)}</span>
+                <span aria-hidden className={styles.stName}>
+                  {b.state === "ride" ? <Bus className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
+                  {b.state === "blocked" ? <CircleX className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
+                  {b.name}
+                  <small>{b.condition}</small>
+                  {b.state === "measured" || b.state === "unknown" ? <i className={styles.stScale} style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
+                </span>
+                <span aria-hidden className={styles.stRight}>
+                  {i === p.stoneAt ? <span data-stone-target className={styles.stStone} /> : null}
+                  {b.state === "ride" ? <b>Ride</b> : b.state === "blocked" ? <b>Blocked</b> : <Dist m={b.m} unit={p.unit} />}
+                </span>
+              </>
+            );
+            const tell = b.state === "unknown" && p.onTellUs ? unknownFor(b, unknowns) : null;
+            return (
+              <li key={i} data-state={b.state} data-lit={lit === i ? "" : undefined} className={styles.stRow}>
+                {b.edgeIds.length ? (
+                  <button
+                    type="button"
+                    aria-pressed={lit === i}
+                    className={styles.stRowBtn}
+                    onFocus={(e) => e.currentTarget.matches(":focus-visible") && light(i)}
+                    onClick={(e) => {
+                      if (e.detail > 0 && p.onShowMap) {
+                        // Lower the sheet first, and light the street once it has settled, so the map's own
+                        // response to the sheet doesn't cut short the move to the street.
+                        setLit(i);
+                        p.onShowMap();
+                        window.setTimeout(() => light(i), 450);
+                      } else light(i);
+                    }}
+                  >
+                    {row}
+                  </button>
+                ) : (
+                  <div className={styles.stRowBtn}>{row}</div>
+                )}
+                {tell ? (
+                  <button type="button" className={styles.stTell} onClick={() => p.onTellUs!(tell)}>
+                    Tell us what {b.names?.length ? "they're" : "it's"} like<span className="sr-only">: {b.name}</span>
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
         {p.stone}
       </div>

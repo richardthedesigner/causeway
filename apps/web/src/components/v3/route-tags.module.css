@@ -19,10 +19,11 @@
   /* At large text a tag wraps rather than run wider than four fifths of a phone's screen. */
   max-width: min(13.5rem, 80vw);
   padding: 0.3rem 0.65rem 0.35rem;
-  border: 2px solid var(--moment-ground);
+  /* Measured ground is neutral, paper edged in ink, like the bar's ink segments: colour on the map means a verdict (FEAT-97). */
+  border: 2px solid var(--ink);
   border-radius: 0.75rem;
-  background: var(--ok-fill);
-  color: var(--fill-ink);
+  background: var(--surface);
+  color: var(--ink);
   line-height: 1.15;
   overflow-wrap: break-word;
   box-shadow: 0 2px 0 rgb(20 18 16 / 0.18);
@@ -49,17 +50,27 @@
   font-weight: 600;
 }
 
-/* Ground nobody has measured: unlit, as its band is in the list, edged in the line's saffron dots. */
+/* Ground nobody has measured: saffron, hatched as the bar and the line are (FEAT-97). */
 .tag[data-state="unknown"] {
-  border: 2px dashed var(--caution-fill);
-  background: var(--moment-ground);
-  color: var(--moment-ink);
+  border-color: var(--moment-ground);
+  background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, var(--map-hatch) 6px 10px);
+  color: var(--fill-ink);
 }
-.tag[data-state="unknown"] .name {
-  color: var(--caution-fill);
+.tag[data-state="unknown"] .name,
+.tag[data-state="unknown"] .line {
+  /* Text on the hatching sits on a solid saffron strip so it keeps its contrast. */
+  width: fit-content;
+  padding-inline: 0.2rem;
+  margin-inline: -0.2rem;
+  background: var(--caution-fill);
+}
+.tag[data-state="unknown"]::after {
+  background: var(--caution-fill);
 }
 .tag[data-state="blocked"] {
+  border-color: var(--moment-ground);
   background: var(--stop-fill);
+  color: var(--fill-ink);
 }
 /* A ride and where you're going: ink on the ground in light, cream in dark, so they read apart from the walked bands. */
 .tag[data-state="ride"],

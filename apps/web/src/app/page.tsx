@@ -869,6 +869,7 @@ export default function Home() {
           onUndoOnce={() => setOnce(null)}
           pinActions={!wide && !navigating}
           onSheetFull={() => setSnap(SNAP.full)}
+          onSheetHalf={() => open(SNAP.half)}
           onGoClosest={(p) => {
             setTo(p);
             setOnce(null);

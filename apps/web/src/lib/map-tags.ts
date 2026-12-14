@@ -175,6 +175,29 @@ function at(t: TagItem, side: Side): Box {
 const SIDES: Side[] = ["right", "left", "above", "below", "above-right", "below-right", "above-left", "below-left", "on"];
 
 /**
+ * The route line on screen as a row of small boxes, one every `step` pixels, so
+ * tags can keep off it the way they keep off the buttons (FEAT-98). Boxes
+ * outside the view are left out.
+ */
+export function lineBoxes(points: readonly { x: number; y: number }[], view: { w: number; h: number }, size = 12, step = 10): Box[] {
+  const out: Box[] = [];
+  const add = (x: number, y: number) => {
+    if (x < -size || y < -size || x > view.w + size || y > view.h + size) return;
+    out.push({ x: x - size / 2, y: y - size / 2, w: size, h: size });
+  };
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    if (i === 0) add(a.x, a.y);
+    const b = points[i + 1];
+    if (!b) break;
+    const d = Math.hypot(b.x - a.x, b.y - a.y);
+    for (let t = step; t < d; t += step) add(a.x + ((b.x - a.x) * t) / d, a.y + ((b.y - a.y) * t) / d);
+    add(b.x, b.y);
+  }
+  return out;
+}
+
+/**
  * Place tags most important first. Each tries the right of its point, then
  * the left, above, below, the four corners and over the point, and takes the first spot that
  * stays inside `view` (less `clear`, the part a panel covers) and touches no
@@ -182,7 +205,13 @@ const SIDES: Side[] = ["right", "left", "above", "below", "above-right", "below-
  * tag with no such spot is left out: the list holds every band, the map shows
  * what fits. `max`: at most this many tags, so the line stays the thing you see.
  */
-export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], view: { w: number; h: number; clear?: Partial<Record<"top" | "bottom" | "left" | "right", number>> }, max = Infinity): Map<string, { box: Box; side: Side }> {
+export function placeTags(
+  items: readonly TagItem[],
+  keepClear: readonly Box[],
+  view: { w: number; h: number; clear?: Partial<Record<"top" | "bottom" | "left" | "right", number>> },
+  max = Infinity,
+  soft: { boxes: readonly Box[]; yieldFrom: number } = { boxes: [], yieldFrom: Infinity },
+): Map<string, { box: Box; side: Side }> {
   const c = { top: 0, bottom: 0, left: 0, right: 0, ...view.clear };
   const inside = (b: Box) => b.x >= c.left + MARGIN && b.y >= c.top + MARGIN && b.x + b.w <= view.w - c.right - MARGIN && b.y + b.h <= view.h - c.bottom - MARGIN;
   const taken: Box[] = [...keepClear];
@@ -190,13 +219,14 @@ export function placeTags(items: readonly TagItem[], keepClear: readonly Box[], 
   for (const t of [...items].sort((a, b) => b.priority - a.priority)) {
     if (out.size >= max) break;
     // Beside a box, the tag never goes over it.
-    for (const side of t.fixed ? (["on"] as Side[]) : t.around ? SIDES.slice(0, -1) : SIDES) {
-      const box = at(t, side);
-      if (!inside(box) || taken.some((k) => overlaps(box, k))) continue;
-      taken.push(box);
-      out.set(t.key, { box, side });
-      break;
-    }
+    const sides = t.fixed ? (["on"] as Side[]) : t.around ? SIDES.slice(0, -1) : SIDES;
+    const find = (strict: boolean) => sides.map((side) => ({ side, box: at(t, side) })).find(({ box }) => inside(box) && !taken.some((k) => overlaps(box, k)) && !(strict && soft.boxes.some((k) => overlaps(box, k))));
+    // `soft` (the route line) is kept clear too, except that a tag that matters at least `yieldFrom` may cross it
+    // rather than be left out.
+    const spot = find(true) ?? (t.priority >= soft.yieldFrom ? find(false) : undefined);
+    if (!spot) continue;
+    taken.push(spot.box);
+    out.set(t.key, spot);
   }
   return out;
 }
