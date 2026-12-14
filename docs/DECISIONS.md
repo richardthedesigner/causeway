@@ -1202,7 +1202,7 @@ A full platform and a full train matter more to someone using a wheelchair, or w
 
 - **In search**, as "Cool Space, tier 1" or "tier 2", with what each venue told the GLA: wheelchair access first, toilets, water, seats, hours (as free text) and address. Tier 1 venues meet the GLA's access and hours criteria; tier 2 may not.
 - **On the route only during a UKHSA heat alert**: up to three within 250 m of the line. For wheelchair, powerchair and scooter users, venues that say they aren't accessible are left out.
-- **Licence not stated** on the London Datastore. The Datastore says its data can be used freely, and the GLA pointed an FOI requester to it as public. Credited to the Greater London Authority; Richard to confirm (OPEN_ITEMS).
+- **Licence not stated** on the London Datastore. The Datastore says its data can be used freely, and the GLA pointed an FOI requester to it as public. Credited to the Greater London Authority. Richard confirmed it can be used on 2026-12-14.
 - Rebuilt weekly; the GLA updates the list once a year.
 
 ## D-100 Road noise and "Quieter streets"
