@@ -1,7 +1,7 @@
 // Copy the city graphs (and London's rail network), base maps and search indexes into public/ for the app.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { packGraph, packPlaces } from "../../../packages/graph/src/pack.ts";
+import { orderAddresses, packGraph, packPlaces } from "../../../packages/graph/src/pack.ts";
 mkdirSync("public/graph", { recursive: true });
 // The app downloads each graph packed: its repeated provenance kept once (SPEED-06, D-102). The snapshots stay as they are.
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
@@ -19,6 +19,8 @@ mkdirSync("public/places", { recursive: true });
 // The search index downloads packed too, its coordinates as short steps (SPEED-05, D-103). data/places stays as it is.
 for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
   const index = JSON.parse(gunzipSync(readFileSync(`../../data/places/${n}.json.gz`)).toString("utf8"));
+  // Addresses by street compress better (SPEED-22, D-104).
+  index.addresses = orderAddresses(index.addresses);
   writeFileSync(`public/places/${n}.pack.json.gz`, gzipSync(JSON.stringify(packPlaces(index)), { level: 9 }));
 }
 mkdirSync("public/live", { recursive: true });

@@ -6,6 +6,11 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-14 (addresses by street)
+
+SPEED-22, PR #122. D-104.
+- **Edinburgh's search index 0.95 to 0.88 MB** gzipped: addresses listed by street in the web copy. Search results unchanged.
+
 ## 2026-12-14 (the search index downloads packed)
 
 SPEED-05, PR #121. D-103. [Numbers](perf/2026-12-14-speed-05.md).

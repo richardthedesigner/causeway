@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { isPackedGraph, isPackedPlaces, packGraph, packPlaces, unpackGraph, unpackPlaces, type Graph } from "../src/index.js";
+import { isPackedGraph, isPackedPlaces, orderAddresses, packGraph, packPlaces, unpackGraph, unpackPlaces, type Graph } from "../src/index.js";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const load = (area: string) => JSON.parse(gunzipSync(readFileSync(join(ROOT, "data/snapshots", `${area}.graph.json.gz`))).toString("utf8")) as Graph;
@@ -67,5 +67,14 @@ describe("the packed search index download (SPEED-05, D-103)", () => {
 
   it("is not mistaken for an unpacked index", () => {
     expect(isPackedPlaces(index("london-jubilee"))).toBe(false);
+  });
+});
+
+describe("addresses by street (SPEED-22, D-104)", () => {
+  it("groups each street, ignoring house numbers however they are written, then goes south to north", () => {
+    const a = (n: string, y: number) => ({ n, pc: null, x: -3.19, y });
+    const list = [a("41 - 43 Grove Street", 55.94), a("2 Abbey Lane", 55.96), a("13A; 14 Grange Court", 55.93), a("1 Abbey Lane", 55.95), a("7 Grove Street", 55.92)];
+    expect(orderAddresses(list).map((r) => r.n)).toEqual(["1 Abbey Lane", "2 Abbey Lane", "13A; 14 Grange Court", "7 Grove Street", "41 - 43 Grove Street"]);
+    expect(list[0]!.n).toBe("41 - 43 Grove Street");
   });
 });
