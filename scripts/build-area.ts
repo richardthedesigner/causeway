@@ -33,6 +33,9 @@ function* points(): Generator<[number, number]> {
 }
 const dtm = await loadChunkedDtm(points(), area.dtm, { log });
 log(`dtm ${JSON.stringify(dtm.stats)}`);
+// A terrain service that is down must not wipe the gradients (DATA-53): with more than a tenth of the
+// ground missing, fail, so the refresh keeps last week's graph for this area.
+if (dtm.stats.missing > dtm.stats.chunks / 10) throw new Error(`terrain: ${dtm.stats.missing} of ${dtm.stats.chunks} chunks missing; graph not written`);
 const stats = enrichWithTerrain(g, dtm);
 log(`terrain sampled ${stats.sampledEdges}, off-ground ${stats.offGroundEdges}, discontinuities ${stats.discontinuities}, osm incline checks ${stats.inclineChecks.length}`);
 g.meta.sources.push({ id: area.dtm[0]!.source, licence: "OGL-UK-3.0", attribution: area.terrainCredit, snapshot: `sources used: ${JSON.stringify(dtm.stats.byPhase)}` });
