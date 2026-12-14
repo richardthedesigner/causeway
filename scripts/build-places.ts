@@ -19,7 +19,7 @@ let inputs: string[];
 let zones: [number, number, number, number][];
 let source: string;
 if ("file" in area.osm) {
-  const pbf = join(CACHE, "Edinburgh.osm.pbf");
+  const pbf = join(CACHE, area.osm.pbf);
   if (!existsSync(pbf)) throw new Error(`missing ${pbf}`);
   inputs = [pbf];
   zones = [area.bbox];
