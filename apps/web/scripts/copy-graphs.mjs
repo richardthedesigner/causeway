@@ -21,10 +21,10 @@ for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) 
   copyFileSync(`../../data/places/${n}.osm-notes.json`, `public/places/${n}.osm-notes.json`);
   copyFileSync(`../../data/places/${n}.toiletmap.json`, `public/places/${n}.toiletmap.json`);
   // OpenBenches (DATA-37) arrives with the weekly refresh; until then the app uses OSM's benches alone.
-  // Defra road noise (DATA-42), England only.
+  // Road noise: Defra for England (DATA-42), the Scottish Government's maps for Edinburgh (DATA-50).
   // Until the weekly refresh has built it, an empty layer: no quieter option, and no missing file.
   if (existsSync(`../../data/places/${n}.noise.json`)) copyFileSync(`../../data/places/${n}.noise.json`, `public/places/${n}.noise.json`);
-  else if (n !== "edinburgh-central") writeFileSync(`public/places/${n}.noise.json`, JSON.stringify({ area: n, source: "none yet", licence: "", metric: "", builtAt: "", edges: {} }));
+  else writeFileSync(`public/places/${n}.noise.json`, JSON.stringify({ area: n, source: "none yet", licence: "", metric: "", builtAt: "", edges: {} }));
   // The GLA's Cool Spaces (DATA-45), London only.
   if (existsSync(`../../data/places/${n}.cool-spaces.json`)) copyFileSync(`../../data/places/${n}.cool-spaces.json`, `public/places/${n}.cool-spaces.json`);
   // TfL taxi ranks (DATA-43), London only.
