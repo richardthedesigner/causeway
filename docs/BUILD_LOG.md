@@ -6,6 +6,11 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-14 (the search index downloads packed)
+
+SPEED-05, PR #121. D-103. [Numbers](perf/2026-12-14-speed-05.md).
+- **Edinburgh's search index 1.30 to 0.95 MB** gzipped: packed by column like the graph, coordinates as short steps. Lossless; search is ready about 0.27 s sooner on Fast 4G.
+
 ## 2026-12-14 (the graph downloads packed)
 
 SPEED-06, PR #119. D-102. [Numbers](perf/2026-12-14-speed-06.md).

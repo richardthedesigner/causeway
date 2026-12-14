@@ -1242,3 +1242,15 @@ Edinburgh's graph was 84 MB of JSON, 3.9 MB gzipped: the biggest download before
 
 **Rejected for now:** brotli (2.5 MB without packing) needs a decoder the browser doesn't reliably have for a `.br` file we serve ourselves; a binary format (typed arrays) would cut more but changes how every package reads the graph.
 
+## D-103 The search index downloads packed
+
+**Decided** (reversible). 2026-12-14. SPEED-05, PR #121. Code: `packages/graph/src/pack.ts` (`packPlaces`), `apps/web/scripts/copy-graphs.mjs`, `apps/web/src/lib/use-places.ts`. [Numbers](perf/2026-12-14-speed-05.md).
+
+After D-102, Edinburgh's search index (1.30 MB gzipped) was the next biggest file and downloads straight after the graph.
+
+- **Packed as the graph is** (D-102): lists of places, addresses and postcodes written by column.
+- **Coordinates as steps.** Each list's coordinates are written as whole millionths of a degree, each the step from the row before. The index has at most six decimal places, and a whole number divided by a million gives back exactly the number JSON would, so this is lossless. Packing refuses a seventh decimal place rather than round it.
+- **Rows keep their order.** Search breaks ties by the order entries were added. Ordering addresses by street would save a further 73 KB but is left to SPEED-22, where that can be checked.
+- **Only the web copy.** `data/places/` is unchanged. The build writes `places/<area>.pack.json.gz`; the app still reads an unpacked file.
+- **Results:** Edinburgh 1.30 to 0.95 MB (-27%), Newcastle 0.21 to 0.17 MB, London 0.11 to 0.09 MB. Short of SPEED-05's 600 KB target, which needs changes to the data (SPEED-22).
+- The service worker drops the old unpacked copies it cached.

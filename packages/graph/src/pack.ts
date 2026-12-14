@@ -147,3 +147,63 @@ export function unpackGraph(p: PackedGraph): Graph {
   }
   return unpack(p.graph) as Graph;
 }
+
+/**
+ * A city's search index as the app downloads it (SPEED-05, D-103).
+ *
+ * The same column packing as the graph, plus one change: each list's coordinates are written as
+ * whole millionths of a degree, each the step from the row before. Neighbouring addresses are close,
+ * so the steps are short numbers that compress well. The index never has more than six decimal
+ * places, and dividing a whole number by a million gives back exactly the number JSON would, so
+ * nothing is lost. Rows keep their order, which search uses to break ties.
+ */
+export interface PackedPlaces {
+  packed: 1;
+  places: 1;
+  /** The index with its coordinates stepped, packed as the graph is. */
+  index: unknown;
+}
+
+const PLACE_LISTS = ["places", "addresses", "postcodes"] as const;
+const SCALE = 1e6;
+
+/** Pack a search index for download. Throws if a coordinate has more than six decimal places, which stepping would round. */
+export function packPlaces(index: Record<string, unknown>): PackedPlaces {
+  const out: Obj = { ...index };
+  for (const k of PLACE_LISTS) {
+    const list = index[k];
+    if (!Array.isArray(list)) continue;
+    let px = 0;
+    let py = 0;
+    out[k] = list.map((r: Obj) => {
+      const x = Math.round((r.x as number) * SCALE);
+      const y = Math.round((r.y as number) * SCALE);
+      if (x / SCALE !== r.x || y / SCALE !== r.y) throw new Error(`packPlaces: ${String(r.n)} has a coordinate past six decimal places`);
+      const o = { ...r, x: x - px, y: y - py };
+      px = x;
+      py = y;
+      return o;
+    });
+  }
+  return { packed: 1, places: 1, index: packGraph(out as unknown as Graph) };
+}
+
+export const isPackedPlaces = (x: unknown): x is PackedPlaces => isObj(x) && x.packed === 1 && x.places === 1;
+
+/** Unpack a parsed index download. */
+export function unpackPlaces<T>(p: PackedPlaces): T {
+  const index = unpackGraph(p.index as PackedGraph) as unknown as Obj;
+  for (const k of PLACE_LISTS) {
+    const list = index[k];
+    if (!Array.isArray(list)) continue;
+    let x = 0;
+    let y = 0;
+    for (const r of list as Obj[]) {
+      x += r.x as number;
+      y += r.y as number;
+      r.x = x / SCALE;
+      r.y = y / SCALE;
+    }
+  }
+  return index as T;
+}

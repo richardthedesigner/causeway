@@ -17,7 +17,7 @@ cp out/fonts/glyphs.json "$OUT/fonts/"
 # The v3 stones (FEAT-70). The app asks for them by a relative path, so they sit beside the page.
 cp -r out/stone "$OUT/stone"
 mkdir -p "$OUT/places"
-for f in out/places/*.json.gz; do base64 -w0 "$f" > "$OUT/places/$(basename "$f" .json.gz).b64.txt"; done
+for f in out/places/*.pack.json.gz; do base64 -w0 "$f" > "$OUT/places/$(basename "$f" .json.gz).b64.txt"; done
 python3 - out/index.html "$OUT/causewayside.html" <<'PY'
 import re, sys
 html = open(sys.argv[1]).read()
