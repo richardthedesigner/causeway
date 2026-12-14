@@ -30,6 +30,8 @@ cols = [r[1] for r in db.execute(f'pragma table_info("{table}")')]
 usrn_col = next(c for c in cols if c.lower() == "usrn")
 type_col = next((c for c in cols if c.lower() == "street_type"), None)
 rtree = f"rtree_{table}_{geom_col}"
+# The R-tree is keyed by the table's integer primary key, which is its rowid whatever the column is called
+# (OS names it usrn, not fid).
 has_rtree = db.execute("select 1 from sqlite_master where name = ?", (rtree,)).fetchone() is not None
 
 
@@ -77,7 +79,7 @@ def geom(blob: bytes):
 out = {}
 for area, (e0, n0, e1, n1) in boxes.items():
     if has_rtree:
-        q = f'select t."{usrn_col}", {f"t.{type_col}" if type_col else "null"}, t."{geom_col}" from "{table}" t join "{rtree}" r on t.fid = r.id where r.maxx >= ? and r.minx <= ? and r.maxy >= ? and r.miny <= ?'
+        q = f'select t."{usrn_col}", {f"t.{type_col}" if type_col else "null"}, t."{geom_col}" from "{table}" t join "{rtree}" r on t.rowid = r.id where r.maxx >= ? and r.minx <= ? and r.maxy >= ? and r.miny <= ?'
         rows = db.execute(q, (e0, e1, n0, n1))
     else:
         rows = db.execute(f'select "{usrn_col}", {type_col or "null"}, "{geom_col}" from "{table}"')

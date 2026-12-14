@@ -19,8 +19,12 @@ import { fromArrayBuffer } from "geotiff";
 import { loadSnapshot } from "@causeway/graph/node";
 
 const ROOT = join(import.meta.dirname, "..");
-const WCS = "https://environment.data.gov.uk/spatialdata/road-noise-all-metrics-england-round-4/wcs";
-const COVERAGE = "562c9d56-7c2d-4d42-83bb-578d6e97a517__Road_Noise_LAeq16hr_England_Round_4_All";
+// The WCS answers 429 to every GetCoverage, however small (December 2026), so the values come from the
+// WMS: its paletted TIFF has one palette entry per 5 dB band, and the legend says which band each colour is.
+const WMS = "https://environment.data.gov.uk/spatialdata/road-noise-all-metrics-england-round-4/wms";
+const LAYER = "Road_Noise_LAeq16hr_England_Round_4_All";
+/** Pixels per WMS request side: 5 km at 10 m. */
+const TILE = 500;
 const SEPA = "https://map.sepa.org.uk/server/rest/services";
 type Country = "england" | "scotland";
 const AREAS: [string, Country][] = [
@@ -40,19 +44,33 @@ const UA = { "User-Agent": "Causewayside/0.1 (accessible wayfinding; github.com/
 proj4.defs("EPSG:27700", "+proj=tmerc +lat_0=49 +lon_0=-2 +k=0.9996012717 +x_0=400000 +y_0=-100000 +ellps=airy +towgs84=446.448,-125.157,542.06,0.15,0.247,0.842,-20.489 +units=m +no_defs");
 const osgb = (lon: number, lat: number) => proj4("EPSG:4326", "EPSG:27700", [lon, lat]) as [number, number];
 
-/** The service limits request rates: wait and retry on 429. */
-async function coverage(e0: number, n0: number, e1: number, n1: number): Promise<ArrayBuffer> {
-  const url = `${WCS}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=${COVERAGE}&subset=E(${e0},${e1})&subset=N(${n0},${n1})&format=image/tiff`;
+/** Fetch with retries: these services limit request rates. */
+async function fetchOk(url: string, want: string): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(url, { headers: UA });
-    if (res.ok && (res.headers.get("content-type") ?? "").includes("tiff")) return res.arrayBuffer();
-    if (attempt >= 6) throw new Error(`noise map: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
+    if (res.ok && (res.headers.get("content-type") ?? "").includes(want)) return res;
+    if (attempt >= 4) throw new Error(`noise map: HTTP ${res.status} ${(await res.text()).slice(0, 200)}`);
     const wait = res.status === 429 ? 60_000 * attempt : 5_000 * attempt;
     console.warn(`noise map: HTTP ${res.status}, retrying in ${wait / 1000} s`);
     await new Promise((r) => setTimeout(r, wait));
   }
 }
 
+/**
+ * The legend's colour for each band, as the dB value we use for it: the middle of the band.
+ * The quietest band ("<40") counts as not mapped, and an open top band ("80+") as 2.5 dB over its floor.
+ */
+function bandValues(entries: { label: string; quantity: string; color: string }[]): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  let prev: number | null = null;
+  for (const e of entries) {
+    const q = Number(e.quantity);
+    const top = /^\s*(>|≥|\d+\s*\+)/.test(e.label) || /\+\s*$/.test(e.label) || /or more|and over/i.test(e.label);
+    out.set(e.color.toLowerCase(), prev === null ? null : top ? q + 2.5 : (prev + q) / 2);
+    prev = q;
+  }
+  return out;
+}
 /** A grid of dB values on 10 m cells, north-up, with its top-left corner. */
 interface Grid {
   ox: number;
@@ -66,10 +84,38 @@ interface Grid {
 }
 
 async function englandGrid(e0: number, n0: number, e1: number, n1: number): Promise<Grid> {
-  const img = await (await fromArrayBuffer(await coverage(e0, n0, e1, n1))).getImage();
-  const [ox, oy] = img.getOrigin() as [number, number];
-  const [rx, ry] = img.getResolution() as [number, number];
-  return { ox, oy, rx, ry, w: img.getWidth(), h: img.getHeight(), nodata: img.getGDALNoData(), band: (await img.readRasters({ samples: [0] }))[0] as ArrayLike<number> };
+  const legend = (await (await fetchOk(`${WMS}?service=WMS&version=1.3.0&request=GetLegendGraphic&format=application/json&layer=${LAYER}`, "json")).json()) as {
+    Legend: { rules: { symbolizers: { Raster?: { colormap: { entries: { label: string; quantity: string; color: string }[] } } }[] }[] }[];
+  };
+  const entries = legend.Legend[0]?.rules[0]?.symbolizers.find((x) => x.Raster)?.Raster?.colormap.entries ?? [];
+  const values = bandValues(entries);
+  if (values.size < 5) throw new Error(`noise map: legend has ${values.size} bands`);
+  const w = (e1 - e0) / 10,
+    h = (n1 - n0) / 10;
+  const band = new Float32Array(w * h);
+  for (let ty = 0; ty < h; ty += TILE) {
+    for (let tx = 0; tx < w; tx += TILE) {
+      const tw = Math.min(TILE, w - tx),
+        th = Math.min(TILE, h - ty);
+      // Rows run north to south: tile row ty starts at n1 - 10 * ty.
+      const bbox = [e0 + tx * 10, n1 - (ty + th) * 10, e0 + (tx + tw) * 10, n1 - ty * 10].join(",");
+      const url = `${WMS}?service=WMS&version=1.3.0&request=GetMap&layers=${LAYER}&styles=&crs=EPSG:27700&bbox=${bbox}&width=${tw}&height=${th}&format=image/tiff&transparent=true`;
+      const img = await (await fromArrayBuffer(await (await fetchOk(url, "tiff")).arrayBuffer())).getImage();
+      const cm = (await img.fileDirectory.loadValue("ColorMap")) as Uint16Array;
+      const k = cm.length / 3;
+      const hex = (i: number) => "#" + [cm[i]!, cm[i + k]!, cm[i + 2 * k]!].map((v) => (v >> 8).toString(16).padStart(2, "0")).join("");
+      const lut = new Map<number, number>();
+      const idx = (await img.readRasters({ samples: [0] }))[0] as ArrayLike<number>;
+      for (let j = 0; j < th; j++)
+        for (let i = 0; i < tw; i++) {
+          const p = idx[j * tw + i]!;
+          if (!lut.has(p)) lut.set(p, values.get(hex(p)) ?? 0);
+          band[(ty + j) * w + tx + i] = lut.get(p)!;
+        }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  return { ox: e0, oy: n1, rx: 10, ry: -10, w, h, nodata: null, band };
 }
 
 /** SEPA's road LAeq,16h image service, found by name so a renamed service fails loudly with the list. */
