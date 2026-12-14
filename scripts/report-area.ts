@@ -20,7 +20,7 @@ import {
 } from "@causeway/graph/node";
 import { PRESETS } from "@causeway/profile";
 import { Router, summarise } from "@causeway/router";
-import { EDINBURGH_CENTRAL_JOURNEYS, LONDON_JOURNEYS, NEWCASTLE_JOURNEYS, type Journey } from "./journeys.js";
+import { EDINBURGH_CENTRAL_JOURNEYS, GLASGOW_JOURNEYS, LONDON_JOURNEYS, NEWCASTLE_JOURNEYS, type Journey } from "./journeys.js";
 import { AREAS } from "./areas.js";
 import { cached, CACHE, EDINBURGH_OLD_TOWN, toArrayBuffer } from "./sources.js";
 
@@ -29,6 +29,7 @@ const area = AREAS[process.argv[2] ?? ""];
 if (!area) throw new Error(`usage: report-area <${Object.keys(AREAS).join("|")}>`);
 const JOURNEYS: Record<string, Journey[]> = {
   "edinburgh-central": EDINBURGH_CENTRAL_JOURNEYS,
+  "glasgow-central": GLASGOW_JOURNEYS,
   "newcastle-gateshead": NEWCASTLE_JOURNEYS,
   "london-jubilee": LONDON_JOURNEYS,
 };
