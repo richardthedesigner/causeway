@@ -62,9 +62,10 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     (async () => {
       for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
-      // Graphs are downloaded packed since SPEED-06 (D-102): drop the unpacked copies an older build cached.
+      // Graphs (SPEED-06, D-102) and search indexes (SPEED-05, D-103) are downloaded packed: drop the unpacked copies an older build cached.
       const cache = await caches.open(CACHE);
-      for (const req of await cache.keys()) if (/\/graph\/[^/]*\.graph\.json\.gz$/.test(new URL(req.url).pathname)) await cache.delete(req);
+      const stale = /\/graph\/[^/]*\.graph\.json\.gz$|\/places\/[^/.]*\.json\.gz$/;
+      for (const req of await cache.keys()) if (stale.test(new URL(req.url).pathname)) await cache.delete(req);
       await self.clients.claim();
     })(),
   );

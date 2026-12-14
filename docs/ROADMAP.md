@@ -53,10 +53,9 @@ The next five things to pick up, in order.
 
 0. **FEAT-84**: Richard looks at design v3 across the app, Jonny critiques it; then the flag defaults on.
 1. **SPEED-14**: draw Edinburgh's map sooner after the search index, now that the base map's download is small.
-2. **SPEED-05**: a smaller search index, now the next biggest download before the map.
-3. **SPEED-15**: faster route searches, now most of the wait for a route.
-4. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
-5. **SPEED-12**: measure on a real mid-range Android and a real CDN.
+2. **SPEED-15**: faster route searches, now most of the wait for a route.
+3. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
+4. **SPEED-12**: measure on a real mid-range Android and a real CDN.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
@@ -355,7 +354,8 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SPEED-02 | Router benchmark in CI, failing if a journey gets much slower | S | now | done (2026-10-05) | Claude | D-056, [PERF_BASELINE](plans/PERF_BASELINE.md). Ported from PR #36. `scripts/perf-budget.test.ts` in `pnpm test`; `pnpm perf:baseline` |
 | SPEED-03 | Bundle-size and Lighthouse budgets in CI | S | later | todo | Claude | Start from the targets in [perf/2026-10.md](perf/2026-10.md). `perf:web` is too slow and noisy to gate CI as it is: budget bytes, not seconds |
 | SPEED-04 | Load the `/review` page's code only for reviewers | S | later | todo | Claude | |
-| SPEED-05 | Smaller search index per city | S | next | todo | Claude | `data/places`. SPEED-01: 1.3 to 1.5 MB. After SPEED-06 Edinburgh's index (1.27 MB) is half the graph's size and downloads next; the same packing (D-102) may suit it. Target 600 KB or less |
+| SPEED-05 | Smaller search index per city | S | next | done (2026-12-14) | Claude | PR #121, D-103, [numbers](perf/2026-12-14-speed-05.md). Packed like the graph, coordinates as short steps; lossless. Edinburgh 1.30 to 0.95 MB gzipped, ready about 0.27 s sooner. The 600 KB target needs changes to the data itself: SPEED-22 |
+| SPEED-22 | Search index under 600 KB for Edinburgh: order addresses by street in `scripts/build-places.ts` (73 KB in a trial) once search ties are checked not to depend on file order, and see what else in `data/places` the app never shows | S | later | todo | Claude | Found doing SPEED-05. Addresses are 0.36 MB of the 0.95 MB |
 | SPEED-06 | A compact graph format for the app's download, instead of plain gzipped JSON | L | now | done (2026-12-14) | Claude | PR #119, D-102, [numbers](perf/2026-12-14-speed-06.md). Provenance kept once and lists by column: Edinburgh 3.9 to 2.6 MB gzipped, 84 to 17 MB of text, lossless. Edinburgh "Where to?" 5.54 to 4.35 s on Fast 4G with 4x CPU. Snapshots unchanged; only the web copy is packed |
 | SPEED-07 | Speed budget follow-ups: a CI wall-time baseline from a few weeks of printed figures, and a re-baseline when the weekly refresh changes the graphs | S | later | todo | Claude | D-056. Settled nodes depend on the graph, so a refresh PR can trip the 10% check |
 | SPEED-08 | Load the graph and search index before the base map, so "Where to?" doesn't wait for tiles | S | now | done (2026-10-06) | Claude | SPEED-01. D-077, [numbers](perf/2026-10-06-speed-08.md). Edinburgh ready 12.9 s to 7.6 s (LCP 13.9 s to 8.8 s) on Fast 4G with 4x CPU; 6 s missed, see SPEED-13 and SPEED-06. The map now draws later (SPEED-09) |
@@ -443,6 +443,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: SPEED-05 done in PR #121 (D-103): the search index downloads packed like the graph, with its coordinates as short steps. Edinburgh 1.30 to 0.95 MB gzipped, lossless; the index is ready about 0.27 s sooner, and "Where to?" is unchanged because the index loads after the graph. Added SPEED-22. Now drops to five.
 - 2026-12-14: SPEED-06 done in PR #119 (D-102): the app downloads each graph packed, its provenance kept once and its lists by column. Edinburgh's graph 3.9 to 2.6 MB gzipped (84 to 17 MB of text), lossless; "Where to?" 5.54 to 4.35 s on Fast 4G with 4x CPU. Added STAB-29. SPEED-05 replaces SPEED-06 in Now.
 - 2026-12-14: DATA-40, DATA-42, DATA-43, DATA-45, DATA-46 done in PR #118 (D-097 to D-101): TfL crowding on Tube legs, taxi ranks and Cabwise when no route fits, Cool Spaces, road noise and "Quieter streets", OS Open USRN. Fixed OpenBenches fetching only 20 benches per city and committed the first bench files, so e2e no longer 404s. Added DATA-48 to DATA-50.
 - 2026-12-14: SPEED-13 and SPEED-19 done in PR #117 (D-096): the city's routing files start downloading from the page's head before hydration (Edinburgh "Where to?" 6.32 to 5.54 s on Fast 4G with 4x CPU), and the service worker checks city files by ETag at most every six hours instead of fetching them again on every visit. `perf:web --warm` added. Added SPEED-20 (time against Google Maps and Citymapper) and SPEED-21. SPEED-06 promoted to Now with new evidence: the graph is 84 MB of JSON.
