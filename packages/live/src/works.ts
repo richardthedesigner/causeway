@@ -29,6 +29,8 @@ export interface WorksObservation {
   end: string;
   /** When the source last said this. */
   observedAt: string;
+  /** The street's USRN, when the source gives one (DATA-48): pins the works to that street's pavements. */
+  usrn?: number;
 }
 
 /** A Street Manager permit event, reduced by scripts/streetmanager-extract.py. */
@@ -48,6 +50,7 @@ export interface StreetManagerPermit {
   start: string | null;
   end: string | null;
   proposed_end: string | null;
+  usrn?: number | null;
 }
 
 // Capitals after a space or hyphen only, so "STOREY'S GATE" reads "Storey's Gate".
@@ -92,6 +95,7 @@ export function streetManagerObservations(permits: StreetManagerPermit[], fromOs
       start: p.start,
       end,
       observedAt: p.event_time,
+      ...(p.usrn ? { usrn: p.usrn } : {}),
     });
   }
   return out;
@@ -115,6 +119,7 @@ export interface StreetManagerActivity {
   start_time: string | null;
   end_date: string | null;
   end_time: string | null;
+  usrn?: number | null;
 }
 
 const ACTIVITY: Record<string, string> = {
@@ -177,6 +182,7 @@ export function streetManagerActivityObservations(acts: StreetManagerActivity[],
         start,
         end,
         observedAt: a.event_time,
+        ...(a.usrn ? { usrn: a.usrn } : {}),
       }),
     );
   }
@@ -273,6 +279,7 @@ export interface SrwrActivity {
   updated: string | null;
   /** GeometryFull: British National Grid WKT. */
   geom: string;
+  usrn?: number | null;
 }
 
 /**
@@ -398,6 +405,7 @@ export function srwrObservations(
         start: r.start,
         end: r.end,
         observedAt: r.updated ?? r.start,
+        ...(r.usrn ? { usrn: r.usrn } : {}),
       }),
     );
   }
@@ -436,12 +444,19 @@ function distToLine(p: [number, number], line: [number, number][]): number {
  * Put works on the pavement edges they touch. An edge is affected when its
  * middle lies within `radiusM` of the works (a point works gets a slightly
  * bigger radius, since its extent is unknown). Returns edge id to LiveState.
+ *
+ * With `edgeUsrn` (edge id to USRN, DATA-48) and a works that names its USRN,
+ * the street decides: the pavements of that street are reached up to twice
+ * the radius (a works line down the middle of a wide road), and the pavements
+ * of another street are left alone however close (the side street at a corner).
+ * Edges or works without a USRN keep the distance rule.
  */
 export function worksStates(
   obs: WorksObservation[],
   edges: { id: number; kind: string; geometry: [number, number][] }[],
   now: Date,
   radiusM = 8,
+  edgeUsrn?: Map<number, number>,
 ): Map<number, LiveState> {
   const out = new Map<number, LiveState>();
   const t = now.getTime();
@@ -458,7 +473,9 @@ export function worksStates(
     (grid.get(k) ?? grid.set(k, []).get(k)!).push({ id: e.id, mid });
   }
   for (const o of live) {
-    const r = o.geometry.length === 1 ? radiusM * 1.5 : radiusM;
+    const base = o.geometry.length === 1 ? radiusM * 1.5 : radiusM;
+    const pinned = !!o.usrn && !!edgeUsrn?.size;
+    const r = pinned ? base * 2 : base;
     let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
     for (const [x, y] of o.geometry) [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
     const pad = r / 111_320 / Math.cos((y0 * Math.PI) / 180);
@@ -475,7 +492,9 @@ export function worksStates(
       for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) {
         for (const { id, mid } of grid.get(key(cx, cy)) ?? []) {
           if (mid[0] < x0 || mid[0] > x1 || mid[1] < y0 || mid[1] > y1) continue;
-          if (distToLine(mid, o.geometry) > r) continue;
+          const u = pinned ? edgeUsrn!.get(id) : undefined;
+          if (u !== undefined && u !== o.usrn) continue;
+          if (distToLine(mid, o.geometry) > (u === undefined ? base : r)) continue;
           const prev = out.get(id);
           if (prev?.status === "closed" && state.status !== "closed") continue;
           out.set(id, state);
@@ -505,4 +524,60 @@ export async function fetchTflStreetWorks(now = new Date(), signal?: AbortSignal
   const day = (d: Date) => d.toISOString().slice(0, 10);
   const url = `https://api.tfl.gov.uk/Road/all/Street/Disruption?startDate=${day(now)}&endDate=${day(new Date(now.getTime() + 86_400_000))}`;
   return tflStreetObservations(await getJson<TflStreetSegment[]>(url, "TfL street disruptions", { ...opts, signal }), now);
+}
+
+/**
+ * The USRNs of the pavement edges near any works (DATA-48), for the works file.
+ * `keyOf` gives an edge's "<osm way>:<from node>:<to node>" key, and `usrnByKey`
+ * is the area's OS Open USRN table (data/places/<area>.usrn.json). Only edges
+ * within `reachM` of a works that names a USRN are kept, so the file stays small.
+ */
+export function worksStreets(
+  obs: WorksObservation[],
+  edges: { kind: string; geometry: [number, number][] }[],
+  keyOf: (i: number) => string | null,
+  usrnByKey: Record<string, number>,
+  reachM = 25,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  const pinned = obs.filter((o) => o.usrn && o.geometry.length);
+  if (!pinned.length) return out;
+  const CELL = 0.001;
+  const grid = new Map<string, number[]>();
+  edges.forEach((e, i) => {
+    if (!PAVEMENT_KINDS.has(e.kind)) return;
+    const mid = e.geometry[Math.floor(e.geometry.length / 2)]!;
+    const k = `${Math.floor(mid[0] / CELL)},${Math.floor(mid[1] / CELL)}`;
+    (grid.get(k) ?? grid.set(k, []).get(k)!).push(i);
+  });
+  for (const o of pinned) {
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const [x, y] of o.geometry) [x0, x1, y0, y1] = [Math.min(x0, x), Math.max(x1, x), Math.min(y0, y), Math.max(y1, y)];
+    const pad = reachM / 111_320 / Math.cos((y0 * Math.PI) / 180);
+    for (let cx = Math.floor((x0 - pad) / CELL); cx <= Math.floor((x1 + pad) / CELL); cx++) {
+      for (let cy = Math.floor((y0 - reachM / 111_320) / CELL); cy <= Math.floor((y1 + reachM / 111_320) / CELL); cy++) {
+        for (const i of grid.get(`${cx},${cy}`) ?? []) {
+          const e = edges[i]!;
+          const key = keyOf(i);
+          if (!key || out[key] !== undefined) continue;
+          const u = usrnByKey[key];
+          if (u === undefined) continue;
+          if (distToLine(e.geometry[Math.floor(e.geometry.length / 2)]!, o.geometry) <= reachM) out[key] = u;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** Edge id to USRN from a works file's `streets` (DATA-48). */
+export function edgeUsrns(edges: { id: number; osmWayId?: number | null; from: number; to: number }[], streets: Record<string, number> | undefined): Map<number, number> {
+  const out = new Map<number, number>();
+  if (!streets) return out;
+  for (const e of edges) {
+    if (!e.osmWayId) continue;
+    const u = streets[`${e.osmWayId}:${e.from}:${e.to}`];
+    if (u !== undefined) out.set(e.id, u);
+  }
+  return out;
 }

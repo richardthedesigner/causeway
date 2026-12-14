@@ -4,7 +4,7 @@
  * leaves the phone: it arrives here with each request and is not stored.
  */
 import { addBus, applyCouncilFootways, applyStationAccess, communitySignals, isKnown, refRides, mobilityLabelFor, noteSignals, type Graph, type GraphEdge, type Stretch, type TransitNetwork, type BusNetwork, type CouncilFootways } from "@causeway/graph";
-import { applyEdgeStates, applyKeyedStates, applyLiveStates, disruptionsMissing, floodsHere, floodStates, heldDisruptions, holdDisruptions, liftOutageStates, mergeLiveStates, NO_DISRUPTIONS_HELD, railDisruptionStates, riverHigh, riverText, stationInfoNotes, usesWalkway, worksStates, type FloodAreas, type HeldDisruptions, type LiftOutage, type WorksObservation } from "@causeway/live";
+import { applyEdgeStates, applyKeyedStates, edgeUsrns, applyLiveStates, disruptionsMissing, floodsHere, floodStates, heldDisruptions, holdDisruptions, liftOutageStates, mergeLiveStates, NO_DISRUPTIONS_HELD, railDisruptionStates, riverHigh, riverText, stationInfoNotes, usesWalkway, worksStates, type FloodAreas, type HeldDisruptions, type LiftOutage, type WorksObservation } from "@causeway/live";
 import { PRESETS, type Profile } from "@causeway/profile";
 import {
   buildNavPlan,
@@ -50,7 +50,9 @@ let greenspace: GreenspaceFile | null = null;
 /** Open OpenStreetMap notes about the ground (DATA-08). */
 let osmNotes: OsmNotesFile | null = null;
 /** Works from the area's built file and from live feeds, kept apart so a refresh replaces only its own. */
-let fileWorks: { works: WorksObservation[]; source: string; builtAt: string } | null = null;
+let fileWorks: { works: WorksObservation[]; source: string; builtAt: string; streets?: Record<string, number> } | null = null;
+/** Edge id to USRN near the file's works (DATA-48): pins works to their own street's pavements. */
+let worksUsrn = new Map<number, number>();
 let liveWorks: { works: WorksObservation[]; fetchedAt: string } | null = null;
 /** The last lift outages, and each disruption feed's last good answer (D-061): a feed that fails doesn't clear what it said. */
 let lastOutages: LiftOutage[] = [];
@@ -67,7 +69,7 @@ function applyWorks() {
   const now = new Date();
   for (const w of fileWorks?.works ?? []) readAt[w.source] = fileWorks!.builtAt;
   for (const w of liveWorks?.works ?? []) readAt[w.source] = liveWorks!.fetchedAt;
-  applyEdgeStates(graph, worksStates(all, graph.edges, now), WORKS_SOURCES);
+  applyEdgeStates(graph, worksStates(all, graph.edges, now, 8, worksUsrn), WORKS_SOURCES);
   const t = now.getTime();
   // One works in several parts ("ref#0", "ref#1") counts once.
   const once = (ws: WorksObservation[]) => new Set(ws.map((w) => w.id.split("#")[0])).size;
@@ -195,7 +197,8 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   post({ type: "ready", places: places(graph, demo, network), network: networkLines(graph), bbox: graph.meta.bbox, builtAt: graph.meta.builtAt, buses });
   if (worksUrl) {
     try {
-      fileWorks = (await (await fetch(worksUrl)).json()) as { works: WorksObservation[]; source: string; builtAt: string };
+      fileWorks = (await (await fetch(worksUrl)).json()) as { works: WorksObservation[]; source: string; builtAt: string; streets?: Record<string, number> };
+      worksUsrn = graph ? edgeUsrns(graph.edges, fileWorks.streets) : new Map();
       applyWorks();
     } catch {
       /* no works file: routes stand without it, and the panel says nothing about works */

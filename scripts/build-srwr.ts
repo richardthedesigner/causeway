@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fromOsgb, registerOsgb, toOsgb } from "@causeway/graph/node";
 import { srwrObservations, type SrwrActivity } from "@causeway/live";
 import { AREAS } from "./areas.js";
+import { streetsFor } from "./works-streets.js";
 import { cached, CACHE, EDINBURGH_OLD_TOWN, toArrayBuffer } from "./sources.js";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -56,10 +57,12 @@ rmSync(extract, { force: true });
 const now = new Date();
 const [x0, y0, x1, y1] = area.bbox;
 const obs = srwrObservations(rows, fromOsgb, now).filter((o) => o.geometry.some(([x, y]) => x0 <= x && x <= x1 && y0 <= y && y <= y1));
+// Pin works to their street's pavements by USRN (DATA-48).
+const pinned = streetsFor(area.name, obs);
 mkdirSync(join(ROOT, "data/live"), { recursive: true });
 writeFileSync(
   join(ROOT, "data/live", `${area.name}.works.json`),
-  JSON.stringify({ area: area.name, source: `Scottish Road Works Register, disruptions export ${exportDate}`, licence: "Open Government Licence v3.0", builtAt: now.toISOString(), works: obs }, null, 0),
+  JSON.stringify({ area: area.name, source: `Scottish Road Works Register, disruptions export ${exportDate}`, licence: "Open Government Licence v3.0", builtAt: now.toISOString(), works: obs, ...(pinned ? { streets: pinned.streets, streetsSource: pinned.usrnSource } : {}) }, null, 0),
 );
 const count = (h: string) => obs.filter((o) => o.headline === h).length;
 console.log(

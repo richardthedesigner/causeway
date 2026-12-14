@@ -1226,3 +1226,14 @@ Street Manager, the Scottish Road Works Register, council layers and pavement li
 - **Each walking edge takes the USRN of the nearest street centre line within 20 m that runs the same way** (within 30 degrees), voted on at its quarter, middle and three-quarter points. Edges that cross a street, or are far from one, get none.
 - `data/places/<area>.usrn.json`, keyed "<osm way>:<from node>:<to node>", rebuilt after the graphs. Not loaded by the app yet: DATA-48 uses it for works.
 - **Data**: OS serves the GB GeoPackage (about 300 MB) from Azure blob storage, which the cloud container can't reach. The first files come from the weekly refresh.
+
+## D-102 Works pinned to their street by USRN
+
+**Decided** (reversible). 2026-12-14. DATA-48, PR #120. Code: `packages/live/src/works.ts` (`worksStates`, `worksStreets`, `edgeUsrns`), `scripts/works-streets.ts`.
+
+Works were put on every pavement whose middle is within 8 m of the works line. On a wide road that misses both pavements, since the line runs down the middle of the road, and at a corner it catches the side street's pavement.
+
+- **Street Manager permits and activities, and the Scottish Road Works Register, keep their USRN** (100001 to 99999999, as Street Manager's rules allow). The register's column is read whatever its exact name; when it has none, nothing changes.
+- **The works file carries `streets`**: the USRN of each pavement within 25 m of a works that names one, from D-101's table. Only those, so the file stays small and the app loads nothing extra.
+- **The street decides**: a works with a USRN reaches its own street's pavements up to 16 m out (24 m for a point works), and never touches a pavement of another street, however close. Pavements with no USRN, and works without one, keep the 8 m rule.
+- **Order**: the refresh builds works before it rebuilds the graphs and USRNs, so works use the previous week's USRN table. The first refresh with USRNs pins nothing; the one after does.

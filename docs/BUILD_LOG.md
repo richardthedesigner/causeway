@@ -5,6 +5,12 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-14 (roadworks on the right street)
+
+DATA-48, PR #120. D-102.
+- **Works are pinned to their street by USRN.** Street Manager and the Scottish register give each works its street's USRN; the works file now carries the USRNs of nearby pavements. A works closes both pavements of a wide road, which the 8 m distance rule missed, and no longer spills onto a side street at the corner.
+- Starts working once the weekly refresh has built the USRN tables. 5 new tests.
+
 ## 2026-12-14 (faster first visits, and a service worker that stops re-downloading)
 
 SPEED-13, SPEED-19, PR #117. D-096. [Numbers](perf/2026-12-14-speed-13-19.md).
