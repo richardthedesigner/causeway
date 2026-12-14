@@ -1237,3 +1237,11 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The works file carries `streets`**: the USRN of each pavement within 25 m of a works that names one, from D-101's table. Only those, so the file stays small and the app loads nothing extra.
 - **The street decides**: a works with a USRN reaches its own street's pavements up to 16 m out (24 m for a point works), and never touches a pavement of another street, however close. Pavements with no USRN, and works without one, keep the 8 m rule.
 - **Order**: the refresh builds works before it rebuilds the graphs and USRNs, so works use the previous week's USRN table. The first refresh with USRNs pins nothing; the one after does.
+
+## D-103 OpenBenches and OSM linked by OSM's tag
+
+**Decided** (reversible). 2026-12-14. DATA-49, PR #120. Code: `apps/web/src/lib/openbenches.ts`, `packages/graph/src/osm.ts`.
+
+- **The OpenBenches API has no OSM field.** D-095 read `osmID` from it; no answer ever carried one (0 of 817 benches across the three cities).
+- **OSM keeps the link**: mappers tag a bench `openbenches:id=<id>` ([OSM wiki](https://wiki.openstreetmap.org/Key:openbenches:id)). The graph builder keeps that tag in the bench's details, and the app skips any OpenBenches bench an OSM bench names, however far apart the two positions are, as well as any within 10 m (unchanged).
+- Takes effect when the graphs are next rebuilt.

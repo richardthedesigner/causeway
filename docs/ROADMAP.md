@@ -130,7 +130,7 @@ Fix and fill the pilot cities. DATA-01 to DATA-10 are in order of value per day 
 | DATA-46 | OS Open USRN as the join key for council and roadworks feeds | M | later | done (2026-12-14) | Claude | D-101, PR #118. `pnpm build:usrn`. USRN per walking edge. The GB download is on Azure blob storage, blocked from the cloud container: the first file comes with the weekly refresh. Using it is DATA-48 |
 | DATA-47 | Ireland: record the 2026-12-13 Ireland findings (NTA GTFS, GSI and NYU Dublin LiDAR, OPW water levels, Met Éireann, Dublin council layers) in the survey before any Dublin work | S | later | done (2026-12-13) | Claude | Survey §13, PR #115 |
 | DATA-48 | Attach Street Manager and SRWR works to pavements by USRN (DATA-46's join table), not only by distance | S | next | done (2026-12-14) | Claude | D-102, PR #120. Works keep their USRN; the works file carries the USRNs of nearby pavements; a works reaches its own street's pavements up to 16 m out and never another street's. Pins nothing until the refresh has built `*.usrn.json` once. |
-| DATA-49 | OpenBenches says no bench is already in OSM (`osmID` is never set in the API's answer); check and match by distance only if so | S | later | todo | Claude | Found in PR #118 |
+| DATA-49 | OpenBenches says no bench is already in OSM (`osmID` is never set in the API's answer); check and match by distance only if so | S | later | done (2026-12-14) | Claude | D-103, PR #120. Confirmed: the API has no OSM field. OSM keeps the link instead, as `openbenches:id` on the bench; the graph keeps that tag and the app skips linked benches, as well as any within 10 m. |
 | DATA-50 | Scotland's Round 4 noise maps for Edinburgh's "Quieter streets" | S | later | todo | Claude | D-100. England only so far |
 | DATA-21 | Map York Place and the western way into the Grassmarket in OSM (about 1.1 km) | M | later | todo | Richard | [DEVICES.md](plans/DEVICES.md). Turns unknowns into known ground |
 
@@ -442,6 +442,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-14: DATA-49 done in PR #120 (D-103): OpenBenches benches that OSM already has are recognised by OSM's `openbenches:id` tag, not by an API field that doesn't exist.
 - 2026-12-14: DATA-48 done in PR #120 (D-102): Street Manager and SRWR works pinned to their own street's pavements by USRN, so a wide road's pavements are caught and a side street's are not.
 - 2026-12-14: DATA-40, DATA-42, DATA-43, DATA-45, DATA-46 done in PR #118 (D-097 to D-101): TfL crowding on Tube legs, taxi ranks and Cabwise when no route fits, Cool Spaces, road noise and "Quieter streets", OS Open USRN. Fixed OpenBenches fetching only 20 benches per city and committed the first bench files, so e2e no longer 404s. Added DATA-48 to DATA-50.
 - 2026-12-14: SPEED-13 and SPEED-19 done in PR #117 (D-096): the city's routing files start downloading from the page's head before hydration (Edinburgh "Where to?" 6.32 to 5.54 s on Fast 4G with 4x CPU), and the service worker checks city files by ETag at most every six hours instead of fetching them again on every visit. `perf:web --warm` added. Added SPEED-20 (time against Google Maps and Citymapper) and SPEED-21. SPEED-06 promoted to Now with new evidence: the graph is 84 MB of JSON.

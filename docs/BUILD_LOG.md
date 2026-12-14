@@ -7,9 +7,10 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-14 (roadworks on the right street)
 
-DATA-48, PR #120. D-102.
+DATA-48, DATA-49, PR #120. D-102, D-103.
 - **Works are pinned to their street by USRN.** Street Manager and the Scottish register give each works its street's USRN; the works file now carries the USRNs of nearby pavements. A works closes both pavements of a wide road, which the 8 m distance rule missed, and no longer spills onto a side street at the corner.
 - Starts working once the weekly refresh has built the USRN tables. 5 new tests.
+- **OpenBenches benches already in OSM are recognised by OSM's `openbenches:id` tag.** The API field the builder read never existed, so only the 10 m rule worked.
 
 ## 2026-12-14 (faster first visits, and a service worker that stops re-downloading)
 

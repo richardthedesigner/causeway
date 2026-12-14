@@ -10,16 +10,21 @@ export interface OpenBenchesFile {
   source: string;
   licence: string;
   builtAt: string;
-  benches: { id: number; x: number; y: number; added: string | null; osm?: boolean }[];
+  benches: { id: number; x: number; y: number; added: string | null }[];
 }
 
 /** An OSM bench this close is the same bench. Photos are taken a step or two away. */
 const SAME_M = 10;
 
-/** Add the benches OSM doesn't have. Returns how many were added. */
+/**
+ * Add the benches OSM doesn't have. Returns how many were added. A bench is already in OSM
+ * when an OSM bench carries its id in `openbenches:id` (DATA-49; the OpenBenches API never
+ * says), or when an OSM bench stands within SAME_M of it.
+ */
 export function addOpenBenches(graph: Graph, file: OpenBenchesFile | null): number {
   if (!file?.benches?.length) return 0;
   const osm = (graph.amenities ?? []).filter((a) => a.kind === "bench");
+  const linked = new Set(osm.flatMap((a) => (a.details["openbenches:id"]?.value ?? "").split(";").map((v) => Number(v.trim())).filter((n) => n > 0)));
   const CELL = 0.001;
   const key = (x: number, y: number) => `${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`;
   const grid = new Map<string, Amenity[]>();
@@ -32,7 +37,7 @@ export function addOpenBenches(graph: Graph, file: OpenBenchesFile | null): numb
   };
   let added = 0;
   for (const b of file.benches) {
-    if (b.osm || near(b.x, b.y)) continue;
+    if (linked.has(b.id) || near(b.x, b.y)) continue;
     (graph.amenities ??= []).push({
       id: -1_000_000 - b.id,
       lon: b.x,

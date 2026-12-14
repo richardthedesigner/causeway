@@ -342,7 +342,7 @@ function amenityFromNode(n: OsmNode): Amenity | undefined {
   if (!kind) return undefined;
   const wc = t["wheelchair"] ?? t["toilets:wheelchair"];
   const details: Record<string, Attr<string>> = {};
-  for (const k of ["backrest", "armrest", "changing_table", "toilets:wheelchair", "centralkey", "fee", "opening_hours", "access"]) {
+  for (const k of ["backrest", "armrest", "changing_table", "toilets:wheelchair", "centralkey", "fee", "opening_hours", "access", "openbenches:id"]) {
     if (t[k]) details[k] = attr(t[k], "reported", "osm", n.timestamp, `OSM ${k} tag`);
   }
   return {
