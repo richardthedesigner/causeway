@@ -1215,7 +1215,7 @@ Autistic people and others with sensory sensitivity often avoid main roads for t
 - **Loud is 65 dB and up.** The WHO's 2018 guideline for road traffic is 53 dB Lden, so 65 is well past it; a lower line would mark most of central London.
 - **A preference, never a verdict.** With `loudPer100mS` set, loud stretches cost half the price at 65 dB, the full price at 70 and one and a half at 75 and over. Noise never closes a street.
 - **Offered, not imposed.** No preset asks for quiet. When the chosen route has 150 m or more beside loud traffic, "Quieter streets" is offered as a trade-off, priced at 60 s per 100 m, and only when it cuts the loud distance by at least 30%.
-- **Data**: Defra's WCS answers HTTP 429 to the cloud container, so the first files come from the weekly refresh. Until then each English city loads an empty layer and no option is offered. Scotland: D-105.
+- **Data**: superseded by D-107. Defra's WCS answers HTTP 429 to every request, from GitHub's runners too. Scotland: D-106.
 
 ## D-101 OS Open USRN as the join key
 
@@ -1242,7 +1242,20 @@ Edinburgh's graph was 84 MB of JSON, 3.9 MB gzipped: the biggest download before
 
 **Rejected for now:** brotli (2.5 MB without packing) needs a decoder the browser doesn't reliably have for a `.br` file we serve ourselves; a binary format (typed arrays) would cut more but changes how every package reads the graph.
 
-## D-103 Works pinned to their street by USRN
+## D-103 The search index downloads packed
+
+**Decided** (reversible). 2026-12-14. SPEED-05, PR #121. Code: `packages/graph/src/pack.ts` (`packPlaces`), `apps/web/scripts/copy-graphs.mjs`, `apps/web/src/lib/use-places.ts`. [Numbers](perf/2026-12-14-speed-05.md).
+
+After D-102, Edinburgh's search index (1.30 MB gzipped) was the next biggest file and downloads straight after the graph.
+
+- **Packed as the graph is** (D-102): lists of places, addresses and postcodes written by column.
+- **Coordinates as steps.** Each list's coordinates are written as whole millionths of a degree, each the step from the row before. The index has at most six decimal places, and a whole number divided by a million gives back exactly the number JSON would, so this is lossless. Packing refuses a seventh decimal place rather than round it.
+- **Rows keep their order.** Search breaks ties by the order entries were added. Ordering addresses by street would save a further 73 KB but is left to SPEED-22, where that can be checked.
+- **Only the web copy.** `data/places/` is unchanged. The build writes `places/<area>.pack.json.gz`; the app still reads an unpacked file.
+- **Results:** Edinburgh 1.30 to 0.95 MB (-27%), Newcastle 0.21 to 0.17 MB, London 0.11 to 0.09 MB. Short of SPEED-05's 600 KB target, which needs changes to the data (SPEED-22).
+- The service worker drops the old unpacked copies it cached.
+
+## D-104 Works pinned to their street by USRN
 
 **Decided** (reversible). 2026-12-14. DATA-48, PR #120. Code: `packages/live/src/works.ts` (`worksStates`, `worksStreets`, `edgeUsrns`), `scripts/works-streets.ts`.
 
@@ -1253,7 +1266,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The street decides**: a works with a USRN reaches its own street's pavements up to 16 m out (24 m for a point works), and never touches a pavement of another street, however close. Pavements with no USRN, and works without one, keep the 8 m rule.
 - **Order**: the refresh builds works before it rebuilds the graphs and USRNs, so works use the previous week's USRN table. The first refresh with USRNs pins nothing; the one after does.
 
-## D-104 OpenBenches and OSM linked by OSM's tag
+## D-105 OpenBenches and OSM linked by OSM's tag
 
 **Decided** (reversible). 2026-12-14. DATA-49, PR #120. Code: `apps/web/src/lib/openbenches.ts`, `packages/graph/src/osm.ts`.
 
@@ -1261,10 +1274,19 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **OSM keeps the link**: mappers tag a bench `openbenches:id=<id>` ([OSM wiki](https://wiki.openstreetmap.org/Key:openbenches:id)). The graph builder keeps that tag in the bench's details, and the app skips any OpenBenches bench an OSM bench names, however far apart the two positions are, as well as any within 10 m (unchanged).
 - Takes effect when the graphs are next rebuilt.
 
-## D-105 Scotland's road noise for Edinburgh
+## D-106 Scotland's road noise for Edinburgh
 
 **Decided** (reversible). 2026-12-14. DATA-50, PR #120. Code: `scripts/build-noise.ts` (`scotlandGrid`).
 
 - **Same metric as England**: Noise Mapping Scotland Round 4, road (all road sources) LAeq,16h, OGL v3, credited "© Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024". Everything in D-100 (65 dB, the price, when the option is offered) applies unchanged.
 - **From SEPA's ArcGIS image services**, read with exportImage on a 10 m British National Grid matching the box asked for. The service is found by name in SEPA's Noise folder (road, LAeq16, all sources), so a rename fails with the list of services in the refresh log rather than building the wrong metric.
 - **Not yet seen working**: SEPA's map server and data.gov.uk are blocked from the cloud container. The first Edinburgh file comes from the weekly refresh; until then Edinburgh loads an empty layer, as England's cities did. One country failing leaves the other's files to build.
+
+## D-107 Road noise read from Defra's map service; a refresh that always lands
+
+**Decided** (reversible). 2026-12-14. DATA-51, PR #120. Code: `scripts/build-noise.ts` (`englandGrid`, `bandValues`), `scripts/usrn-extract.py`, `.github/workflows/data-refresh.yml`.
+
+- **Defra's WCS refuses every GetCoverage** with HTTP 429, even a 500 m square, from the cloud container and from GitHub's runners alike. Its WMS answers. A WMS paletted TIFF has one palette colour per 5 dB band, and the legend (GetLegendGraphic as JSON) says which band each colour is, so each 10 m cell gets the middle of its band: 57.5, 62.5, 67.5 and so on. Below 40 dB counts as unmapped. Asked in 5 km tiles.
+- **The cost of bands**: D-100's price rises smoothly from 60 dB; with bands it rises in 5 dB steps. The 65 dB line falls on a band edge, so what counts as loud is unchanged.
+- **USRN**: OS's GeoPackage has no `fid` column; its R-tree is keyed by the table's rowid, which the extractor now uses.
+- **The refresh opens its PR even when the app check fails**, as a draft whose description lists the failing tests, and the run still fails. Before, a failing test meant no PR and nothing to fix from: the scheduled runs had failed that way for weeks unseen.

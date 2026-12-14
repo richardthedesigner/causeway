@@ -7,11 +7,18 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-14 (roadworks on the right street)
 
-DATA-48, DATA-49, DATA-50, PR #120. D-103 to D-105.
+DATA-48 to DATA-51, PR #120. D-104 to D-107.
 - **Works are pinned to their street by USRN.** Street Manager and the Scottish register give each works its street's USRN; the works file now carries the USRNs of nearby pavements. A works closes both pavements of a wide road, which the 8 m distance rule missed, and no longer spills onto a side street at the corner.
 - Starts working once the weekly refresh has built the USRN tables. 5 new tests.
 - **OpenBenches benches already in OSM are recognised by OSM's `openbenches:id` tag.** The API field the builder read never existed, so only the 10 m rule worked.
 - **Edinburgh gets road noise** from Scotland's Round 4 maps (SEPA), so "Quieter streets" can be offered there too once the refresh has built it.
+- **"Quieter streets" works in London and Newcastle now.** Defra's coverage service refuses every request, so the values come from its map service: one colour per 5 dB band, read through the legend. Newcastle: 5,193 edges with road noise, 2,262 at 65 dB or more; London: 3,092 and 1,434.
+- **The weekly refresh can land.** The first run (started from this session) failed its app check, so it never opened a PR. Now it opens a draft that lists the failing tests (DATA-52), and the USRN extractor reads OS's GeoPackage.
+
+## 2026-12-14 (the search index downloads packed)
+
+SPEED-05, PR #121. D-103. [Numbers](perf/2026-12-14-speed-05.md).
+- **Edinburgh's search index 1.30 to 0.95 MB** gzipped: packed by column like the graph, coordinates as short steps. Lossless; search is ready about 0.27 s sooner on Fast 4G.
 
 ## 2026-12-14 (the graph downloads packed)
 

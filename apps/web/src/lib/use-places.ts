@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { City } from "./cities";
 import type { Place } from "./plan-types";
+import { isPackedPlaces, unpackPlaces } from "@causeway/graph";
 import { buildIndex, type Index, type PlacesFile } from "./search";
 import { mergeStationToilets, type NetworkFile } from "./station-toilets";
 import { mergeToiletMap, type ToiletMapFile } from "./toiletmap";
@@ -60,7 +61,9 @@ export function usePlaces(city: City, streets: Place[] | null): Index | null {
       .then(async (res) => {
         if (!res.ok) throw new Error(String(res.status));
         const gz = b64 ? new Blob([Uint8Array.from(atob((await res.text()).trim()), (c) => c.charCodeAt(0))]).stream() : res.body!;
-        return JSON.parse(await new Response(gz.pipeThrough(new DecompressionStream("gzip"))).text()) as PlacesFile;
+        const parsed: unknown = JSON.parse(await new Response(gz.pipeThrough(new DecompressionStream("gzip"))).text());
+        // Packed since SPEED-05 (D-103); an unpacked file still reads.
+        return isPackedPlaces(parsed) ? unpackPlaces<PlacesFile>(parsed) : (parsed as PlacesFile);
       })
       .then(setFile)
       .catch((e) => {

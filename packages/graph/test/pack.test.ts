@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { isPackedGraph, packGraph, unpackGraph, type Graph } from "../src/index.js";
+import { isPackedGraph, isPackedPlaces, packGraph, packPlaces, unpackGraph, unpackPlaces, type Graph } from "../src/index.js";
 
 const ROOT = join(import.meta.dirname, "../../..");
 const load = (area: string) => JSON.parse(gunzipSync(readFileSync(join(ROOT, "data/snapshots", `${area}.graph.json.gz`))).toString("utf8")) as Graph;
@@ -13,7 +13,7 @@ const roundTrip = (g: Graph) => {
   return unpackGraph(parsed as Parameters<typeof unpackGraph>[0]);
 };
 
-describe("the packed graph download (SPEED-06, D-097)", () => {
+describe("the packed graph download (SPEED-06, D-102)", () => {
   it("gives back the same graph, for a whole city", () => {
     const g = load("london-jubilee");
     expect(roundTrip(g)).toStrictEqual(load("london-jubilee"));
@@ -40,5 +40,32 @@ describe("the packed graph download (SPEED-06, D-097)", () => {
 
   it("leaves a plain graph unrecognised, so the app still loads one", () => {
     expect(isPackedGraph(load("london-jubilee"))).toBe(false);
+  });
+});
+
+describe("the packed search index download (SPEED-05, D-103)", () => {
+  const index = (area: string) => JSON.parse(gunzipSync(readFileSync(join(ROOT, "data/places", `${area}.json.gz`))).toString("utf8")) as Record<string, unknown>;
+  const trip = (i: Record<string, unknown>) => {
+    const parsed: unknown = JSON.parse(JSON.stringify(packPlaces(i)));
+    expect(isPackedPlaces(parsed)).toBe(true);
+    expect(isPackedGraph(parsed)).toBe(false);
+    return unpackPlaces(parsed as Parameters<typeof unpackPlaces>[0]);
+  };
+
+  it.each(["edinburgh-central", "newcastle-gateshead", "london-jubilee"])("gives back the same index, coordinates exact, for %s", (area) => {
+    expect(trip(index(area))).toStrictEqual(index(area));
+  });
+
+  it("keeps the order of rows, which search uses to break ties", () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ n: `${10 - i} High Street`, pc: null, x: Number((-3.1 - i / 1000).toFixed(6)), y: Number((55.9 + ((i * 7) % 10) / 1e6).toFixed(6)) }));
+    expect(trip({ area: "t", zones: [], places: [], addresses: rows, postcodes: [] })).toStrictEqual({ area: "t", zones: [], places: [], addresses: rows, postcodes: [] });
+  });
+
+  it("refuses a coordinate past six decimal places rather than round it", () => {
+    expect(() => packPlaces({ addresses: [{ n: "1 A Street", x: -3.1234567, y: 55.9 }] })).toThrow(/six decimal/);
+  });
+
+  it("is not mistaken for an unpacked index", () => {
+    expect(isPackedPlaces(index("london-jubilee"))).toBe(false);
   });
 });
