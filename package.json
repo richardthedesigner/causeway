@@ -29,6 +29,7 @@
     "build:taxis": "tsx scripts/build-taxi-ranks.ts",
     "build:cool": "tsx scripts/build-cool-spaces.ts",
     "build:noise": "tsx scripts/build-noise.ts",
+    "build:usrn": "tsx scripts/build-usrn.ts",
     "perf:baseline": "tsx scripts/perf-baseline.ts",
     "perf:web": "node scripts/perf-web.mjs",
     "a11y": "node scripts/a11y-check.mjs && node scripts/v3dir-a11y.mjs street",
