@@ -1144,3 +1144,17 @@ The trade: the layer will be thin until partners agree to share their lists, sin
 **Rejected:** a short-link service (a server and a store of everyone's journeys); putting the device type in the link (health data in a URL that gets forwarded and logged).
 
 
+
+## D-095 OpenBenches joins the rest stops
+
+**Decided** (reversible). 2026-12-13. DATA-37, PR #115. Code: `scripts/build-openbenches.ts`, `apps/web/src/lib/openbenches.ts`.
+
+Rest stops come from OSM's `amenity=bench`, and many benches aren't mapped. OpenBenches is a crowd-sourced UK map of photographed benches (CC BY-SA 4.0; 918 in Edinburgh, 2,283 in London and 28 in Newcastle in October, survey §4.4). Google has no bench data, so a "bench at least every 50 m" route is one it can't plan.
+
+- **A separate share-alike layer** (D-008). `pnpm build:benches` cuts it to each city as `data/places/<area>.openbenches.json`, which carries its own licence. It never enters the ODbL graph file. The worker adds the benches to the in-memory graph before the router indexes rest stops.
+- **OSM wins.** A bench OpenBenches says came from OSM, or one within 10 m of an OSM bench, is skipped. The rest count as mapped benches for "More benches" and "a bench at least every…". Each carries its OpenBenches id and the date it was added.
+- **Position only.** Inscriptions name private people and add nothing to a route, so the build drops them.
+- **Credit** in each city's line: "Extra benches: OpenBenches contributors (CC BY-SA 4.0)".
+- **Freshness.** It arrives with the weekly refresh (`data-refresh.yml`). openbenches.org is blocked from the cloud build container, so the first file comes from the first refresh. Until then the app uses OSM's benches alone, as before.
+
+**Rejected:** importing OpenBenches into OSM ourselves (that is a community import with its own process); showing inscriptions.

@@ -9,6 +9,14 @@ FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps y
 - **Bug fixed**: the page handed the map a new route list at every position fix, so it reframed the whole route each time and never followed you, in either design.
 - The bearing comes from the route, not the compass, and only changes when the way has turned by more than 12 degrees.
 
+## 2026-12-13 (OpenBenches, new data rows, Ireland)
+
+DATA-37, DATA-47, DATA-35 (started), PR #115. D-095.
+- **OpenBenches as rest stops**: `pnpm build:benches` cuts OpenBenches (CC BY-SA 4.0) to each city. Benches OSM lacks join the graph before the router indexes rest stops, so "More benches" counts them. Added to the weekly refresh; openbenches.org is blocked from the cloud container, so the first data comes from the refresh.
+- **Roadmap**: DATA-37 to DATA-47 from re-ranking the survey's unbuilt finds. DATA-38 (National Rail station data) waits on Rail Data Marketplace registration.
+- **Ireland**: first look recorded in [DATA_SURVEY_UK §13](DATA_SURVEY_UK.md#13-ireland-first-look).
+- **Licence emails**: Edinburgh and Glasgow drafted in [ACCESS_REQUESTS.md](plans/ACCESS_REQUESTS.md) for Richard to send.
+
 ## 2026-12-13 (design v3: the list lights the map)
 
 FEAT-74, FEAT-89, FEAT-90, PR #106. D-090 addendum.
