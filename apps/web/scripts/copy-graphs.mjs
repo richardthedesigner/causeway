@@ -1,7 +1,13 @@
 // Copy the city graphs (and London's rail network), base maps and search indexes into public/ for the app.
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { packGraph } from "../../../packages/graph/src/pack.ts";
 mkdirSync("public/graph", { recursive: true });
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/snapshots/${n}.graph.json.gz`, `public/graph/${n}.graph.json.gz`);
+// The app downloads each graph packed: its repeated provenance kept once (SPEED-06, D-097). The snapshots stay as they are.
+for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
+  const g = JSON.parse(gunzipSync(readFileSync(`../../data/snapshots/${n}.graph.json.gz`)).toString("utf8"));
+  writeFileSync(`public/graph/${n}.graph.pack.json.gz`, gzipSync(JSON.stringify(packGraph(g)), { level: 9 }));
+}
 copyFileSync("../../data/transit/london/network.json", "public/graph/london-network.json");
 mkdirSync("public/basemap", { recursive: true });
 mkdirSync("public/fonts", { recursive: true });

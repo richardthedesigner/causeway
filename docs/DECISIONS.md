@@ -1173,3 +1173,18 @@ Rest stops come from OSM's `amenity=bench`, and many benches aren't mapped. Open
 
 **Rejected:** caching the parsed graph in IndexedDB (the worker's setup after download is about 0.15 s unslowed, so the gain is small for the storage and the staleness to manage; the graph's size is the lever, SPEED-06); a `<link rel="preload">` (the worker's fetch would revalidate it, not reuse it).
 
+## D-097 The graph downloads packed
+
+**Decided** (reversible). 2026-12-14. SPEED-06, PR #119. Code: `packages/graph/src/pack.ts`, `apps/web/scripts/copy-graphs.mjs`. [Numbers](perf/2026-12-14-speed-06.md).
+
+Edinburgh's graph was 84 MB of JSON, 3.9 MB gzipped: the biggest download before "Where to?" and the biggest parse in the worker. About four fifths of it was provenance (state, source, date, method) repeated on every attribute.
+
+- **Provenance kept once.** Each distinct provenance is stored once in a table; an attribute is written `{"~": [value, row]}`.
+- **Lists of records by column.** A list of 8 or more objects is written one list per key, so like values sit together. Keys that some rows lack are recorded with the rows that lack them (or have them, whichever is shorter), so a missing key stays apart from `null`.
+- **Lossless.** Unpacking gives back an equal graph; a test checks a whole city. Each attribute is its own object again. Rows are built without `delete`, so the router reads them as fast as before (checked with the speed budget's journeys).
+- **Only the web copy.** `data/snapshots/` and every script that reads them are unchanged. The web build packs each snapshot into `graph/<area>.graph.pack.json.gz`; the worker unpacks it, and still loads a plain graph.
+- **Results:** Edinburgh 2.6 MB gzipped (-33%) and 17 MB of text; Newcastle 0.66 to 0.44 MB; London 0.41 to 0.28 MB.
+- The service worker drops the old unpacked copies it cached; everyone downloads each city's graph once more after this change.
+
+**Rejected for now:** brotli (2.5 MB without packing) needs a decoder the browser doesn't reliably have for a `.br` file we serve ourselves; a binary format (typed arrays) would cut more but changes how every package reads the graph.
+

@@ -8,7 +8,7 @@ cd "$ROOT/apps/web"
 rm -rf out && ARTIFACT=1 NEXT_PUBLIC_GRAPH_B64=1 NEXT_TELEMETRY_DISABLED=1 npx next build --webpack
 rm -rf "$OUT" && mkdir -p "$OUT/graph"
 cp -r out/_next "$OUT/next"
-for f in out/graph/*.graph.json.gz; do base64 -w0 "$f" > "$OUT/graph/$(basename "$f" .json.gz).b64.txt"; done
+for f in out/graph/*.graph.pack.json.gz; do base64 -w0 "$f" > "$OUT/graph/$(basename "$f" .json.gz).b64.txt"; done
 cp out/graph/*.json "$OUT/graph/"
 mkdir -p "$OUT/live" && cp out/live/*.json "$OUT/live/"
 mkdir -p "$OUT/basemap" "$OUT/fonts"

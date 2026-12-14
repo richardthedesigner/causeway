@@ -133,7 +133,7 @@ async function serve() {
 /** What a path is, for the split of bytes. */
 function kindOf(path) {
   if (/places\/[^/]*\.json\.gz$/.test(path)) return "search index";
-  if (/graph\/[^/]*\.graph\.json\.gz$/.test(path)) return "graph";
+  if (/graph\/[^/]*\.graph(\.pack)?\.json\.gz$/.test(path)) return "graph";
   if (/\.pmtiles$|fonts\/glyphs/.test(path)) return "tiles";
   if (/\.(m?js)$/.test(path)) return "js";
   if (/^\/(graph|places|live)\//.test(path)) return "other city data";
