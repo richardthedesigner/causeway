@@ -40,7 +40,7 @@ execFileSync("python3", [join(ROOT, "scripts/places-extract.py"), JSON.stringify
 const data = JSON.parse(readFileSync(out, "utf8")) as { places: { n: string; c: string; x: number; y: number; [k: string]: unknown }[] };
 
 // Overture adds the venues OSM hasn't mapped (no access tags; they fill search, nothing else).
-const OVERTURE_RELEASE = "2026-09-23.1";
+const OVERTURE_RELEASE = "2026-11-18.0";
 const ovOut = join(CACHE, `${area.name}.overture-${OVERTURE_RELEASE}.json`);
 if (!existsSync(ovOut)) execFileSync("python3", [join(ROOT, "scripts/overture-places.py"), JSON.stringify({ release: OVERTURE_RELEASE, zones, out: ovOut })], { stdio: "inherit" });
 const overture = JSON.parse(readFileSync(ovOut, "utf8")) as OverturePlace[];
