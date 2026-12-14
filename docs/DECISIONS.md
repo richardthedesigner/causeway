@@ -1302,7 +1302,7 @@ Works were put on every pavement whose middle is within 8 m of the works line. O
 - **The refresh opens its PR even when the app check fails**, as a draft whose description lists the failing tests, and the run still fails. Before, a failing test meant no PR and nothing to fix from: the scheduled runs had failed that way for weeks unseen.
 ## D-109 Route searches on node positions and typed arrays
 
-**Decided** (reversible). 2026-12-14. SPEED-15, PR #125. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
+**Decided** (reversible). 2026-12-14. SPEED-15, PR #123. Code: `packages/router/src/router.ts` (`route`, `routeWithRests`), `ukClock` in `packages/router/src/cost.ts`.
 
 - **Node positions.** The router numbers its nodes 0 to N once, and each arc carries its target's position and its own number. Searches keep best costs, settled flags and links in typed arrays by position instead of maps keyed by OSM id.
 - **Rest searches' labels as columns.** `routeWithRests` keeps each label's node, gap, cost and parent in growing typed arrays, and builds steps only for the route it returns. Edge and node costs are kept in arrays by arc and node number. Far less for the garbage collector.
