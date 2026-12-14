@@ -20,7 +20,8 @@ const shoot = async (scheme, width, height, big, times) => {
     const si = window.setInterval.bind(window);
     window.setInterval = (fn, ms, ...a) => si(fn, ms === 500 && window.__fast ? 25 : ms, ...a);
   });
-  await page.goto(`${server.url}?v3`);
+  // On the street (D-093) starts navigation differently; the earlier v3 route result reaches the same navigation screen.
+  await page.goto(`${server.url}?v3&v3dir=base`);
   if (big) await page.addStyleTag({ content: "html{font-size:200% !important}" });
   await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
   await page.waitForTimeout(800);
