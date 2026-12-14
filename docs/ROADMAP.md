@@ -74,7 +74,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-07 | Install prompt and offline city packs | L | later | todo | Claude | FEAT-08 |
 | WIN-08 | Your reach: everywhere you can get to in 5, 10 and 15 minutes for your device, as a map and a list | M | later | todo | Claude | After RES-01 calibrates the costs |
 | WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
-| WIN-09 | Glasgow, once WIN-01 and WIN-02 show the depth holds | XL | later | blocked | Richard, Claude | DEF-09, DATA-13 |
+| WIN-09 | Glasgow city centre as a fourth city, behind a preview flag until WIN-02 shows the depth holds | XL | now | doing | Claude | DEF-09. Started 2026-12-14 on `claude/project-thread-ggp1yf`: Richard, "build build build". Open data only; DATA-13's council licence not needed. [Plan](plans/GLASGOW.md) |
 
 ## Data and coverage
 
