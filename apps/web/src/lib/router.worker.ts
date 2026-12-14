@@ -3,7 +3,7 @@
  * Routing runs on the device, in a worker. The profile (health data) never
  * leaves the phone: it arrives here with each request and is not stored.
  */
-import { addBus, applyCouncilFootways, applyStationAccess, communitySignals, isKnown, refRides, mobilityLabelFor, noteSignals, type Graph, type GraphEdge, type Stretch, type TransitNetwork, type BusNetwork, type CouncilFootways } from "@causeway/graph";
+import { addBus, isPackedGraph, unpackGraph, applyCouncilFootways, applyStationAccess, communitySignals, isKnown, refRides, mobilityLabelFor, noteSignals, type Graph, type GraphEdge, type Stretch, type TransitNetwork, type BusNetwork, type CouncilFootways } from "@causeway/graph";
 import { applyEdgeStates, applyKeyedStates, applyLiveStates, disruptionsMissing, floodsHere, floodStates, heldDisruptions, holdDisruptions, liftOutageStates, mergeLiveStates, NO_DISRUPTIONS_HELD, railDisruptionStates, riverHigh, riverText, stationInfoNotes, usesWalkway, worksStates, type FloodAreas, type HeldDisruptions, type LiftOutage, type WorksObservation } from "@causeway/live";
 import { PRESETS, type Profile } from "@causeway/profile";
 import {
@@ -125,7 +125,9 @@ async function load(url: string, networkUrl: string | undefined, worksUrl: strin
   // Hosts that won't serve .gz get the same bytes as base64 text (the private preview build).
   const gz = url.endsWith(".b64.txt") ? new Blob([Uint8Array.from(atob((await res.text()).trim()), (c) => c.charCodeAt(0))]).stream() : res.body;
   const text = await new Response(gz.pipeThrough(new DecompressionStream("gzip"))).text();
-  graph = JSON.parse(text) as Graph;
+  // Packed for download (SPEED-06, D-102); a plain graph still loads.
+  const parsed: unknown = JSON.parse(text);
+  graph = isPackedGraph(parsed) ? unpackGraph(parsed) : (parsed as Graph);
   // Buses join before the router indexes the graph. No bus file: walking and rail still work.
   let buses: { stops: number; lines: number; source: string } | null = null;
   if (busUrl) {

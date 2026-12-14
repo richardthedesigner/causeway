@@ -1,0 +1,197 @@
+{
+  "runs": 3,
+  "network": "fast4g",
+  "cpu": 4,
+  "phone": {
+    "viewport": {
+      "width": 412,
+      "height": 914
+    },
+    "deviceScaleFactor": 1.75,
+    "isMobile": true,
+    "hasTouch": true,
+    "userAgent": "Mozilla/5.0 (Linux; Android 12; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+  },
+  "results": [
+    {
+      "city": "edinburgh",
+      "fcp": 500,
+      "lcp": 4952,
+      "mapDrawn": 8437.29999999993,
+      "graphReady": 4353,
+      "workerSetup": 122.881103515625,
+      "toRoute": 1304.6999999999534,
+      "beforeMap": 5820698,
+      "tilesBeforeMap": 440226,
+      "bytes": {
+        "js": 710055,
+        "graph": 2590655,
+        "tiles": 4051567,
+        "search index": 1298891,
+        "other city data": 303072,
+        "page and other": 20472
+      },
+      "wall": 12.129
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 244,
+      "lcp": 4984,
+      "mapDrawn": 8985.099999999977,
+      "graphReady": 4293.599999999977,
+      "workerSetup": 123.244140625,
+      "toRoute": 1577.5,
+      "beforeMap": 5820699,
+      "tilesBeforeMap": 440226,
+      "bytes": {
+        "js": 710055,
+        "graph": 2590655,
+        "tiles": 10246670,
+        "search index": 1298891,
+        "other city data": 303072,
+        "page and other": 20472
+      },
+      "wall": 13.28
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 252,
+      "lcp": 5000,
+      "mapDrawn": 8688.399999999907,
+      "graphReady": 4349.399999999907,
+      "workerSetup": 105.892822265625,
+      "toRoute": 1377.9000000000233,
+      "beforeMap": 5820697,
+      "tilesBeforeMap": 440226,
+      "bytes": {
+        "js": 710055,
+        "graph": 2590655,
+        "tiles": 4051567,
+        "search index": 1298891,
+        "other city data": 303072,
+        "page and other": 20472
+      },
+      "wall": 12.433
+    },
+    {
+      "city": "newcastle",
+      "fcp": 240,
+      "lcp": 2424,
+      "mapDrawn": 5177.699999999953,
+      "graphReady": 2269.5999999999767,
+      "workerSetup": 170.69921875,
+      "toRoute": 775.0999999999767,
+      "beforeMap": 2105413,
+      "tilesBeforeMap": 240104,
+      "bytes": {
+        "js": 710055,
+        "graph": 439955,
+        "tiles": 2464390,
+        "search index": 210364,
+        "other city data": 27136,
+        "page and other": 20472
+      },
+      "wall": 9.399
+    },
+    {
+      "city": "newcastle",
+      "fcp": 256,
+      "lcp": 2196,
+      "mapDrawn": 4948.20000000007,
+      "graphReady": 2121,
+      "workerSetup": 99.64306640625,
+      "toRoute": 768.6999999999534,
+      "beforeMap": 2105412,
+      "tilesBeforeMap": 240104,
+      "bytes": {
+        "js": 710055,
+        "graph": 439955,
+        "tiles": 2464390,
+        "search index": 210364,
+        "other city data": 27136,
+        "page and other": 20472
+      },
+      "wall": 8.413
+    },
+    {
+      "city": "newcastle",
+      "fcp": 260,
+      "lcp": 2452,
+      "mapDrawn": 5135.600000000093,
+      "graphReady": 2290.600000000093,
+      "workerSetup": 194.13427734375,
+      "toRoute": 804.9000000000233,
+      "beforeMap": 2105413,
+      "tilesBeforeMap": 240104,
+      "bytes": {
+        "js": 710055,
+        "graph": 439955,
+        "tiles": 2987872,
+        "search index": 210364,
+        "other city data": 27136,
+        "page and other": 20472
+      },
+      "wall": 9.309
+    },
+    {
+      "city": "london",
+      "fcp": 256,
+      "lcp": 2404,
+      "mapDrawn": 5162.599999999977,
+      "graphReady": 2318,
+      "workerSetup": -53.0009765625,
+      "toRoute": 836.7000000000698,
+      "beforeMap": 2023424,
+      "tilesBeforeMap": 378142,
+      "bytes": {
+        "js": 710055,
+        "graph": 279894,
+        "tiles": 6978857,
+        "search index": 112211,
+        "other city data": 65322,
+        "page and other": 20472
+      },
+      "wall": 8.81
+    },
+    {
+      "city": "london",
+      "fcp": 264,
+      "lcp": 2388,
+      "mapDrawn": 5190,
+      "graphReady": 2303,
+      "workerSetup": -52.628173828125,
+      "toRoute": 722.1999999999534,
+      "beforeMap": 2023424,
+      "tilesBeforeMap": 378142,
+      "bytes": {
+        "js": 710055,
+        "graph": 279894,
+        "tiles": 6978857,
+        "search index": 112211,
+        "other city data": 65322,
+        "page and other": 20472
+      },
+      "wall": 8.664
+    },
+    {
+      "city": "london",
+      "fcp": 256,
+      "lcp": 2404,
+      "mapDrawn": 5346,
+      "graphReady": 2311.1999999999534,
+      "workerSetup": -51.7939453125,
+      "toRoute": 758,
+      "beforeMap": 2023423,
+      "tilesBeforeMap": 378142,
+      "bytes": {
+        "js": 710055,
+        "graph": 279894,
+        "tiles": 6978857,
+        "search index": 112211,
+        "other city data": 65322,
+        "page and other": 20472
+      },
+      "wall": 8.564
+    }
+  ]
+}

@@ -5,6 +5,14 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+
+## 2026-12-14 (the graph downloads packed)
+
+SPEED-06, PR #119. D-102. [Numbers](perf/2026-12-14-speed-06.md).
+- **Edinburgh's graph 3.9 to 2.6 MB** gzipped and 84 to 17 MB of text: provenance kept once, lists written by column. Lossless; routing no slower.
+- **Edinburgh "Where to?" 5.54 to 4.35 s** on Fast 4G with 4x CPU (6.32 s before SPEED-13). LCP 6.10 to 4.98 s, map drawn 9.88 to 8.69 s.
+- **Checks**: typecheck, tests (5 new), knip, web typecheck and build, `pnpm e2e` (OpenBenches 404s as on `main`; the saved-place check failed once in three runs, STAB-29).
+
 ## 2026-12-14 (faster first visits, and a service worker that stops re-downloading)
 
 SPEED-13, SPEED-19, PR #117. D-096. [Numbers](perf/2026-12-14-speed-13-19.md).
