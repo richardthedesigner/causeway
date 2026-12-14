@@ -16,7 +16,7 @@ Best practice it rests on: test with about five people per user group, which fin
 
 | Group | People | Why |
 |---|---|---|
-| Manual wheelchair, self-propelled | 2 | The preset the proof hits hardest (62% in Edinburgh, 67% in Newcastle, after D-113) |
+| Manual wheelchair, self-propelled | 2 | The preset the proof hits hardest (64% in Edinburgh, 71% in Newcastle, after D-113) |
 | Powerchair | 1 | Kerbs and widths more than slopes |
 | Mobility scooter | 1 | Widths, kerbs, and pavement or road |
 | Manual wheelchair, pushed by a companion | 1 | Downhill control; the companion's view too |

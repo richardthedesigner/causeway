@@ -12,21 +12,21 @@ What this does and doesn't show. It shows how often the obvious step-free way cr
 
 How slopes are judged (D-113). A stretch is too steep when its steepest 10 m is over the person's limit. The 10 m is the standards' own scale: Approved Document M (Table 1.1) and BS 8300-1:2018 allow a 1 in 20 ramp for 10 m between landings, and 1 in 12 for only 2 m, and Inclusive Mobility (2021, section 4.3) calls 1 in 12 the absolute maximum. Two things keep LiDAR from overstating it:
 
-- **Not sure is not a barrier (RES-13).** A reading only just over the limit is within what LiDAR can tell apart: we take 10 cm of height error between two nearby points, which is 1 point of gradient over 10 m and 2 points over 5 m. Inside that margin the stretch counts as not known, never as a barrier. The 10 cm is our estimate, inside the Environment Agency's stated 15 cm; testers check it.
-- **A change of level is not a slope (DATA-36).** Where a deck, podium, quay or retaining wall meets lower ground, the model steps from one level to the other, and a footway over it reads as a short, very steep pitch. Where the steepest 10 m is steeper than 1 in 12, climbs at least 0.5 m (one ramp flight's limit), and holds nearly all the height gained over 50 m of the line, we mark the stretch not known: it may be a ramp, steps or nothing. Canary Wharf's Upper Bank Street is one.
+- **Not sure is not a barrier (RES-13).** A reading only just over the limit is within what LiDAR can tell apart: we take 10 cm of height error between two nearby points, which is 1 point of gradient over 10 m and 2 points over 5 m. Inside that margin the stretch counts as not known, never as a barrier.
+- **A change of level is not a slope (DATA-36).** Where a deck, podium, quay or retaining wall meets lower ground, the model steps from one level to the other, and a footway over it reads as a short, very steep pitch. Where the steepest 10 m is steeper than 1 in 12, climbs at least 0.5 m (one ramp flight's limit), and the 50 m of line around it has under a quarter of its gradient, we mark the stretch not known: it may be a ramp, steps or nothing. So is a bridge interpolated steeper than 1 in 12. A real steep pitch under about 12.5 m with level ground either side looks the same, so it is not known too.
 
-Before these two rules (2026-12-13) the manual wheelchair figures were 77% in Edinburgh, 77% in Newcastle and 66% in London. The slope limits are still each preset's estimate until RES-01, and testers should check the named streets below first (WIN-02).
+The 10 cm, the 50 m and the quarter are our calibration, not a standard; testers check them (RES-14). Before these rules (2026-12-13) the manual wheelchair figures were 77% in Edinburgh, 77% in Newcastle and 66% in London. The slope limits are still each preset's estimate until RES-01, and testers should check the named streets below first (WIN-02).
 
 ## edinburgh-central (138 trips)
 
 | Who | The step-free way crosses a barrier for them | Leaving out slopes on stretches under 15 m | Of those, Causeway finds a way that fits | Of those, no way fits and Causeway says so | Causeway's way is longer by (median) | Share of the step-free way we can't judge for them (median) | Commonest barriers |
 |---|---|---|---|---|---|---|---|
-| Manual wheelchair | 86 of 138 (62%) | 58% | 50 of 86 (58%) | 36 | 405 m | 67% | too steep (73), surface (19), kerb too high (18) |
-| Manual wheelchair, pushed | 72 of 138 (52%) | 45% | 40 of 72 (56%) | 32 | 271 m | 69% | too steep (59), surface (19), kerb too high (18) |
-| Powerchair, heavy duty | 66 of 138 (48%) | 39% | 39 of 66 (59%) | 27 | 231 m | 69% | too steep (50), surface (20), kerb too high (18) |
-| Mobility scooter, pavement | 69 of 138 (50%) | 41% | 38 of 69 (55%) | 31 | 238 m | 69% | too steep (55), surface (20), kerb too high (18) |
-| Rollator | 68 of 138 (49%) | 41% | 41 of 68 (60%) | 27 | 186 m | 4% | too steep (55), surface (20), kerb too high (18) |
-| Pram or buggy | 50 of 138 (36%) | 27% | 39 of 50 (78%) | 11 | 196 m | 69% | too steep (38), kerb too high (18), too narrow (1) |
+| Manual wheelchair | 88 of 138 (64%) | 61% | 51 of 88 (58%) | 37 | 405 m | 68% | too steep (76), surface (19), kerb too high (18) |
+| Manual wheelchair, pushed | 73 of 138 (53%) | 47% | 40 of 73 (55%) | 33 | 315 m | 69% | too steep (61), surface (19), kerb too high (18) |
+| Powerchair, heavy duty | 65 of 138 (47%) | 41% | 38 of 65 (58%) | 27 | 331 m | 70% | too steep (50), surface (20), kerb too high (18) |
+| Mobility scooter, pavement | 68 of 138 (49%) | 43% | 37 of 68 (54%) | 31 | 183 m | 69% | too steep (55), surface (20), kerb too high (18) |
+| Rollator | 67 of 138 (49%) | 42% | 40 of 67 (60%) | 27 | 238 m | 3% | too steep (55), surface (20), kerb too high (18) |
+| Pram or buggy | 48 of 138 (35%) | 28% | 37 of 48 (77%) | 11 | 231 m | 69% | too steep (37), kerb too high (18), too narrow (1) |
 
 Named streets that stop people most often here, to check on the ground first: Piper's Walk (too steep, surface); Volunteer's Walk (surface, too steep); Gloucester Street (too steep); The Dry Dam (too steep); Reid's Close (too steep, kerb too high).
 
@@ -34,12 +34,12 @@ Named streets that stop people most often here, to check on the ground first: Pi
 
 | Who | The step-free way crosses a barrier for them | Leaving out slopes on stretches under 15 m | Of those, Causeway finds a way that fits | Of those, no way fits and Causeway says so | Causeway's way is longer by (median) | Share of the step-free way we can't judge for them (median) | Commonest barriers |
 |---|---|---|---|---|---|---|---|
-| Manual wheelchair | 95 of 141 (67%) | 65% | 69 of 95 (73%) | 26 | 661 m | 64% | too steep (95) |
-| Manual wheelchair, pushed | 77 of 141 (55%) | 50% | 60 of 77 (78%) | 17 | 342 m | 65% | too steep (77) |
-| Powerchair, heavy duty | 63 of 141 (45%) | 40% | 50 of 63 (79%) | 13 | 277 m | 66% | too steep (63) |
-| Mobility scooter, pavement | 70 of 141 (50%) | 45% | 55 of 70 (79%) | 15 | 291 m | 65% | too steep (68), too narrow (2) |
-| Rollator | 68 of 141 (48%) | 43% | 55 of 68 (81%) | 13 | 94 m | 11% | too steep (68) |
-| Pram or buggy | 45 of 141 (32%) | 23% | 35 of 45 (78%) | 10 | 200 m | 66% | too steep (45) |
+| Manual wheelchair | 100 of 141 (71%) | 70% | 72 of 100 (72%) | 28 | 562 m | 64% | too steep (100) |
+| Manual wheelchair, pushed | 78 of 141 (55%) | 52% | 60 of 78 (77%) | 18 | 350 m | 65% | too steep (78) |
+| Powerchair, heavy duty | 65 of 141 (46%) | 43% | 50 of 65 (77%) | 15 | 322 m | 66% | too steep (65) |
+| Mobility scooter, pavement | 72 of 141 (51%) | 47% | 55 of 72 (76%) | 17 | 322 m | 65% | too steep (70), too narrow (2) |
+| Rollator | 70 of 141 (50%) | 45% | 56 of 70 (80%) | 14 | 102 m | 11% | too steep (70) |
+| Pram or buggy | 44 of 141 (31%) | 23% | 34 of 44 (77%) | 10 | 196 m | 67% | too steep (44) |
 
 Named streets that stop people most often here, to check on the ground first: Side (too steep); Dog Bank (too steep); Pilgrim Street (too steep); Akenside Hill (too steep); Bridge Street (too steep).
 
@@ -47,12 +47,12 @@ Named streets that stop people most often here, to check on the ground first: Si
 
 | Who | The step-free way crosses a barrier for them | Leaving out slopes on stretches under 15 m | Of those, Causeway finds a way that fits | Of those, no way fits and Causeway says so | Causeway's way is longer by (median) | Share of the step-free way we can't judge for them (median) | Commonest barriers |
 |---|---|---|---|---|---|---|---|
-| Manual wheelchair | 38 of 114 (33%) | 25% | 30 of 38 (79%) | 8 | 188 m | 30% | too steep (34), kerb too high (4), surface (1) |
-| Manual wheelchair, pushed | 27 of 114 (24%) | 15% | 21 of 27 (78%) | 6 | 136 m | 30% | too steep (23), kerb too high (4), surface (1) |
-| Powerchair, heavy duty | 15 of 114 (13%) | 6% | 10 of 15 (67%) | 5 | 59 m | 31% | too steep (11), kerb too high (4), surface (1) |
-| Mobility scooter, pavement | 19 of 114 (17%) | 6% | 14 of 19 (74%) | 5 | 118 m | 31% | too steep (15), kerb too high (4), surface (1) |
-| Rollator | 19 of 114 (17%) | 6% | 16 of 19 (84%) | 3 | 59 m | 17% | too steep (15), kerb too high (4), surface (1) |
-| Pram or buggy | 11 of 114 (10%) | 5% | 9 of 11 (82%) | 2 | 95 m | 30% | too steep (7), kerb too high (4) |
+| Manual wheelchair | 38 of 114 (33%) | 27% | 31 of 38 (82%) | 7 | 188 m | 30% | too steep (34), kerb too high (4), surface (1) |
+| Manual wheelchair, pushed | 26 of 114 (23%) | 15% | 21 of 26 (81%) | 5 | 103 m | 29% | too steep (22), kerb too high (4), surface (1) |
+| Powerchair, heavy duty | 15 of 114 (13%) | 8% | 10 of 15 (67%) | 5 | 59 m | 30% | too steep (11), kerb too high (4), surface (1) |
+| Mobility scooter, pavement | 18 of 114 (16%) | 8% | 13 of 18 (72%) | 5 | 118 m | 30% | too steep (14), kerb too high (4), surface (1) |
+| Rollator | 18 of 114 (16%) | 8% | 15 of 18 (83%) | 3 | 59 m | 17% | too steep (14), kerb too high (4), surface (1) |
+| Pram or buggy | 9 of 114 (8%) | 5% | 7 of 9 (78%) | 2 | 59 m | 29% | too steep (5), kerb too high (4) |
 
-Named streets that stop people most often here, to check on the ground first: Adams Plaza (too steep); Mackenzie Walk (too steep); Broad Sanctuary (kerb too high); Parliament Square (kerb too high); Westminster Bridge Road (too steep).
+Named streets that stop people most often here, to check on the ground first: North Dockside (too steep); Mackenzie Walk (too steep); Adams Plaza (too steep); Broad Sanctuary (kerb too high); Parliament Square (kerb too high).
 

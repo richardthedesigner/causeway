@@ -55,7 +55,8 @@ describe("Grey Street to BALTIC", () => {
     const s = summarise(r);
     expect(uses(r, BANKS)).toBe(false);
     expect(s.steps).toBe(0);
-    expect(Math.abs(s.worstInclinePct ?? 0)).toBeLessThanOrEqual(p.maxInclineUpPct + 0.5);
+    // Over the limit only inside LiDAR's measuring margin, at most 2 points on the shortest stretches (RES-13, D-113).
+    expect(Math.abs(s.worstInclinePct ?? 0)).toBeLessThanOrEqual(p.maxInclineUpPct + slopeMargin(0));
   });
 
   it("the manual route crosses the tilting bridge and says so", () => {

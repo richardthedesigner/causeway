@@ -7,8 +7,9 @@ A running record of what was built, newest first. Each entry links the decision 
 
 RES-13, DATA-36, PR #136. D-113. [The proof](research/proof.md).
 - **A LiDAR slope just over someone's limit is "not known", not a barrier.** The margin is 10 cm of height across the window: 1 point over 10 m, 2 points at 5 m. Mapped gradients get none.
-- **A change of level is not a slope.** A short, very steep pitch on otherwise level ground (decks, podiums, quay walls), and a bridge interpolated steeper than 1 in 12, are now not known: 564 edges in Edinburgh, 144 in Newcastle, 79 in London. `pnpm tsx scripts/mark-level-changes.ts` applied it to the committed snapshots; every build now does it.
-- **The proof, manual wheelchair:** Edinburgh 77% to 62%, Newcastle 77% to 67%, London 66% to 33%.
+- **A change of level is not a slope.** A short, very steep pitch on otherwise level ground (decks, podiums, quay walls), a short stretch whose baseline reached another level, and a bridge interpolated steeper than 1 in 12 are now not known: 379 stretches in Edinburgh, 110 in Newcastle, 67 in London. `pnpm tsx scripts/mark-level-changes.ts` applied it to the committed snapshots; every build now does it.
+- **The proof, manual wheelchair:** Edinburgh 77% to 64%, Newcastle 77% to 71%, London 66% to 33%.
+- A fresh-context critic found the first version's 50 m stretch could run on along a long neighbour and hide a hill, and that the thresholds are calibrations; both fixed or said.
 
 ## 2026-12-14 (navigation: how was it?)
 
@@ -96,7 +97,7 @@ FEAT-94, PR #112. In v3 navigation the map turns so the way ahead is up, keeps y
 
 ## 2026-12-14 (TfL crowding, taxi ranks, Cool Spaces, road noise, USRN)
 
-DATA-40, DATA-42, DATA-43, DATA-45, DATA-46, PR #118. D-113 to D-101.
+DATA-40, DATA-42, DATA-43, DATA-45, DATA-46, PR #118. D-097 to D-101.
 - **How busy** on Tube legs: usually quiet, busy or very busy when you reach the station, the first quieter leave time within the hour, and TfL's live reading when leaving now. `pnpm build:crowding`.
 - **Take a black cab** when no route fits in London: the nearest open taxi ranks, and Cabwise minicab firms with wheelchair cars. `pnpm build:taxis`.
 - **Cool Spaces** in London search, and "Places to cool down" on the route during a heat alert. `pnpm build:cool`.

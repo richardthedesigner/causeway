@@ -64,6 +64,23 @@ describe("changes of level in LiDAR (DATA-36)", () => {
     expect(isLevelChange(g, b)).toBe(false);
   });
 
+  it("cuts a long neighbour at 25 m, so it can't dilute a hill", () => {
+    // A 12% pitch on the middle edge, then 300 m at 2% the same way: over a centred 50 m that is a hill.
+    const g = line([0, 0.4, 0.8, 3.2, 9.2, 9.2], 13);
+    const far = g.nodes[4]!;
+    far.lon = (60 + 300) * M;
+    g.edges[3] = edge(4, g.nodes[3]!, far, 2, 2);
+    expect(isLevelChange(g, g.edges[2]!)).toBe(false);
+  });
+
+  it("marks a short stretch whose 5 m baseline reached another level, though its own ends are level", () => {
+    // Upper Bank Street: a 3 m stretch reads 26% down, its ends 2 cm apart, a bridge beyond.
+    const g = line([10, 10, 10.38, 10.36, 10, 10], -26.4);
+    g.edges[2]!.lengthM = 3;
+    g.edges.splice(3);
+    expect(isLevelChange(g, g.edges[2]!)).toBe(true);
+  });
+
   it("never overrides a gradient people mapped", () => {
     const g = line([6, 6, 6, 4, 4, 4], -20, "osm");
     expect(isLevelChange(g, g.edges[2]!)).toBe(false);
