@@ -1340,3 +1340,19 @@ MapLibre 6 ships its code as three module files: the main one, a worker, and sha
 - **Mixed or Bad opens the note sheet** with that answer chosen and the route's stretches offered, unmeasured first, so the person says where and what. Nothing is saved from the tap alone, because a bad note with no place or words would mislead.
 - **Same notes as any other** (D-022, D-030): kept on the phone, shared only when sharing is on, never with a mobility label unless the person adds one in the sheet.
 - **Trade-off**: a new prompt after every journey. It is skippable (Done is beside it) and asks once. If it feels like nagging, the next step is to ask only when the route crossed unmeasured ground.
+
+## D-113 Arrive by a time
+
+**Decided** (reversible). 2026-12-14. WIN-05, FEAT-05. Code: `apps/web/src/lib/arrive-by.ts`, `planArriving` in `lib/router.worker.ts`, `WhenPicker` in `components/TripSettings.tsx`, the arrival line in `components/v3/Directions.tsx`. Design v3 only, behind the flag.
+
+Google Maps and Citymapper both let you say when you need to be there; we only had "Leaving later" (D-040). It is a must-have in Kano's sense: nobody praises it, but its absence loses the trip.
+
+- **Where it lives.** On the route, the arrival line ("Arrive about 21:34") opens "When": Now, In 30 min, In 1 hour, Leave at, Arrive by. This is where Google and Citymapper put it, beside the times, and On the street's home sheet has no trip settings to hold it. The older home sheet's "This trip" offers it too in v3. Leaving at and arriving by clear each other.
+- **How the leaving time is found.** A trip's length depends on when it starts (bus waits, timetables, after dark, opening hours), so the worker guesses, plans, moves the guess by the difference and plans again, up to five quick single searches, keeping the latest leaving time that arrives on time. Then the full plan runs from that time, and is checked once more against the target (it can end at a door the quick search didn't). Walking trips settle at once; trips with rides in two or three tries.
+- **Allowing for the wait.** Routes count the average wait, half the gap between departures. Arriving by a time means allowing for the whole gap, so each ride adds the other half: "Leave by 21:39 to arrive by 22:42. Usually there about 22:31. That allows 10 min for a long wait at the stop." The average is right for "about when", the whole gap for "by when". The Tube has no timetable in our data, so it adds nothing.
+- **Too late.** If even leaving now gets you there after the time, the route says "Arrive about 19:12" and "Leaving now gets you there after 19:00." It never pretends.
+- **Everything else follows the leaving time found**, as with D-040: opening hours on arrival, toilets open as you pass, bus departures hidden (they are for now), crowding. The weather uses half an hour before the arrival time, so it stays steady while the leaving time is worked out.
+- **Not stored**, like leaving later: it lasts for the visit.
+- **Trade-offs.** Up to six searches instead of one, about a second more on a slow phone with rides on the route; walking trips cost one extra. Saved places' verdicts and "Lulu can do this one" still use now (FEAT-104). Frequencies, not exact times, so the spare time is honest but cautious (FEAT-104).
+- **To reverse:** drop `onArrive` from the `WhenPicker` and `TripSettings` calls in `page.tsx`; the old behaviour returns.
+

@@ -17,7 +17,7 @@ import { deviceAuthor, saveNote } from "@/lib/notes-store";
 import { PlaceIcon, PlaceSearch } from "@/components/PlaceSearch";
 import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
-import { TripSettings } from "@/components/TripSettings";
+import { TripSettings, WhenPicker } from "@/components/TripSettings";
 import { TripSummary } from "@/components/v3/TripSummary";
 import { designV3, designV3Direction, type V3Direction } from "@/lib/design-flag";
 import { DirPlaceRow, DirTripHead } from "@/components/v3/Directions";
@@ -161,9 +161,21 @@ export default function Home() {
   const [ground0, setConditions] = useState<Conditions>({ ...PRESET_CONDITIONS.dry, summary: "Checking the weather", source: "Open-Meteo" });
   // Leaving later: everything time-dependent follows it (D-040).
   const [leaveAt, setLeaveAt] = useState<Date | null>(null);
+  // Or arriving by a time (WIN-05, D-113): the router finds when to leave. One or the other, never both.
+  const [arriveBy, setArriveBy] = useState<Date | null>(null);
+  const leaveAtTime = useCallback((d: Date | null) => {
+    setArriveBy(null);
+    setLeaveAt(d);
+  }, []);
+  const arriveAtTime = useCallback((d: Date | null) => {
+    setLeaveAt(null);
+    setArriveBy(d);
+  }, []);
+  // The weather for an arrive-by trip: half an hour before, steady while the leaving time is worked out.
+  const weatherAt = useMemo(() => leaveAt ?? (arriveBy ? new Date(arriveBy.getTime() - 30 * 60_000) : null), [leaveAt, arriveBy]);
   // Gusts come with the weather but stay when you set the ground yourself (D-066).
   const [gust, setGust] = useState<Conditions["gust"]>(undefined);
-  const conditions = useMemo(() => ({ ...ground0, leaveAt, ...(gust ? { gust } : {}) }), [ground0, leaveAt, gust]);
+  const conditions = useMemo(() => ({ ...ground0, leaveAt, arriveBy, ...(gust ? { gust } : {}) }), [ground0, leaveAt, arriveBy, gust]);
   const [showSlopes, setShowSlopes] = useState(false);
   // High-contrast map (SMALL-05): on for the low-vision device or when the phone asks, unless changed in the layers menu.
   const [contrastChoice, setContrastChoice] = useState<boolean | null>(null);
@@ -255,8 +267,8 @@ export default function Home() {
     // Ten seconds, then the dry fallback below, rather than waiting on a feed that never answers (STAB-05).
     getJson<OpenMeteoResponse>(openMeteoUrl(...city.weatherAt), "Open-Meteo", { signal: ctl.signal })
       .then((j) => {
-        const later = leaveAt && leaveAt.getTime() > Date.now() + 45 * 60_000;
-        const c = later ? forecastConditions(j, leaveAt) : conditionsFromOpenMeteo(j);
+        const later = weatherAt && weatherAt.getTime() > Date.now() + 45 * 60_000;
+        const c = later ? forecastConditions(j, weatherAt) : conditionsFromOpenMeteo(j);
         setConditions({ wet: c.wet, ice: c.ice, summary: c.summary, source: later ? "From the Open-Meteo forecast" : `From Open-Meteo at ${c.observedAt.slice(11, 16)} UTC` });
         setGust(c.gust);
       })
@@ -267,7 +279,7 @@ export default function Home() {
         setGust(undefined);
       });
     return () => ctl.abort();
-  }, [city, leaveAt]);
+  }, [city, weatherAt]);
 
   const changeDevices = useCallback((f: (s: DeviceState) => DeviceState) => {
     setDevices((s) => {
@@ -483,7 +495,11 @@ export default function Home() {
   // One array for the whole journey: a new one each render made the map reframe the route at every position fix,
   // so it never followed you (FEAT-94).
   const mapRoutes = useMemo(() => (navigating && selectedRoute ? [selectedRoute] : routes), [navigating, selectedRoute, routes]);
-  const toilets = useMemo(() => (index && selectedRoute && view === "route" ? toiletsAlong(index, selectedRoute.coords, 80, passingAt(selectedRoute, departure(conditions))) : null), [index, selectedRoute, view, conditions]);
+  // Arriving by a time: once the router says when to leave, the route screen reads that as the leaving time
+  // (opening hours, toilets open as you pass, bus departures and crowding), as if it had been chosen (D-113).
+  const leaveFound = result?.timing?.leaveAt ?? null;
+  const shownConditions = useMemo(() => (arriveBy && leaveFound ? { ...conditions, leaveAt: new Date(leaveFound) } : conditions), [conditions, arriveBy, leaveFound]);
+  const toilets = useMemo(() => (index && selectedRoute && view === "route" ? toiletsAlong(index, selectedRoute.coords, 80, passingAt(selectedRoute, departure(shownConditions))) : null), [index, selectedRoute, view, shownConditions]);
   const entrances = useMemo(() => (result?.status === "ok" ? result.entrances.map((e) => ({ lon: e.lon, lat: e.lat, ok: e.verdict.passable })) : []), [result]);
 
   const deviceMenu = (variant: "chip" | "row") => (
@@ -724,6 +740,7 @@ export default function Home() {
                 onToggle={() => setTripOpen((o) => !o)}
                 deviceLabel={deviceLabel(routeDevice)}
                 leaveAt={leaveAt}
+                arriveBy={arriveBy}
                 ground={ground}
                 buses={profile.buses !== false}
                 toiletEvery={profile.maxToiletIntervalM}
@@ -743,7 +760,9 @@ export default function Home() {
                   unit={distanceUnit(profile)}
                   onToilets={() => setModeOpen(true)}
                   leaveAt={leaveAt}
-                  onLeave={setLeaveAt}
+                  onLeave={leaveAtTime}
+                  arriveBy={arriveBy}
+                  onArrive={arriveAtTime}
                 />
               </div>
               <Button onClick={() => startAdd()} className="justify-self-start">
@@ -774,7 +793,7 @@ export default function Home() {
                 unit={distanceUnit(profile)}
                 onToilets={() => setModeOpen(true)}
                 leaveAt={leaveAt}
-                onLeave={setLeaveAt}
+                onLeave={leaveAtTime}
               />
               <button type="button" onClick={() => setDataOpen(true)} className="min-h-11 justify-self-start px-1 text-sm font-bold text-accent underline underline-offset-4">
                 Your data
@@ -822,7 +841,8 @@ export default function Home() {
           to={to}
           locating={start === "locating"}
           profile={routeProfile}
-          conditions={conditions}
+          conditions={shownConditions}
+          when={v3 ? <WhenPicker leaveAt={leaveAt} onLeave={leaveAtTime} arriveBy={arriveBy} onArrive={arriveAtTime} /> : undefined}
           result={startKnown ? planner.result : null}
           planning={startKnown && planner.planning}
           selectedId={selected}

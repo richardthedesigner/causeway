@@ -42,6 +42,8 @@ export interface PlannedRoute {
   elevation: { d: number; z: number | null }[];
   segments: string[];
   minutesExtra: number;
+  /** Seconds to allow for its rides' waits beyond the average, when arriving by a time (D-113). 0 with no rides. */
+  spareS: number;
   /** Turn-by-turn plan for this route (manoeuvres, hazards, geometry). */
   nav: NavPlan;
   /** Rides (bus, tram, Metro, train), drawn apart from the walking and labelled where you board. */
@@ -86,7 +88,19 @@ export interface Tradeoff {
   route: PlannedRoute | null;
 }
 
-export type PlanResult =
+/** Arriving by a time (WIN-05, D-113): when to leave, and when you'd get there. ISO times. */
+export interface PlanTiming {
+  arriveBy: string;
+  leaveAt: string;
+  /** Counting the spare time allowed for waits. */
+  arriveAt: string;
+  /** Minutes allowed for waits beyond the average (the other half of each ride's gap). */
+  spareMin: number;
+  /** Even leaving now, you'd get there after `arriveBy`. */
+  late: boolean;
+}
+
+export type PlanResult = (
   | {
       status: "ok";
       routes: PlannedRoute[];
@@ -109,7 +123,11 @@ export type PlanResult =
       closest: (PlannedRoute & { name: string; leftM: number; end: [number, number] }) | null;
       /** A change to the limits, for this journey only, that finds a way. */
       relax: { patch: Partial<Profile>; what: string[]; minutes: number } | null;
-    };
+    }
+) & {
+  /** Set when the trip was planned to arrive by a time. */
+  timing?: PlanTiming;
+};
 
 /** A quick verdict for a place you've been to before, from where you are now. */
 export interface Check {
@@ -162,6 +180,8 @@ export type WorkerRequest =
       to: Place;
       profile: Profile;
       conditions: Omit<Conditions, "now"> & { now: string };
+      /** Arrive by this time (WIN-05, D-113): the worker finds when to leave, and plans from then. */
+      arriveBy?: string;
       /** Notes on this device, without photos. Soft signals for the cost model only. */
       notes: UserNote[];
       /** Community reports for the city, without photos (FEAT-35). Confirmed ones can block; others only warn. */

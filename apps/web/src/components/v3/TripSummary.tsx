@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 interface Props {
   deviceLabel: string;
   leaveAt: Date | null;
+  /** Arriving by a time instead (WIN-05, D-113). */
+  arriveBy?: Date | null;
   ground: Ground;
   buses: boolean;
   toiletEvery: number | null;
@@ -27,6 +29,7 @@ interface Props {
  */
 export function TripSummary(p: Props) {
   const leave = leaveLabel(p.leaveAt);
+  const arrive = p.arriveBy ? leaveLabel(p.arriveBy) : "now";
   // Who you're getting around as is already on the button in the search bar, so the row leads with when you leave.
   const parts = [
     p.deviceLabel,
@@ -50,7 +53,7 @@ export function TripSummary(p: Props) {
             This trip
           </span>
           <span className="block text-lg leading-tight font-bold [overflow-wrap:anywhere]">
-            {leave === "now" ? "Leaving now" : `Leaving ${leave}`}
+            {arrive !== "now" ? `Arrive by ${arrive}` : leave === "now" ? "Leaving now" : `Leaving ${leave}`}
           </span>
           <span className="block text-sm font-normal text-muted [font-family:var(--font-sans)]">
             {parts.join(" / ")}
