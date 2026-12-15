@@ -76,6 +76,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
 | WIN-09 | Glasgow city centre as a fourth city, behind a preview flag until WIN-02 shows the depth holds | XL | now | done (2026-12-14) | Claude | DEF-09, D-116, PRs #137 and #138. Open data only. Slopes match Edinburgh (Phase 5 LiDAR, 92% of the network); OSM surface, lighting, kerbs and addresses are thinner. `?preview` shows it. [Plan](plans/GLASGOW.md) |
 | WIN-11 | Open Glasgow to everyone: take it out of preview | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-116). Then remove `preview` from Glasgow in `apps/web/src/lib/cities.ts` |
+| WIN-12 | On the App Store: an iOS app that wraps today's app in a native shell (Capacitor), with native location, haptics, sharing and every city working with no signal | L | now | doing | Richard, Claude | 2026-12-15, `claude/project-thread-kgixjl`. Richard asked 2026-12-15. Needs his Apple Developer account and a Mac with Xcode to build and submit |
 
 ## Data and coverage
 
