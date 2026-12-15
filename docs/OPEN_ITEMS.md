@@ -8,8 +8,6 @@ Last updated: 2026-12-14.
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
-| Decide how we get England's terrain data again (DATA-54): sign up for a free Defra Data Services Platform account at [environment.data.gov.uk](https://environment.data.gov.uk/), or let us ask EA support whether its LiDAR service now needs a key | The Environment Agency's LiDAR service now refuses every request, so London and Newcastle slopes can't be rebuilt. They stay at their last good build until then | 10 minutes | DATA-54 |
-| Let GitHub Actions open pull requests: [Settings, Actions, General](https://github.com/richardthedesigner/causeway/settings/actions), then under Workflow permissions tick "Allow GitHub Actions to create and approve pull requests" and Save | The weekly data refresh builds everything, then GitHub refuses to let it open its PR, so no data has ever landed (DATA-51) | 1 minute | [#14](https://github.com/richardthedesigner/causeway/issues/14) |
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840 (To confirm). Recruiting plan, screener and draft invitation ready | [plan](plans/TESTERS.md) |
 | Look at Glasgow (open the site with `?preview`, then pick Glasgow), and later say when it opens to everyone (WIN-11) | Glasgow is built from open data but stays out of the city picker until testers back the depth (D-116). Its OSM kerbs, surfaces and lighting are thinner than Edinburgh's | 10 minutes now; a decision after WIN-02 | [GLASGOW.md](plans/GLASGOW.md) |
 | Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
@@ -81,6 +79,8 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-15: no Defra account needed for England's terrain. The EA's 5 km LiDAR DTM tiles download openly, so the refresh uses those (DATA-54, D-117).
+- 2026-12-15: Richard let GitHub Actions open pull requests. The weekly data refresh opened #133, which is merged (DATA-51, #14).
 - 2026-12-14: Richard said OK to using the GLA's Cool Spaces with no stated licence, credited to the Greater London Authority (D-099, DATA-45).
 - 2026-12-14: the data refresh was run by hand, from this project's session: sessions can start workflows after all. It built every source but failed its app check and opened no PR; DATA-51 fixes the refresh, DATA-52 the tests ([run](https://github.com/richardthedesigner/causeway/actions/runs/49189597035), #14).
 - 2026-12-13: Richard chose the ribbon for v3 navigation; the card layout is deleted (D-091, FEAT-87, PR #107).

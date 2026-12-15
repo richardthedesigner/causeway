@@ -4,6 +4,12 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-15 (England's terrain is back)
+
+DATA-54. D-117.
+- **England's slopes** come from the Environment Agency's 5 km LiDAR DTM tiles, which download without an account, instead of its WCS, which refuses every request. The next data refresh rebuilds Newcastle, Gateshead and London gradients.
+- **The weekly data refresh landed** for the first time (#133), after Richard let GitHub Actions open pull requests.
+
 ## 2026-12-14 (Glasgow, in preview)
 
 WIN-09, PRs #137 and #138. D-116. [Plan](plans/GLASGOW.md).

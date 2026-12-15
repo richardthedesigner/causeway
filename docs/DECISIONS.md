@@ -1382,3 +1382,13 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Two fixes for every city.** Overture keeps only its last two releases, so the pinned `2026-09-23.1` had gone and every search-index build failed: now pinned to `2026-11-18.0` (same columns, checked), falling back to the newest release with a warning. And a LiDAR read that failed on a runner was taken for a missing tile, then retried on a handle that kept the failed block: Glasgow lost 12 to 25 of its 124 chunks before the fix, none after.
 - **Cost**: Glasgow adds about 9 MB to the site (base map 6.4 MB, graph 1.4 MB, search 0.5 MB, buses 0.5 MB), downloaded only by someone who picks it. The speed budget's baseline now includes it (route time scaled by the share Glasgow adds, other cities unchanged).
 - **To reverse**: remove `glasgow-central` from `scripts/areas.ts`, the copy lists and the refresh, Glasgow from `cities.ts`, and its data files.
+
+## D-117 England's terrain comes from the EA's 5 km tile downloads
+
+**Decided** (reversible). 2026-12-15. DATA-54. Code: `packages/graph/src/dtm-tiles.ts` (`ENGLAND_LIDAR`, `englandTile`).
+
+- **Why.** The EA's WCS has answered 429 to every GetCoverage since early December 2026, from this container and from GitHub runners, so the refresh could not rebuild slopes for Newcastle, Gateshead or London (D-110 kept the last good graphs).
+- **No account needed.** Richard thought the Defra download account needed partner status. It turns out the tile endpoint behind the Data Services Platform's download buttons serves without one: `environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/<tile>` returns a zip with one 1 m GeoTIFF for a 5 km square (for example `NZ2560`, which holds `NZ26se_DTM_1m.tif`, about 70 MB). Checked 2026-12-15 for Newcastle and London.
+- **How.** Each 5 km tile is downloaded once into `.data-cache/ea-dtm` (or `EA_DTM_CACHE`), unpacked with `unzip`, and read by 500 m window, like the Scottish quadrants. A 404 counts as no ground (sea or not flown). Same data, licence (OGL v3) and 2022 composite as before.
+- **Cost.** About 70 MB per tile on the runner; Newcastle and London need a handful each. No change to what the app downloads.
+- **To reverse**: put the WCS request back in `ENGLAND_LIDAR` if the EA lifts its limit.

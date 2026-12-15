@@ -5,7 +5,10 @@
  * and keep them as centimetre Int16 offsets. Sampling stays synchronous so
  * the enrichment code is identical for a spike window and a whole city.
  */
-import { fromArrayBuffer, fromUrl, type GeoTIFF } from "geotiff";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fromFile, fromUrl, type GeoTIFF } from "geotiff";
 import type { SourceId } from "./attribute.js";
 import type { Dtm } from "./terrain.js";
 
@@ -109,32 +112,69 @@ function scotlandPhase(p: number): ChunkSource {
 
 export const SCOTLAND_PHASES: ChunkSource[] = [5, 3, 4, 6, 2].map(scotlandPhase);
 
+/** Environment Agency composite DTM tile name for a point: the 5 km square, e.g. "NZ2560" (DATA-54). */
+export function englandTile(e: number, n: number): string {
+  const sq = osGridSquare(e, n);
+  const x = Math.floor((e % 100_000) / 10_000);
+  const y = Math.floor((n % 100_000) / 10_000);
+  return `${sq}${x}${e % 10_000 >= 5_000 ? 5 : 0}${y}${n % 10_000 >= 5_000 ? 5 : 0}`;
+}
+
 /**
- * Environment Agency National LiDAR Programme composite DTM, 1 m (England),
- * via its public WCS. Covers Newcastle, Gateshead and London.
+ * Environment Agency LiDAR composite DTM, 1 m (England, OGL v3). Since December 2026 the WCS answers
+ * HTTP 429 to every GetCoverage (D-111), so each 5 km tile is downloaded whole, once, as the zip the
+ * Data Services Platform serves without an account, unpacked into the cache and read by window.
+ * A tile the platform doesn't have (sea, or not flown) answers 404 and counts as no ground.
  */
-export const ENGLAND_LIDAR: ChunkSource = {
-  label: "Environment Agency LiDAR composite DTM 1 m",
-  source: "lidar-england",
-  // The composite is refreshed annually; the WCS doesn't expose survey dates per pixel. See DATA_SOURCES.md.
-  observedAt: "2022-01-01T00:00:00Z",
-  async fetchChunk(e0, n0) {
-    const cov = "13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m";
-    const url =
-      "https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs?service=WCS&version=2.0.1&request=GetCoverage" +
-      `&CoverageId=${cov}&format=image/tiff&subset=E(${e0},${e0 + CHUNK_M})&subset=N(${n0},${n0 + CHUNK_M})`;
-    const buf = await retry(async () => {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`EA WCS ${res.status}`);
-      return res.arrayBuffer();
-    });
-    const img = await (await fromArrayBuffer(buf)).getImage();
-    const [band] = (await img.readRasters()) as unknown as Float32Array[];
-    const px = img.getWidth();
-    if (px !== img.getHeight()) return null;
-    return { data: band!, px, nodata: img.getGDALNoData() };
-  },
-};
+function englandComposite(cacheDir: string): ChunkSource {
+  const tiffs = new Map<string, Promise<GeoTIFF | null>>();
+  const open = (tile: string) => {
+    if (!tiffs.has(tile))
+      tiffs.set(
+        tile,
+        retry(async () => {
+          const tif = join(cacheDir, `${tile}_DTM_1m.tif`);
+          if (!existsSync(tif)) {
+            mkdirSync(cacheDir, { recursive: true });
+            const res = await fetch(`https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/${tile}`);
+            if (res.status === 404) return null;
+            if (!res.ok) throw new Error(`EA DTM tile ${tile}: HTTP ${res.status}`);
+            const zip = join(cacheDir, `${tile}.zip`);
+            writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+            // The zip holds one GeoTIFF with a name of its own (NZ26se_DTM_1m.tif); keep it under the tile's name.
+            const name = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).split("\n").find((f) => /_DTM_1m\.tif$/i.test(f));
+            if (!name) throw new Error(`EA DTM tile ${tile}: no GeoTIFF in the zip`);
+            writeFileSync(tif, execFileSync("unzip", ["-p", zip, name], { maxBuffer: 256 << 20 }));
+            rmSync(zip, { force: true });
+          }
+          return fromFile(tif);
+        }, 4),
+      );
+    return tiffs.get(tile)!;
+  };
+  return {
+    label: "Environment Agency LiDAR composite DTM 1 m",
+    source: "lidar-england",
+    // The 2022 composite; it doesn't give survey dates per pixel. See DATA_SOURCES.md.
+    observedAt: "2022-01-01T00:00:00Z",
+    async fetchChunk(e0, n0) {
+      const tile = englandTile(e0 + 1, n0 + 1);
+      const tiff = await open(tile);
+      if (!tiff) return null;
+      const img = await tiff.getImage();
+      const [ox, oy] = img.getOrigin() as [number, number];
+      const [rx] = img.getResolution() as [number, number];
+      const px = Math.round(CHUNK_M / rx);
+      const x0 = Math.round((e0 - ox) / rx);
+      const y0 = Math.round((oy - (n0 + CHUNK_M)) / rx);
+      if (x0 < 0 || y0 < 0 || x0 + px > img.getWidth() || y0 + px > img.getHeight()) return null;
+      const [band] = (await img.readRasters({ window: [x0, y0, x0 + px, y0 + px] })) as unknown as Float32Array[];
+      return { data: band!, px, nodata: img.getGDALNoData() };
+    },
+  };
+}
+
+export const ENGLAND_LIDAR: ChunkSource = englandComposite(process.env.EA_DTM_CACHE ?? join(process.cwd(), ".data-cache", "ea-dtm"));
 
 interface Chunk {
   base: number;
