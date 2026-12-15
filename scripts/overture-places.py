@@ -17,9 +17,24 @@ import duckdb
 
 cfg = json.loads(sys.argv[1])
 base = "https://overturemaps-us-west-2.s3.amazonaws.com"
-prefix = f"release/{cfg['release']}/theme=places/type=place/"
-listing = urllib.request.urlopen(f"{base}/?prefix={prefix}").read().decode()
-files = [f"{base}/{k}" for k in re.findall(r"<Key>([^<]+\.parquet)</Key>", listing)]
+
+
+def place_files(release):
+    listing = urllib.request.urlopen(f"{base}/?prefix=release/{release}/theme=places/type=place/").read().decode()
+    return [f"{base}/{k}" for k in re.findall(r"<Key>([^<]+\.parquet)</Key>", listing)]
+
+
+files = place_files(cfg["release"])
+if not files:
+    # Overture keeps only its last two releases on S3: a pinned one that has gone falls back to the newest, loudly.
+    releases = re.findall(r"<Prefix>release/([^/<]+)/</Prefix>", urllib.request.urlopen(f"{base}/?prefix=release/&delimiter=/").read().decode())
+    if not releases:
+        sys.exit(f"Overture: release {cfg['release']} is gone and no other release is listed")
+    newest = sorted(releases)[-1]
+    print(f"::warning::Overture release {cfg['release']} is no longer on S3; using {newest}. Update OVERTURE_RELEASE in scripts/build-places.ts.")
+    files = place_files(newest)
+if not files:
+    sys.exit("Overture: no places files found")
 
 con = duckdb.connect()
 con.sql("INSTALL httpfs; LOAD httpfs;")

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { attr, unknownAttr, type EdgeAttrs, type EntranceInfo, type GraphEdge, type GraphNode } from "@causeway/graph";
 import { PRESETS } from "@causeway/profile";
-import { DRY, entranceVerdict, evaluateEdge, evaluateNode } from "@causeway/router";
+import { DRY, entranceVerdict, evaluateEdge, evaluateNode, slopeMargin } from "@causeway/router";
 
 const baseAttrs = (): EdgeAttrs => ({
   incline: attr(0, "inferred", "lidar-scotland", "2022-01-01T00:00:00Z"),
@@ -51,10 +51,31 @@ describe("evaluateEdge", () => {
   });
 
   it("treats gradient as directional", () => {
-    const hill = edge({}, { incline: attr(7, "inferred", "lidar-scotland", null), inclineMax: attr(7, "inferred", "lidar-scotland", null) });
+    const hill = edge({}, { incline: attr(7.5, "inferred", "lidar-scotland", null), inclineMax: attr(7.5, "inferred", "lidar-scotland", null) });
     const q = { ...manual, maxInclineUpPct: 6, maxInclineDownPct: 8 };
-    expect(evaluateEdge(hill, true, q, DRY).passable).toBe("no"); // 7% up > 6%
-    expect(evaluateEdge(hill, false, q, DRY).passable).toBe("yes"); // 7% down < 8%
+    expect(evaluateEdge(hill, true, q, DRY).passable).toBe("no"); // 7.5% up > 6% and its margin
+    expect(evaluateEdge(hill, false, q, DRY).passable).toBe("yes"); // 7.5% down < 8%
+  });
+
+  it("calls a LiDAR slope just over the limit not sure, not a barrier (RES-13, D-113)", () => {
+    const q = { ...manual, maxInclineUpPct: 8, maxInclineDownPct: 8 };
+    const near = edge({ lengthM: 40 }, { incline: attr(8.6, "inferred", "lidar-england", null), inclineMax: attr(8.6, "inferred", "lidar-england", null) });
+    const ev = evaluateEdge(near, true, q, DRY);
+    expect(ev.passable).toBe("unknown");
+    expect(ev.reasons.some((r) => r.kind === "unknown" && r.attr === "incline")).toBe(true);
+    // Past the measuring margin (1 point over 10 m) it is a barrier.
+    const over = edge({ lengthM: 40 }, { incline: attr(9.2, "inferred", "lidar-england", null), inclineMax: attr(9.2, "inferred", "lidar-england", null) });
+    expect(evaluateEdge(over, true, q, DRY).passable).toBe("no");
+    // A gradient mapped by people gets no margin.
+    const mapped = edge({ lengthM: 40 }, { incline: attr(8.6, "reported", "osm", null), inclineMax: attr(8.6, "reported", "osm", null) });
+    expect(evaluateEdge(mapped, true, q, DRY).passable).toBe("no");
+  });
+
+  it("allows more measuring margin on shorter stretches", () => {
+    expect(slopeMargin(40)).toBeCloseTo(1);
+    expect(slopeMargin(10)).toBeCloseTo(1);
+    expect(slopeMargin(5)).toBeCloseTo(2);
+    expect(slopeMargin(2)).toBeCloseTo(2);
   });
 
   it("excludes on the steepest window, not the average", () => {

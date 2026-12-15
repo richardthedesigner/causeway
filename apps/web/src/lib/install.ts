@@ -1,6 +1,6 @@
 "use client";
 /**
- * Installing Causewayside as an app (WIN-07, D-113).
+ * Installing Causewayside as an app (WIN-07, D-118).
  *
  * Chrome, Edge and Samsung Internet fire `beforeinstallprompt` once the site meets their install rules
  * (a manifest and a service worker). A small script in the page keeps that event (layout.tsx) so the

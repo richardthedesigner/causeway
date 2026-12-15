@@ -8,10 +8,9 @@ Last updated: 2026-12-14.
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
-| Try the app installed on your own phones (FEAT-101): on Android tap "Install and keep Edinburgh"; on iPhone follow the steps on the card. Then turn on flight mode and plan a route | Only a real phone shows the install sheet and the home screen icon; the container can't | 10 minutes | FEAT-101, D-113 |
-| Decide how we get England's terrain data again (DATA-54): sign up for a free Defra Data Services Platform account at [environment.data.gov.uk](https://environment.data.gov.uk/), or let us ask EA support whether its LiDAR service now needs a key | The Environment Agency's LiDAR service now refuses every request, so London and Newcastle slopes can't be rebuilt. They stay at their last good build until then | 10 minutes | DATA-54 |
-| Let GitHub Actions open pull requests: [Settings, Actions, General](https://github.com/richardthedesigner/causeway/settings/actions), then under Workflow permissions tick "Allow GitHub Actions to create and approve pull requests" and Save | The weekly data refresh builds everything, then GitHub refuses to let it open its PR, so no data has ever landed (DATA-51) | 1 minute | [#14](https://github.com/richardthedesigner/causeway/issues/14) |
+| Try the app installed on your own phones (FEAT-105): on Android tap "Install and keep Edinburgh"; on iPhone follow the steps on the card. Then turn on flight mode and plan a route | Only a real phone shows the install sheet and the home screen icon; the container can't | 10 minutes | FEAT-105, D-118 |
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840 (To confirm). Recruiting plan, screener and draft invitation ready | [plan](plans/TESTERS.md) |
+| Look at Glasgow (open the site with `?preview`, then pick Glasgow), and later say when it opens to everyone (WIN-11) | Glasgow is built from open data but stays out of the city picker until testers back the depth (D-116). Its OSM kerbs, surfaces and lighting are thinner than Edinburgh's | 10 minutes now; a decision after WIN-02 | [GLASGOW.md](plans/GLASGOW.md) |
 | Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
 | Overturn any of the design v3 defaults if you disagree: controls at the bottom, Bricolage for display, no mono section labels on v3, the moment for new results only, Undo in, measured-stretch alert out, mint measured bands, the blocked band last, no "Adds n min" ([D-088](DECISIONS.md#d-088-design-v3-the-route-moment-behind-a-flag-on-these-defaults)) | The build starts on these defaults behind a flag; changing one later is cheap | A decision, when you like | [DESIGN_V3_HANDOFF.md](handoff/DESIGN_V3_HANDOFF.md) |
 | Look at design v3 across the app (open the site with `?v3`), then pass the build to Jonny for a critique (FEAT-84). Then say when it defaults on for everyone | Until then only people who open `?v3` see it | 15 minutes, then a word | [D-089](DECISIONS.md#d-089-design-v3-for-the-whole-app-build-first-jonny-critiques-after) |
@@ -44,6 +43,7 @@ These numbers shape routes but are our estimates, not evidence.
 
 | What | Where |
 |---|---|
+| D-113's calibrations: LiDAR's height error between nearby points (10 cm), and a change of level read as under a quarter of the steepest 10 m's gradient over 50 m (RES-14) | [D-113](DECISIONS.md#d-113-slopes-in-the-proof-and-the-router-not-sure-is-not-a-barrier-and-a-change-of-level-is-not-a-slope) |
 | Bus, tram and Metro costs: waits, wheelchair space taken, seats at stops | [#12](https://github.com/richardthedesigner/causeway/issues/12) |
 | How much detour a crossing with no lights, a silent signal or no tactile paving is worth | [D-037](DECISIONS.md#d-037-crossings-for-people-who-cross-by-sound-and-touch) |
 | How much detour an unlit street is worth after dark | [D-038](DECISIONS.md#d-038-lit-streets-after-dark) |
@@ -80,6 +80,8 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
+- 2026-12-15: no Defra account needed for England's terrain. The EA's 5 km LiDAR DTM tiles download openly, so the refresh uses those (DATA-54, D-117).
+- 2026-12-15: Richard let GitHub Actions open pull requests. The weekly data refresh opened #133, which is merged (DATA-51, #14).
 - 2026-12-14: Richard said OK to using the GLA's Cool Spaces with no stated licence, credited to the Greater London Authority (D-099, DATA-45).
 - 2026-12-14: the data refresh was run by hand, from this project's session: sessions can start workflows after all. It built every source but failed its app check and opened no PR; DATA-51 fixes the refresh, DATA-52 the tests ([run](https://github.com/richardthedesigner/causeway/actions/runs/49189597035), #14).
 - 2026-12-13: Richard chose the ribbon for v3 navigation; the card layout is deleted (D-091, FEAT-87, PR #107).

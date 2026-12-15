@@ -174,8 +174,10 @@ interface Props {
   /** Today's card lines that say what changed the route or needs doing, placed under the bands. */
   lines?: ReactNode;
   /** Nothing fits: today's "What you can do", in v3. */
-  /** When you'd get there, "23:58" (On the street). */
+  /** When you'd get there, "Arrive about 23:58", or when to leave to arrive by a time (On the street, D-114). */
   arrive?: string | null;
+  /** When you're going, opened from the arrival line (On the street, D-114). */
+  when?: ReactNode;
   /** Opens the report on an unmeasured stretch (On the street's "Tell us"). */
   onReportWhatsThere?: (u: RouteUnknown) => void;
   whatYouCanDo?: ReactNode;
@@ -491,6 +493,7 @@ export function RouteUnfold(p: Props) {
             better={verdict.stone !== "fits" ? (p.others.find((o) => o.verdict === "passable") ?? null) : null}
             onSelect={p.onSelect}
             arrive={p.arrive}
+            when={p.when}
             onTellUs={p.onReportWhatsThere}
             onShowMap={p.onSheetHalf}
             stone={<PlacedStone state={verdict.stone} layoutKey={`${dir}:${layoutKey}`} stoneRef={landed} />}

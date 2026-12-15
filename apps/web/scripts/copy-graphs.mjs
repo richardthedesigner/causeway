@@ -2,9 +2,11 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { orderAddresses, packGraph, packPlaces } from "../../../packages/graph/src/pack.ts";
+// Every city the app can load. Glasgow is in preview (WIN-09): built and shipped, but out of the picker without ?preview.
+const AREAS = ["edinburgh-central", "glasgow-central", "newcastle-gateshead", "london-jubilee"];
 mkdirSync("public/graph", { recursive: true });
 // The app downloads each graph packed: its repeated provenance kept once (SPEED-06, D-102). The snapshots stay as they are.
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
+for (const n of AREAS) {
   const g = JSON.parse(gunzipSync(readFileSync(`../../data/snapshots/${n}.graph.json.gz`)).toString("utf8"));
   writeFileSync(`public/graph/${n}.graph.pack.json.gz`, gzipSync(JSON.stringify(packGraph(g)), { level: 9 }));
 }
@@ -13,22 +15,22 @@ copyFileSync("../../data/transit/london/network.json", "public/graph/london-netw
 if (existsSync("../../data/transit/london/crowding.json")) copyFileSync("../../data/transit/london/crowding.json", "public/graph/london-crowding.json");
 mkdirSync("public/basemap", { recursive: true });
 mkdirSync("public/fonts", { recursive: true });
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/basemap/${n}.pmtiles`, `public/basemap/${n}.pmtiles`);
+for (const n of AREAS) copyFileSync(`../../data/basemap/${n}.pmtiles`, `public/basemap/${n}.pmtiles`);
 copyFileSync("../../data/basemap/fonts/glyphs.json", "public/fonts/glyphs.json");
 mkdirSync("public/places", { recursive: true });
 // The search index downloads packed too, its coordinates as short steps (SPEED-05, D-103). data/places stays as it is.
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
+for (const n of AREAS) {
   const index = JSON.parse(gunzipSync(readFileSync(`../../data/places/${n}.json.gz`)).toString("utf8"));
   // Addresses by street compress better (SPEED-22, D-104).
   index.addresses = orderAddresses(index.addresses);
   writeFileSync(`public/places/${n}.pack.json.gz`, gzipSync(JSON.stringify(packPlaces(index)), { level: 9 }));
 }
 mkdirSync("public/live", { recursive: true });
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/live/${n}.works.json`, `public/live/${n}.works.json`);
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/transit/${n}/bus.json`, `public/graph/${n}-bus.json`);
+for (const n of AREAS) copyFileSync(`../../data/live/${n}.works.json`, `public/live/${n}.works.json`);
+for (const n of AREAS) copyFileSync(`../../data/transit/${n}/bus.json`, `public/graph/${n}-bus.json`);
 copyFileSync("../../data/council/edinburgh-central.footways.json", "public/graph/edinburgh-central-footways.json");
 for (const n of ["newcastle-gateshead", "london-jubilee"]) copyFileSync(`../../data/live/${n}.flood-areas.json`, `public/live/${n}.flood-areas.json`);
-for (const n of ["edinburgh-central", "newcastle-gateshead", "london-jubilee"]) {
+for (const n of AREAS) {
   copyFileSync(`../../data/places/${n}.greenspace.json`, `public/places/${n}.greenspace.json`);
   copyFileSync(`../../data/places/${n}.osm-notes.json`, `public/places/${n}.osm-notes.json`);
   copyFileSync(`../../data/places/${n}.toiletmap.json`, `public/places/${n}.toiletmap.json`);
@@ -48,7 +50,7 @@ const mlDir = "node_modules/maplibre-gl";
 const mlVersion = JSON.parse(readFileSync(`${mlDir}/package.json`, "utf8")).version;
 mkdirSync(`public/maplibre/${mlVersion}`, { recursive: true });
 for (const f of ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) copyFileSync(`${mlDir}/dist/${f}`, `public/maplibre/${mlVersion}/${f}`);
-// Byte sizes of every city file, so "Keep this city offline" can say how much it downloads before it starts (WIN-07, D-113).
+// Byte sizes of every city file, so "Keep this city offline" can say how much it downloads before it starts (WIN-07, D-118).
 {
   const { readdirSync, statSync } = await import("node:fs");
   const sizes = {};

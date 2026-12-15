@@ -39,7 +39,7 @@ export function IosSteps({ className }: { className?: string }) {
 }
 
 /**
- * "Use it with no signal" on the home sheet (WIN-07, D-113). One decision: keep this city on the phone,
+ * "Use it with no signal" on the home sheet (WIN-07, D-118). One decision: keep this city on the phone,
  * and install the app where the browser lets us ask. Shown only once someone has planned or saved a
  * place, never on a first visit, and never again for a city once answered (web.dev: promote install
  * where it fits, let people say no, and remember it). Everything here is also in "Your data", for later.

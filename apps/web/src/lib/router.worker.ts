@@ -38,6 +38,7 @@ import { withLines } from "./map-tags";
 import { streetBands } from "./street-bands";
 import { doorFirst } from "./destination";
 import { osmNoteItems, type OsmNotesFile } from "./osm-notes";
+import { leaveFor, rideSpareSeconds } from "./arrive-by";
 
 declare const self: DedicatedWorkerGlobalScope;
 let router: Router | null = null;
@@ -321,6 +322,7 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
     elevation: elevationProfile(r, start),
     segments: describeSegments(r, p),
     minutesExtra: Math.max(0, Math.round((r.seconds - baseSeconds) / 60)),
+    spareS: spareFor(r, now),
   };
 }
 
@@ -403,6 +405,42 @@ function conditionsOf(r: Omit<Conditions, "now"> & { now: string }): Conditions 
   const [x0, y0, x1, y1] = graph!.meta.bbox;
   // Gusts and a health alert in force come from the page (D-066).
   return { wet: r.wet, ice: r.ice, now, dark: isDark(now, (x0 + x1) / 2, (y0 + y1) / 2), ...(r.gust ? { gust: r.gust } : {}), ...(r.healthAlert ? { healthAlert: r.healthAlert } : {}) };
+}
+
+/** The spare time to allow for each ride's wait when arriving by a time (D-114). */
+const spareFor = (r: Route, at: Date) => rideSpareSeconds(r.steps.filter((s) => s.forward && s.edge.kind === "board" && s.edge.service).map((s) => busWait(s.edge.service!.perHour, at)));
+
+/**
+ * Arrive by a time (WIN-05, D-114): find the latest time to leave with quick single searches, plan in full from then,
+ * and check the full plan's best route against the time once more (it may end at a door the quick search didn't).
+ */
+function planArriving(req: Extract<WorkerRequest, { type: "plan" }>, arriveBy: string): PlanResult {
+  if (!router || !graph) throw new Error("graph not loaded");
+  const target = new Date(arriveBy);
+  const at = (leave: Date) => ({ ...req, conditions: { ...req.conditions, now: leave.toISOString() } });
+  const p = req.profile;
+  const quick = (leave: Date) => {
+    const c = conditionsOf(at(leave).conditions);
+    const r = router!.route(router!.snap(req.from.lon, req.from.lat, p, c), router!.snap(req.to.lon, req.to.lat, p, c), p, c);
+    return r ? r.seconds + spareFor(r, leave) : null;
+  };
+  const found = leaveFor(target, new Date(), quick);
+  let leave = found?.leaveAt ?? new Date();
+  let result = plan(at(leave));
+  const total = (res: PlanResult) => (res.status === "ok" ? res.routes[0]!.summary.minutes * 60 + res.routes[0]!.spareS : null);
+  let secs = total(result);
+  // The full plan takes longer than the quick search guessed: leave that much earlier, once.
+  if (secs !== null && found && !found.late && leave.getTime() + secs * 1000 > target.getTime() + 60_000) {
+    const earlier = new Date(Math.max(Date.now(), Math.floor((target.getTime() - secs * 1000) / 60_000) * 60_000));
+    if (earlier < leave) {
+      leave = earlier;
+      result = plan(at(leave));
+      secs = total(result);
+    }
+  }
+  const arrive = new Date(leave.getTime() + (secs ?? 0) * 1000);
+  const spareS = result.status === "ok" ? result.routes[0]!.spareS : 0;
+  return { ...result, timing: { arriveBy: target.toISOString(), leaveAt: leave.toISOString(), arriveAt: arrive.toISOString(), spareMin: Math.round(spareS / 60), late: arrive.getTime() > target.getTime() + 60_000 } };
 }
 
 function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
@@ -600,7 +638,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
         missing: disruptionsMissing(m.disruptions),
       });
     }
-    else if (m.type === "plan") post({ type: "plan", id: m.id, result: plan(m) });
+    else if (m.type === "plan") post({ type: "plan", id: m.id, result: m.arriveBy ? planArriving(m, m.arriveBy) : plan(m) });
     else if (m.type === "check") post({ type: "check", id: m.id, checks: check(m) });
     else if (m.type === "fits") post({ type: "fits", id: m.id, fits: fits(m) });
   } catch (err) {

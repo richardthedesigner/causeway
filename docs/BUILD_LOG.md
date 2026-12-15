@@ -3,14 +3,45 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+
 ## 2026-12-14 (install the app, keep a city offline)
 
-WIN-07 and FEAT-08, PR #134. D-113. [Stills](ux/v3/review/offline/).
+WIN-07 and FEAT-08, PR #134. D-118. [Stills](ux/v3/review/offline/).
 - **"Use it with no signal"** on the home sheet once you have a recent or saved place: one button installs the app (where the browser allows) and keeps the city, with its size first (Edinburgh up to 16 MB, Newcastle 4.4, London 7.7).
 - **iPhone and iPad**: the Add to Home Screen steps, iOS 26 included.
 - **Your data** has "With no signal": what's kept, Remove, Install.
 - **Service worker**: the app page opens offline at any address, and the Google type is kept.
 - `pnpm offline:check`: keeps Edinburgh, goes offline, reopens; axe light and dark; reflow at 320 px and 200% text.
+
+## 2026-12-15 (England's terrain is back)
+
+DATA-54. D-117.
+- **England's slopes** come from the Environment Agency's 5 km LiDAR DTM tiles, which download without an account, instead of its WCS, which refuses every request. The next data refresh rebuilds Newcastle, Gateshead and London gradients.
+- **The weekly data refresh landed** for the first time (#133), after Richard let GitHub Actions open pull requests.
+
+## 2026-12-14 (Glasgow, in preview)
+
+WIN-09, PRs #137 and #138. D-116. [Plan](plans/GLASGOW.md).
+- **Glasgow city centre** is a fourth city: the centre and Merchant City, Finnieston, Kelvingrove and the University, the Cathedral, Glasgow Green and the Gorbals. Out of the city picker unless the address has `?preview`.
+- **Same open data as Edinburgh**: OSM, Phase 5 LiDAR at 50 cm, buses, road works, road noise, park gates, toilets, benches and Overture places. Kerbs, surfaces and lighting are thinner in OSM; no council pavement layer and no Subway yet (DATA-56, DATA-57).
+- **The proof** now covers Glasgow: for a manual wheelchair the step-free way crosses a barrier on 46% of trips, and Causeway finds a way that fits for 71% of those.
+- **`build-city` workflow** builds every data file for one area on a runner and opens a PR. Glasgow joins the weekly refresh.
+- **Fixed for every city**: the search index build (Overture's pinned release had gone) and LiDAR reads that failed on runners and left gaps in the slopes.
+## 2026-12-14 (arrive by a time)
+
+WIN-05 / FEAT-05, PR #135. D-114. Design v3, behind the flag.
+- **"Leave by 21:39 to arrive by 22:42"**: tap the route's arrival line for "When" (Now, In 30 min, In 1 hour, Leave at, Arrive by).
+- **The worker finds the latest leaving time** that arrives on time, trying a few times because bus waits change through the day, then plans in full from it.
+- **Rides get the whole gap**, not the average wait: "Usually there about 22:31. That allows 10 min for a long wait at the stop." Too late even now says so.
+- Opening hours, toilets and crowding follow the leaving time found. `node scripts/arrive-by-check.mjs` checks it in a browser, with axe, light and dark.
+
+## 2026-12-14 (the proof's slopes hardened)
+
+RES-13, DATA-36, PR #136. D-113. [The proof](research/proof.md).
+- **A LiDAR slope just over someone's limit is "not known", not a barrier.** The margin is 10 cm of height across the window: 1 point over 10 m, 2 points at 5 m. Mapped gradients get none.
+- **A change of level is not a slope.** A short, very steep pitch on otherwise level ground (decks, podiums, quay walls), a short stretch whose baseline reached another level, and a bridge interpolated steeper than 1 in 12 are now not known: 379 stretches in Edinburgh, 110 in Newcastle, 67 in London. `pnpm tsx scripts/mark-level-changes.ts` applied it to the committed snapshots; every build now does it.
+- **The proof, manual wheelchair:** Edinburgh 77% to 64%, Newcastle 77% to 71%, London 66% to 33%.
+- A fresh-context critic found the first version's 50 m stretch could run on along a long neighbour and hide a hill, and that the thresholds are calibrations; both fixed or said.
 
 ## 2026-12-14 (navigation: how was it?)
 

@@ -1,5 +1,5 @@
 /**
- * Keep a city on this phone (WIN-07, FEAT-08, D-113).
+ * Keep a city on this phone (WIN-07, FEAT-08, D-118).
  *
  * Routing runs on the phone (D-017) and the service worker keeps every city file it has served (D-023).
  * But it keeps only what the page has asked for so far: the base map arrives in byte ranges until the

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { os1km, osGridSquare, scotlandQuadrant } from "@causeway/graph/node";
+import { englandTile, os1km, osGridSquare, scotlandQuadrant } from "@causeway/graph/node";
 
 describe("OS grid naming", () => {
   it("names Edinburgh's 100 km square", () => {
@@ -16,5 +16,13 @@ describe("OS grid naming", () => {
   });
   it("gives a 1 km square reference", () => {
     expect(os1km(325832, 673858)).toBe("NT2573");
+  });
+});
+
+describe("Environment Agency DTM tiles", () => {
+  it("names the 5 km tile", () => {
+    expect(englandTile(425500, 563500)).toBe("NZ2560"); // Newcastle Quayside, the NZ26SE quadrant
+    expect(englandTile(530200, 180100)).toBe("TQ3080");
+    expect(englandTile(536000, 186000)).toBe("TQ3585");
   });
 });

@@ -1,7 +1,7 @@
 name: data-refresh
 # Rebuild the open data the app ships with and open a pull request when it changes (issue #14).
 # Weekly: bus, tram and Metro timetables (BODS GTFS), pavement works (Street Manager in England,
-# the Scottish Road Works Register in Edinburgh), the
+# the Scottish Road Works Register in Edinburgh and Glasgow), the
 # search index (OSM, plus the pinned Overture release), the street graphs (fresh OSM, the same
 # LiDAR; DATA-11) and the layers keyed to them, park gates, OSM notes and the Toilet Map.
 # Base maps stay manual: they need a reviewed Protomaps build, and they change slowly.
@@ -46,12 +46,13 @@ jobs:
           mkdir -p .data-cache
           rm -f .data-cache/gtfs-*.zip .data-cache/*.overture-*.json .data-cache/*-[0-9].osm .data-cache/*.bus-stop-facts.json
           curl -sSfL -o .data-cache/Edinburgh.osm.pbf https://download.bbbike.org/osm/bbbike/Edinburgh/Edinburgh.osm.pbf
+          curl -sSfL -o .data-cache/Glasgow.osm.pbf https://download.bbbike.org/osm/bbbike/Glasgow/Glasgow.osm.pbf || echo "::warning::Glasgow PBF failed"
 
       # Each step fails softly: one source being down shouldn't block the others.
       # Places first: it downloads the OSM tiles that the bus stop facts also read.
       - name: Search index
         run: |
-          for a in edinburgh-central newcastle-gateshead london-jubilee; do pnpm build:places "$a" || echo "::warning::places failed for $a"; done
+          for a in edinburgh-central glasgow-central newcastle-gateshead london-jubilee; do pnpm build:places "$a" || echo "::warning::places failed for $a"; done
         continue-on-error: true
       - name: Buses, trams and Metro
         run: pnpm build:bus
@@ -70,7 +71,8 @@ jobs:
       - name: Street graphs
         run: |
           python3 scripts/osm-extract.py .data-cache/Edinburgh.osm.pbf .data-cache/edinburgh-central.osm -3.25 55.92 -3.15 55.975
-          for a in edinburgh-central newcastle-gateshead london-jubilee; do pnpm build:area "$a" || echo "::warning::graph failed for $a"; done
+          pnpm prepare:osm glasgow-central || echo "::warning::Glasgow OSM failed"
+          for a in edinburgh-central glasgow-central newcastle-gateshead london-jubilee; do pnpm build:area "$a" || echo "::warning::graph failed for $a"; done
         continue-on-error: true
       # Keyed to the graphs' OSM ways and nodes, so they follow a rebuild.
       - name: Council footways, flood areas, road noise and USRNs
@@ -177,6 +179,7 @@ jobs:
             data/snapshots/edinburgh-central.graph.json.gz
             data/snapshots/newcastle-gateshead.graph.json.gz
             data/snapshots/london-jubilee.graph.json.gz
+            data/snapshots/glasgow-central.graph.json.gz
             data/council/*.json
             apps/web/src/lib/bank-holidays.json
           delete-branch: true

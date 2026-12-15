@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { applyCouncilFootways, loadSnapshot, type CouncilFootways } from "@causeway/graph/node";
 import { PRESETS } from "@causeway/profile";
-import { Router, summarise } from "@causeway/router";
+import { DRY, evaluateEdge, Router, slopeMargin, summarise } from "@causeway/router";
 import { EDINBURGH_CENTRAL_JOURNEYS } from "../../../scripts/journeys.js";
 
 const SNAPSHOT = join(import.meta.dirname, "../../../data/snapshots/edinburgh-central.graph.json.gz");
@@ -27,7 +27,14 @@ describe("central Edinburgh journeys, manual wheelchair", () => {
       expect(r).not.toBeNull();
       const s = summarise(r!);
       expect(s.steps).toBe(0);
-      expect(Math.abs(s.worstInclinePct ?? 0)).toBeLessThanOrEqual(p.maxInclineUpPct + 0.5);
+      // Over the limit only inside LiDAR's measuring margin, and then marked not sure (RES-13, D-113).
+      for (const x of r!.steps) {
+        const ev = evaluateEdge(x.edge, x.forward, p, DRY);
+        const over = ev.reasons.find((q) => q.attr === "incline" && q.kind === "unknown" && /limit/.test(q.detail));
+        const v = Math.abs(x.edge.attrs.inclineMax.value ?? 0);
+        if (v > p.maxInclineUpPct + slopeMargin(x.edge.lengthM)) throw new Error(`${x.edge.name}: ${v}%`);
+        if (v > Math.max(p.maxInclineUpPct, p.maxInclineDownPct) && !over) throw new Error(`${x.edge.name}: ${v}% not marked not sure`);
+      }
       if (s.unknownM > 0) expect(s.verdict).toBe("passable-with-unknowns");
       expect(r!.steps.some((x) => x.edge.name === "Cockburn Street")).toBe(false);
     });
