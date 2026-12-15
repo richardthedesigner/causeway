@@ -1,12 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Download, Trash2 } from "lucide-react";
+import { Check, CloudDownload, Download, Trash2 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { IosSteps } from "@/components/OfflineCard";
+import type { City } from "@/lib/cities";
+import { formatBytes } from "@/lib/city-pack";
+import type { InstallWay } from "@/lib/install";
 import { deleteMyData, myDataExport, myDataSummary, type MyDataSummary } from "@/lib/my-data";
+import type { CityPack } from "@/lib/use-city-pack";
 
 /** Everything we keep about you, a copy to download, and one way to delete it all (SEC-06). */
-export function MyDataSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function MyDataSheet({ open, onOpenChange, offline }: { open: boolean; onOpenChange: (v: boolean) => void; offline?: Offline }) {
   const [summary, setSummary] = useState<MyDataSummary | null>(null);
   const [step, setStep] = useState<"look" | "confirm" | "deleting" | "deleted" | "failed">("look");
 
@@ -76,6 +81,8 @@ export function MyDataSheet({ open, onOpenChange }: { open: boolean; onOpenChang
               </p>
             </section>
 
+            {offline ? <OfflineSection {...offline} /> : null}
+
             <section aria-labelledby="copy-h" className="grid gap-2">
               <h3 id="copy-h" className="m-0 text-base font-bold">
                 A copy
@@ -118,5 +125,60 @@ export function MyDataSheet({ open, onOpenChange }: { open: boolean; onOpenChang
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+interface Offline {
+  city: City;
+  pack: CityPack;
+  way: InstallWay;
+  install: () => Promise<boolean>;
+}
+
+/** The city kept on this phone, and installing the app (WIN-07). The lasting home for what the home sheet's card offers once. */
+function OfflineSection({ city, pack, way, install }: Offline) {
+  if (!pack.supported && way !== "prompt" && way !== "ios") return null;
+  const size = pack.bytes != null ? formatBytes(pack.bytes) : null;
+  return (
+    <section aria-labelledby="offline-data-h" className="grid gap-2">
+      <h3 id="offline-data-h" className="m-0 text-base font-bold">
+        With no signal
+      </h3>
+      {pack.supported ? (
+        pack.progress ? (
+          <p className="m-0" role="status">
+            Keeping {city.name}: {formatBytes(pack.progress.done)} of {formatBytes(pack.progress.total)}.
+          </p>
+        ) : pack.kept ? (
+          <>
+            <p className="m-0">
+              {city.name} is kept on this phone{size ? `, ${size}` : ""}. Routes, search and the map work with no signal.
+            </p>
+            <Button variant="secondary" onClick={pack.remove} className="justify-self-start">
+              <Trash2 aria-hidden className="size-5" /> Remove {city.name}
+            </Button>
+          </>
+        ) : pack.kept === false ? (
+          <>
+            <p className="m-0 text-sm text-muted">
+              {pack.failed ? "Some files didn't download last time. " : ""}Keep {city.name} on this phone so routes, search and the map work with no signal{size ? `. Up to ${size}` : ""}.
+            </p>
+            <Button variant="secondary" size="lg" onClick={pack.keep} className="justify-self-start">
+              <CloudDownload aria-hidden className="size-5" /> Keep {city.name} offline
+            </Button>
+          </>
+        ) : null
+      ) : null}
+      {way === "prompt" ? (
+        <Button variant="secondary" size="lg" onClick={install} className="justify-self-start">
+          Install the app
+        </Button>
+      ) : way === "ios" ? (
+        <>
+          <p className="m-0 text-sm text-muted">To open it like an app, add it to your home screen:</p>
+          <IosSteps />
+        </>
+      ) : null}
+    </section>
   );
 }

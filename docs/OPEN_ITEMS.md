@@ -8,6 +8,7 @@ Last updated: 2026-12-14.
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
+| Try the app installed on your own phones (FEAT-105): on Android tap "Install and keep Edinburgh"; on iPhone follow the steps on the card. Then turn on flight mode and plan a route | Only a real phone shows the install sheet and the home screen icon; the container can't | 10 minutes | FEAT-105, D-118 |
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840 (To confirm). Recruiting plan, screener and draft invitation ready | [plan](plans/TESTERS.md) |
 | Look at Glasgow (open the site with `?preview`, then pick Glasgow), and later say when it opens to everyone (WIN-11) | Glasgow is built from open data but stays out of the city picker until testers back the depth (D-116). Its OSM kerbs, surfaces and lighting are thinner than Edinburgh's | 10 minutes now; a decision after WIN-02 | [GLASGOW.md](plans/GLASGOW.md) |
 | Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
