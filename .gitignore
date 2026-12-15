@@ -14,6 +14,7 @@ apps/web/public/basemap/
 apps/web/public/fonts/
 apps/web/public/places/
 apps/web/public/live/
+apps/web/public/data-sizes.json
 apps/web/public/maplibre/
 tests/screenshots/diff/
 docs/research/proof.json

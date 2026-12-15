@@ -1392,3 +1392,15 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **How.** Each 5 km tile is downloaded once into `.data-cache/ea-dtm` (or `EA_DTM_CACHE`), unpacked with `unzip`, and read by 500 m window, like the Scottish quadrants. A 404 counts as no ground (sea or not flown). Same data, licence (OGL v3) and 2022 composite as before.
 - **Cost.** About 70 MB per tile on the runner; Newcastle and London need a handful each. No change to what the app downloads.
 - **To reverse**: put the WCS request back in `ENGLAND_LIDAR` if the EA lifts its limit.
+
+## D-118 Install the app and keep a city offline
+
+**Decided** by Claude on 2026-12-14, under Richard's "build build build" and the north-star order (WIN-07). Rows WIN-07, FEAT-08. Code: `apps/web/src/lib/city-pack.ts`, `lib/use-city-pack.ts`, `lib/install.ts`, `components/OfflineCard.tsx`, the "With no signal" part of `components/MyDataSheet.tsx`, `public/sw.js`. Check: `pnpm offline:check`.
+
+- **One card, one decision.** On the home sheet, below the report button: "Use it with no signal", with the city's download size from the build ("up to 16 MB" for Edinburgh). Where the browser lets us ask (Chrome, Edge, Samsung Internet), the one button installs the app and keeps the city. Elsewhere it keeps the city, and on an iPhone or iPad the steps for Add to Home Screen follow.
+- **Never on a first visit.** It shows once someone has a recent or saved place in that city, and "Not now" or "Done" puts it away for that city for good. This follows web.dev's "Patterns for promoting PWA installation": promote where it fits, out of the main path, and remember a no. We break the playbook's habit of an install banner at the top: here it sits under the task, since planning a route is the main path.
+- **Your data keeps it for later.** "With no signal" there shows what is kept and its size, with Keep and Remove, and Install or the iPhone steps.
+- **A pack is the files the app already reads**, fetched through the service worker, which keeps each as it streams. So nothing new is stored, the weekly freshness check (SPEED-19) still updates them, and Remove only deletes the city's own files (the map labels and stones are shared). Live news (works, floods) is fetched once as a fallback but isn't in the size. The browser is asked to keep the storage (`navigator.storage.persist`).
+- **Offline from the home screen**: a page opened at an address the cache hasn't seen (a shared link's `?c=`) falls back to the app page; the type from Google Fonts is now kept too (fetched with CORS, so not opaque). The Content Security Policy allows the worker to fetch the fonts.
+- **Trade-off**: one more card on a home sheet that SMALL-23 is trying to quieten. It shows once per city and is gone after one tap. If it still feels heavy, move it into "Your data" only.
+- **Reverse**: delete `OfflineCard` from `app/page.tsx`. Kept cities stay cached until the next data refresh or Remove; nothing else depends on them.

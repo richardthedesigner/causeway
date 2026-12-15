@@ -36,6 +36,7 @@
     "a11y": "node scripts/a11y-check.mjs && node scripts/v3dir-a11y.mjs street",
     "screenshots": "node scripts/screenshots.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "offline:check": "node scripts/offline-check.mjs",
     "build:srwr": "tsx scripts/build-srwr.ts",
     "build:holidays": "tsx scripts/build-bank-holidays.ts",
     "knip": "knip",

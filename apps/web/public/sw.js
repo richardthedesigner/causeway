@@ -11,6 +11,11 @@
 //  - Live data (/live/: pavement works): network first, cache only as a fallback.
 //  - Pages: network first, cache as fallback. With a cached copy, the network gets three seconds (SPEED-19):
 //    on a weak signal the cached page opens and the network's answer still updates the cache.
+//    Opening the installed app with no signal at an address never seen (a shared link's ?c=london, say)
+//    falls back to the app page cached under any query (WIN-07): the page reads its query itself.
+//  - Type from Google Fonts (WIN-07): the font files are named for their version, so cache first; the
+//    stylesheet that points at them is shown from the cache and refreshed behind. Both are fetched with
+//    CORS (layout.tsx), so they are whole responses we can keep, not opaque ones.
 const CACHE = "causewayside-v2";
 // MapLibre's worker code sits in a folder named for its version, so it is never stale either.
 const STATIC = ["/_next/static/", "/next/static/", "/maplibre/"];
@@ -21,6 +26,8 @@ const RECHECK_MS = 6 * 60 * 60 * 1000;
 const PAGE_WAIT_MS = 3000;
 /** When we last asked the server about a cached file. Our own header, kept on the cached copy. */
 const CHECKED = "x-causeway-checked";
+const FONT_CSS = "https://fonts.googleapis.com";
+const FONT_FILES = "https://fonts.gstatic.com";
 
 /** A copy to cache, stamped with when it was checked. Streams: a fetched response's headers can't be changed in place. */
 function stamped(res) {
@@ -73,7 +80,9 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (e.request.method !== "GET") return;
+  if (url.origin === FONT_CSS || url.origin === FONT_FILES) return e.respondWith(font(e));
+  if (url.origin !== location.origin) return;
   const has = (list) => list.some((p) => url.pathname.includes(p));
   e.respondWith(
     (async () => {
@@ -113,7 +122,7 @@ self.addEventListener("fetch", (e) => {
           return res;
         })
         .catch(() => null);
-      const hit = await cache.match(e.request);
+      const hit = (await cache.match(e.request)) ?? (e.request.mode === "navigate" ? await cache.match(e.request, { ignoreSearch: true }) : undefined);
       if (!hit) return (await network) ?? Response.error();
       e.waitUntil(network);
       const late = new Promise((r) => setTimeout(r, PAGE_WAIT_MS, hit));
@@ -121,3 +130,22 @@ self.addEventListener("fetch", (e) => {
     })(),
   );
 });
+
+/** Google Fonts (WIN-07): files cache first, the stylesheet from the cache with a fresh copy fetched behind. */
+async function font(e) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(e.request);
+  const files = new URL(e.request.url).origin === FONT_FILES;
+  if (hit && files) return hit;
+  const network = fetch(e.request)
+    .then((res) => {
+      if (res.ok && res.type !== "opaque") e.waitUntil(cache.put(e.request, res.clone()));
+      return res;
+    })
+    .catch(() => null);
+  if (hit) {
+    e.waitUntil(network);
+    return hit;
+  }
+  return (await network) ?? Response.error();
+}

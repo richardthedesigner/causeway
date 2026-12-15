@@ -50,3 +50,16 @@ const mlDir = "node_modules/maplibre-gl";
 const mlVersion = JSON.parse(readFileSync(`${mlDir}/package.json`, "utf8")).version;
 mkdirSync(`public/maplibre/${mlVersion}`, { recursive: true });
 for (const f of ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) copyFileSync(`${mlDir}/dist/${f}`, `public/maplibre/${mlVersion}/${f}`);
+// Byte sizes of every city file, so "Keep this city offline" can say how much it downloads before it starts (WIN-07, D-118).
+{
+  const { readdirSync, statSync } = await import("node:fs");
+  const sizes = {};
+  for (const dir of ["graph", "places", "basemap", "fonts", "live", "stone"]) {
+    if (!existsSync(`public/${dir}`)) continue;
+    for (const f of readdirSync(`public/${dir}`)) {
+      const s = statSync(`public/${dir}/${f}`);
+      if (s.isFile()) sizes[`${dir}/${f}`] = s.size;
+    }
+  }
+  writeFileSync("public/data-sizes.json", JSON.stringify(sizes));
+}
