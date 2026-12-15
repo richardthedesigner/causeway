@@ -1,0 +1,23 @@
+{
+  "name": "@causeway/ios",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The iOS app: the web app's static export inside a Capacitor shell (WIN-12, D-119).",
+  "scripts": {
+    "sync": "pnpm --filter @causeway/web build && cap sync ios",
+    "copy": "cap copy ios",
+    "open": "cap open ios",
+    "doctor": "cap doctor"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/geolocation": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0",
+    "@capacitor/share": "9.0.2",
+    "@capacitor/splash-screen": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}

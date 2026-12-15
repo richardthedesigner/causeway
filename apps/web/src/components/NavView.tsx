@@ -11,6 +11,7 @@ import { useOnline } from "@/lib/use-online";
 import { NavWay, type NavWayProps } from "@/components/v3/NavWay";
 import { type Follow, navFollow } from "@/lib/nav-camera";
 import { loadSpeak, saveSpeak, shouldSpeak, SPEAK_LABEL, SPEAK_NEXT, type SpeakMode } from "@/lib/speak";
+import { buzz, canLocate, watchPosition } from "@/lib/native";
 
 
 export interface Me {
@@ -106,7 +107,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
         speechSynthesis.cancel();
         speechSynthesis.speak(u);
       }
-      navigator.vibrate?.(pr.hazard ? [60, 60, 60] : 80);
+      buzz(!!pr.hazard);
     }
     if (pr.offRoute && !offSent.current && mode === "live") {
       offSent.current = true;
@@ -126,11 +127,11 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   // Live location.
   useEffect(() => {
     if (mode === "preview") return;
-    if (!("geolocation" in navigator)) {
+    if (!canLocate()) {
       setMode("preview");
       return;
     }
-    const id = navigator.geolocation.watchPosition(
+    return watchPosition(
       (pos) => {
         setMode("live");
         feedRef.current({ lon: pos.coords.longitude, lat: pos.coords.latitude, accuracyM: pos.coords.accuracy, heading: pos.coords.heading ?? null });
@@ -138,7 +139,6 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
       () => setMode((m) => (m === "locating" ? "preview" : m)),
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 15_000 },
     );
-    return () => navigator.geolocation.clearWatch(id);
   }, [mode]);
 
   // Preview: move along the route at four times the user's speed.

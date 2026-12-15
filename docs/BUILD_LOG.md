@@ -4,6 +4,15 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-15 (an iOS app for the App Store)
+
+WIN-12, PR #142. D-119.
+- **`apps/ios`**: a Capacitor 9 shell around the web app's static export. Every city's graph, places and base map are inside it (about 40 MB), so it routes with no signal from the first launch.
+- **Native where it counts** (`apps/web/src/lib/native.ts`): location with one prompt, a haptic tap with every spoken instruction (three for a hazard), the share sheet. Browsers keep their own APIs, so the website is unchanged.
+- **In the app** there is no install or "keep offline" offer; Your data says every city comes with the app. Shared links point at the website.
+- **Ready for review**: iPhone only, location reason in `Info.plist`, privacy manifest (nothing collected), no export compliance question, a 1024 px icon with no transparency.
+- **`ios` workflow**: builds for the simulator, unsigned, on PRs that touch the app.
+
 ## 2026-12-14 (install the app, keep a city offline)
 
 WIN-07 and FEAT-08, PR #134. D-118. [Stills](ux/v3/review/offline/).

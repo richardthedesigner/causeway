@@ -11,6 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@capacitor/core": "9.2.0",
+    "@capacitor/geolocation": "9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/share": "9.0.2",
     "@causeway/graph": "workspace:*",
     "@causeway/live": "workspace:*",
     "@causeway/profile": "workspace:*",

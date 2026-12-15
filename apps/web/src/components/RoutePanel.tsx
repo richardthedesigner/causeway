@@ -33,6 +33,7 @@ import type { FlagReason } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 import { AtAGlance, jumpTo, More, Section, ShortList, type Fact } from "@/components/RouteFacts";
 import { designV3 } from "@/lib/design-flag";
+import { canShare, share } from "@/lib/native";
 
 // Design v3 (FEAT-68): fetched only once the flag is known to be on, so with it off no v3 code, face or stone is asked for.
 const RouteUnfold = dynamic(() => import("@/components/v3/RouteUnfold").then((m) => m.RouteUnfold), { ssr: false });
@@ -800,8 +801,8 @@ function CopyRouteButton({ text }: { text: () => string }) {
 /** Share through the phone's share sheet, or copy. True when it went somewhere. */
 async function shareOrCopy(text: string, url?: string): Promise<"shared" | "copied" | "failed"> {
   try {
-    if (navigator.share) {
-      await navigator.share(url ? { text, url } : { text });
+    if (canShare()) {
+      await share(text, url);
       return "shared";
     }
   } catch (e) {

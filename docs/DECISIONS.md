@@ -1404,3 +1404,16 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Offline from the home screen**: a page opened at an address the cache hasn't seen (a shared link's `?c=`) falls back to the app page; the type from Google Fonts is now kept too (fetched with CORS, so not opaque). The Content Security Policy allows the worker to fetch the fonts.
 - **Trade-off**: one more card on a home sheet that SMALL-23 is trying to quieten. It shows once per city and is gone after one tap. If it still feels heavy, move it into "Your data" only.
 - **Reverse**: delete `OfflineCard` from `app/page.tsx`. Kept cities stay cached until the next data refresh or Remove; nothing else depends on them.
+
+## D-119 The iOS app is a Capacitor shell around the web app's static export
+
+**Decided** by Richard, 2026-12-15 (he picked it over an Expo rewrite and over staying web only). WIN-12. Code: `apps/ios`, `apps/web/src/lib/native.ts`. Replaces D-004's Expo plan for the first App Store release.
+
+- **Why Capacitor.** The web app is already a static export that routes on the phone (D-017), so the whole app, every city's data included, goes inside the shell and works with no signal from the first launch. A rewrite in Expo (D-004) would rebuild every screen before a first submission: months against weeks. Capacitor 9 uses Swift Package Manager, so there is no CocoaPods step.
+- **Apple's guideline 4.2** (minimum functionality) turns down apps that are "a repackaged website". What lifts this one past it, each something Safari can't do or doesn't do here: the full app and every city offline from install, with no download step; native location with one prompt; a haptic tap with every spoken instruction, three for a hazard (Safari on iOS can't vibrate); the native share sheet. Best practice followed: Apple's guideline text and the common 4.2 rejection pattern (a web view that only loads a live website). What we deliberately don't do: load the website from a server URL, which is the pattern 4.2 rejects most.
+- **Still missing against D-004's criteria:** guidance with the screen locked (background location) and a Live Activity on the lock screen. These are native Swift (FEAT-109). They are the strongest answer if review still says 4.2.
+- **Shared links** from the app point at the website, so they open for anyone. Universal links that open the app instead are FEAT-110.
+- **iPhone only** for the first release, so the listing needs no iPad screenshots.
+- **Cost**: Apple Developer Program, US$99 a year (charged in pounds in the UK; Apple shows the amount at enrolment). No other running cost. About 40 MB download. The web bundle is unchanged: the plugins load only inside the app.
+- **To reverse**: delete `apps/ios`, `apps/web/src/lib/native.ts` and the `ios` workflow, and put back the `navigator` calls it wraps.
+

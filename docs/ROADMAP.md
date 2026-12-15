@@ -4,7 +4,7 @@ The one list of work for Causewayside: what's next, in what order, how big it is
 
 This file is the master copy. A read-only copy for sharing and comments lives in Google Drive: [Causewayside roadmap](https://docs.google.com/document/d/1T-RPq188B09LBahJIWPg_Hapm6m_vYbHB88pUzxJXV4/edit). Change this file, then update the Doc to match. Edits made only in the Doc are lost.
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
 
 - What's waiting on Richard, blocked, or a guess: [OPEN_ITEMS.md](OPEN_ITEMS.md)
 - What shipped and when: [BUILD_LOG.md](BUILD_LOG.md) and the phase reports
@@ -76,7 +76,8 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | WIN-10 | A public page for the proof, once testers have checked its worst streets | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-092) |
 | WIN-09 | Glasgow city centre as a fourth city, behind a preview flag until WIN-02 shows the depth holds | XL | now | done (2026-12-14) | Claude | DEF-09, D-116, PRs #137 and #138. Open data only. Slopes match Edinburgh (Phase 5 LiDAR, 92% of the network); OSM surface, lighting, kerbs and addresses are thinner. `?preview` shows it. [Plan](plans/GLASGOW.md) |
 | WIN-11 | Open Glasgow to everyone: take it out of preview | S | later | blocked | Richard, Claude | Waits on WIN-02 and Richard's yes (D-116). Then remove `preview` from Glasgow in `apps/web/src/lib/cities.ts` |
-| WIN-12 | On the App Store: an iOS app that wraps today's app in a native shell (Capacitor), with native location, haptics, sharing and every city working with no signal | L | now | doing | Richard, Claude | 2026-12-15, `claude/project-thread-kgixjl`. Richard asked 2026-12-15. Needs his Apple Developer account and a Mac with Xcode to build and submit |
+| WIN-12 | On the App Store: an iOS app that wraps today's app in a native shell (Capacitor), with native location, haptics, sharing and every city working with no signal | L | now | blocked | Richard, Claude | D-119, PR #142. The app, its Xcode project and a simulator build check are done. Waits on Richard's Apple Developer account and a Mac to sign, upload and submit (WIN-13) |
+| WIN-13 | First TestFlight build, then App Store submission: listing, screenshots, privacy answers, review notes | M | now | blocked | Richard, Claude | Steps in `apps/ios/README.md`. Needs the Apple Developer Program (US$99 a year) and Xcode. Ask Richard before submitting |
 
 ## Data and coverage
 
@@ -256,6 +257,10 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | FEAT-105 | Install and offline on Richard's own phones: install on Android, Add to Home Screen on iPhone, keep Edinburgh, then flight mode and plan a route | S | next | todo | Richard | D-118. The container can't run a real phone. Line in OPEN_ITEMS |
 | FEAT-106 | Install sheet with screenshots: add phone screenshots and a wide one to the manifest, so Android's install sheet shows the app | S | later | todo | Claude | D-118. Needs stills from FEAT-84's final look |
 | FEAT-107 | Keep all three cities at once from Your data, with the phone's free space shown (`navigator.storage.estimate`) | S | later | todo | Claude | D-118. Today you keep the city you have open |
+| FEAT-108 | iOS app: bundle the Atkinson Hyperlegible type, so text keeps its face with no signal (the app has no service worker to keep Google's copy) | S | next | todo | Claude | WIN-12. OFL licence allows it |
+| FEAT-109 | iOS app: guidance with the screen locked (background location) and the next turn as a Live Activity on the lock screen | L | next | todo | Claude | WIN-12, D-004's criteria. Native Swift plugin; build-checked by the `ios` workflow, tried on a real iPhone by Richard |
+| FEAT-110 | iOS app: universal links, so a shared route opens in the app when it's installed | S | later | todo | Richard, Claude | WIN-12. Needs the Team ID for `apple-app-site-association` |
+| FEAT-111 | Android app from the same Capacitor shell, on Google Play | M | later | todo | Richard, Claude | WIN-12. Google Play developer account, US$25 once |
 | FEAT-100 | Design v3, navigation: on arrival, show the step-free way in where we know it | S | later | todo | Claude | Split from FEAT-93. Entrances are only known for parks (DATA-08), so it waits on entrance data |
 | FEAT-95 | Design v3: delete The Line, Signal and the earlier v3 route result (`?v3dir`) once Jonny has critiqued On the street | S | later | todo | Claude | Found doing FEAT-88. Kept only so Jonny (FEAT-84) can compare. Removes `DirWay`'s other branches, their CSS and the moment for v3 |
 | FEAT-96 | Design v3, On the street: tap a stretch on the bar or board and the map shows it; arrival time beside the minutes; say who measured each stretch and when, with "Measure this" on the unknown one | M | next | done (2026-12-14) | Claude | Found doing FEAT-88 (second critic, against Google Maps, Apple Maps and Citymapper). The unknown stretch already has a stone; this makes it a way in to measuring it. Needs the map layer from PR #106. Done in PR #114: a street on the board is a button that lights it on the map (FEAT-74's `lightBand`) and its segment in the bar; a tap lowers the sheet to half first. "Arrive about 23:58" under the minutes. "Tell us what it's like" on the unmeasured row opens the report there (`lib/street-way.ts`). Fixed on the way: after the locate button, the route never framed itself, as the map kept the locate padding and fitBounds added its own. Who measured each stretch is FEAT-99 |
@@ -449,7 +454,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 
 | ID | Task | Size | Priority | Status | Who | Notes |
 |---|---|---|---|---|---|---|
-| DEF-01 | Native app (Expo): lock-screen progress, background location, haptics | XL | later | blocked | Richard, Claude | D-004. Needs Apple and Google developer accounts |
+| DEF-01 | Native app (Expo): lock-screen progress, background location, haptics | XL | later | blocked | Richard, Claude | D-004. For iOS, replaced by the Capacitor app (WIN-12, D-119); lock screen and background location are FEAT-109 |
 | DEF-02 | Whole cities, starting with all of Edinburgh | L | later | blocked | Richard, Claude | D-014. Needs a build worker (DEF-03) |
 | DEF-03 | Graph builds on a worker (Fly.io or Cloud Run) with normal network access | M | later | blocked | Richard, Claude | D-010 |
 | DEF-04 | Reports backend: store and moderate public reports | L | later | done (2026-10-08) | Richard, Claude | D-022, D-030. Richard asked for it with FEAT-35 (D-084). Live once the Supabase project exists |
@@ -463,6 +468,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-15: WIN-12 built in PR #142 (D-119): an iOS app, the web app inside a Capacitor shell, with native location, haptics at every instruction, the share sheet and every city offline from install. A simulator build runs on PRs that touch it. Submission waits on Richard's Apple Developer account (WIN-13). Added FEAT-108 to FEAT-111.
 - 2026-12-15: WIN-07 and FEAT-08 done in PR #134 (D-118): install the app and keep a city offline, from one card on the home sheet or from Your data, with the size shown first. iPhone gets Add to Home Screen steps. Added FEAT-105 to FEAT-107.
 - 2026-12-15: DATA-54 done: England's terrain now comes from the EA's open 5 km DTM tiles, downloaded once per tile, so no Defra account is needed (D-117). Merged the first weekly data refresh to land (#133); it kept England's slopes from the last good build.
 - 2026-12-14: WIN-09 done in PRs #137 and #138: Glasgow city centre built from the same open data as Edinburgh and shipped behind `?preview` (D-116). Proof: manual wheelchair, the step-free way crosses a barrier on 46% of Glasgow trips, and Causeway finds a way that fits for 71% of those. New `build-city` workflow builds any area on a runner. Fixed the search build for every city (Overture's pinned release had gone) and LiDAR reads that failed on runners. Added WIN-11, DATA-56, DATA-57.
