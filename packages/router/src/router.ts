@@ -3,7 +3,7 @@
  * implementation: it exists to prove the data model and cost model, and
  * to be the reference the chosen engine is tested against (DECISIONS.md D-003).
  */
-import { confidence, haversine, isKnown, type Graph, type GraphEdge, type GraphNode, type NoteSignal, type CommunitySignal } from "@causeway/graph";
+import { confidence, haversine, isKnown, nearestHaversine, type Graph, type GraphEdge, type GraphNode, type NoteSignal, type CommunitySignal } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import { levelAccessAdvice } from "./boarding.js";
 import { baseSpeed, darkCost, DRY, LOUD_DB, entranceVerdict, evaluateEdge, evaluateNode, needsStepFree, surfaceLabel, type Conditions, type EdgeContext, type EntranceVerdict, type Evaluation, type Reason } from "./cost.js";
@@ -141,18 +141,33 @@ export class Router {
   private indexNear(points: [number, number][], into: Map<number, number>) {
     if (!points.length) return;
     const CELL = 0.002; // about 200 m
-    const grid = new Map<string, [number, number][]>();
-    const key = (x: number, y: number) => `${Math.floor(x / CELL)}:${Math.floor(y / CELL)}`;
-    for (const b of points) (grid.get(key(b[0], b[1])) ?? grid.set(key(b[0], b[1]), []).get(key(b[0], b[1]))!).push(b);
+    // Number keys, not strings, and one arcsine per edge: this runs for every edge on every load (SPEED-25).
+    const key = (cx: number, cy: number) => cx * 1_000_000 + cy;
+    const grid = new Map<number, { pts: [number, number][]; cos: number[] }>();
+    for (const b of points) {
+      const k = key(Math.floor(b[0] / CELL), Math.floor(b[1] / CELL));
+      const cell = grid.get(k) ?? grid.set(k, { pts: [], cos: [] }).get(k)!;
+      cell.pts.push(b);
+      cell.cos.push(Math.cos((b[1] * Math.PI) / 180));
+    }
+    const pts: [number, number][] = [];
+    const cos: number[] = [];
     for (const e of this.graph.edges) {
       const mid = e.geometry[Math.floor(e.geometry.length / 2)]!;
       const cx = Math.floor(mid[0] / CELL),
         cy = Math.floor(mid[1] / CELL);
-      let best = Infinity;
-      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (const b of grid.get(`${cx + dx}:${cy + dy}`) ?? []) best = Math.min(best, haversine(mid, b));
-      into.set(e.id, best);
+      pts.length = 0;
+      cos.length = 0;
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dy = -2; dy <= 2; dy++) {
+          const cell = grid.get(key(cx + dx, cy + dy));
+          if (cell) for (let i = 0; i < cell.pts.length; i++) (pts.push(cell.pts[i]!), cos.push(cell.cos[i]!));
+        }
+      into.set(e.id, nearestHaversine(mid, pts, cos));
     }
   }
+
+
 
   /**
    * Fragments of the network (an unconnected platform, a clipped path at the

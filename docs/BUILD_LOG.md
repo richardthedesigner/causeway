@@ -4,6 +4,19 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-17 (a faster start on a repeat visit)
+
+SPEED-25, PR #147. D-120. [Numbers](perf/2026-12-17-speed-25.md).
+- **Nearest bench and toilet** for every edge: number keys and one arcsine per edge. 417 to about 190 ms in Edinburgh, same values.
+- **Unpacking the graph**: attributes built as one object literal. Same graph, byte for byte.
+- Edinburgh on a repeat visit: "Where to?" 2.10 to 1.75 s, destination to route 1.43 to 1.34 s.
+
+## 2026-12-17 (timed against Google Maps and Citymapper)
+
+SPEED-20. [Numbers](perf/2026-12-17-speed-20.md).
+- **Opening Edinburgh, warm**: Causeway paints first (0.15 to 0.28 s; Google 0.43 s, Citymapper 1.0 s) and moves 19 KB (Google about 230 KB). Its largest paint, the place list, comes last (2.7 to 3.9 s).
+- **A route from a link, warm**: Google about 1.0 s, Citymapper 1.7 s, Causeway 2.3 to 2.6 s. The gap is work on the device, not downloads: SPEED-25 and SPEED-26.
+
 ## 2026-12-15 (an iOS app for the App Store)
 
 WIN-12, PR #142. D-119.

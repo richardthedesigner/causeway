@@ -1,0 +1,117 @@
+{
+  "runs": 5,
+  "network": "fast4g",
+  "cpu": 4,
+  "phone": {
+    "viewport": {
+      "width": 412,
+      "height": 914
+    },
+    "deviceScaleFactor": 1.75,
+    "isMobile": true,
+    "hasTouch": true,
+    "userAgent": "Mozilla/5.0 (Linux; Android 12; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36"
+  },
+  "results": [
+    {
+      "city": "edinburgh",
+      "fcp": 156,
+      "lcp": 2760,
+      "mapDrawn": 5608.199999999953,
+      "graphReady": 1716.9000000000233,
+      "workerSetup": 170.02978515625,
+      "toRoute": 1386.6000000000931,
+      "beforeMap": -40422,
+      "tilesBeforeMap": -1232,
+      "bytes": {
+        "js": 0,
+        "graph": 0,
+        "tiles": 0,
+        "search index": 0,
+        "other city data": 0,
+        "page and other": 0
+      },
+      "wall": 9.689
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 172,
+      "lcp": 2840,
+      "mapDrawn": 5624.5,
+      "graphReady": 1794.4000000000233,
+      "workerSetup": 153.641845703125,
+      "toRoute": 1458.5,
+      "beforeMap": -40422,
+      "tilesBeforeMap": -1232,
+      "bytes": {
+        "js": 0,
+        "graph": 0,
+        "tiles": 0,
+        "search index": 0,
+        "other city data": 0,
+        "page and other": 0
+      },
+      "wall": 9.746
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 168,
+      "lcp": 2948,
+      "mapDrawn": 6016.600000000093,
+      "graphReady": 1795.3000000000466,
+      "workerSetup": 201.56689453125,
+      "toRoute": 1301.2999999999302,
+      "beforeMap": -40422,
+      "tilesBeforeMap": -1232,
+      "bytes": {
+        "js": 0,
+        "graph": 0,
+        "tiles": 0,
+        "search index": 0,
+        "other city data": 0,
+        "page and other": 0
+      },
+      "wall": 10.425
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 152,
+      "lcp": 2840,
+      "mapDrawn": 5743.5,
+      "graphReady": 1711.8000000000466,
+      "workerSetup": 154.2451171875,
+      "toRoute": 1195,
+      "beforeMap": -40422,
+      "tilesBeforeMap": -1232,
+      "bytes": {
+        "js": 0,
+        "graph": 0,
+        "tiles": 0,
+        "search index": 0,
+        "other city data": 0,
+        "page and other": 0
+      },
+      "wall": 9.615
+    },
+    {
+      "city": "edinburgh",
+      "fcp": 144,
+      "lcp": 2808,
+      "mapDrawn": 5637.199999999953,
+      "graphReady": 1751.5999999999767,
+      "workerSetup": 162.197021484375,
+      "toRoute": 1341.7999999999302,
+      "beforeMap": -40422,
+      "tilesBeforeMap": -1232,
+      "bytes": {
+        "js": 0,
+        "graph": 0,
+        "tiles": 0,
+        "search index": 0,
+        "other city data": 0,
+        "page and other": 0
+      },
+      "wall": 9.699
+    }
+  ]
+}

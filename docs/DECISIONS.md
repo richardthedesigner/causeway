@@ -1417,3 +1417,11 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Cost**: Apple Developer Program, US$99 a year (charged in pounds in the UK; Apple shows the amount at enrolment). No other running cost. About 40 MB download. The web bundle is unchanged: the plugins load only inside the app.
 - **To reverse**: delete `apps/ios`, `apps/web/src/lib/native.ts` and the `ios` workflow, and put back the `navigator` calls it wraps.
 
+## D-120 Rebuild the graph faster on each visit, rather than keep the built graph
+
+**Decided** by Claude on 2026-12-17, under SPEED-25. Code: `packages/router/src/router.ts` (`indexNear`), `packages/graph/src/geo.ts` (`nearestHaversine`), `packages/graph/src/pack.ts` (`unpackGraph`). [Numbers](perf/2026-12-17-speed-25.md).
+
+- **The idea was to keep the built routing graph between visits** (IndexedDB), so a repeat visit skips the build. Measured first: storing and reading back the built Edinburgh graph means a structured copy, which takes 0.8 to 1.3 s, more than building it from the cached files (about 1.2 s). So it would be slower, and it would add a second copy of each city to the phone's storage.
+- **Instead the build is faster**, with identical output: number keys and one arcsine per edge for the nearest bench and toilet, and one object shape for attributes when unpacking. Edinburgh's warm "Where to?" 2.10 to 1.75 s.
+- **Breaking the usual playbook** (cache the expensive result) on purpose: here the cache read costs more than the work it saves.
+- **To reverse**: the three functions are self-contained; the old versions are in git. Revisit keeping the graph if it ever moves to typed arrays, which copy cheaply.
