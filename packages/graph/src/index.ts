@@ -9,6 +9,8 @@ export * from "./community.js";
 export * from "./bus.js";
 export * from "./islands.js";
 export * from "./level-change.js";
+export * from "./lamps.js";
+export * from "./subway.js";
 export * from "./crossing-info.js";
 export * from "./council.js";
 export * from "./pack.js";

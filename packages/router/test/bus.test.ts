@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { addBus, type BusNetwork } from "@causeway/graph";
+import { SUBWAY_STATIONS, addBus, type BusNetwork } from "@causeway/graph";
 import { loadSnapshot } from "@causeway/graph/node";
 import { PRESETS, type Profile } from "@causeway/profile";
 import { busWait, describeSegments, evaluateEdge, Router, type Route } from "@causeway/router";
@@ -111,5 +111,37 @@ describe("Newcastle: out of Gateshead Interchange (issue #7)", () => {
     const route = r.route(r.snap(-1.617, 54.9689, p), r.snap(-1.6025, 54.9617, p), p, TUE_10)!;
     expect(describeSegments(route).some((t) => /Metro/.test(t))).toBe(true);
     expect(route.seconds / 60).toBeLessThan(20);
+  });
+});
+
+describe("Glasgow Subway (DATA-56)", () => {
+  const ph = { wd: Array(24).fill(10), sa: Array(24).fill(10), su: Array(24).fill(10) };
+  const board = (station: string) =>
+    ({ id: 1, from: 1, to: 2, kind: "board", geometry: [], lengthM: 0, name: `${station}, Subway Inner Circle`, level: 0, layer: 0, bridge: false, bidirectional: true, attrs: {} as never, service: { mode: "subway", route: "SUB", headsign: null, operator: "SPT", perHour: ph, access: SUBWAY_STATIONS[station] } }) as never;
+
+  it("keeps anyone who needs step-free out of a stairs-only station, boarding or getting off", () => {
+    for (const forward of [true, false]) {
+      const e = evaluateEdge(board("Ibrox"), forward, PRESETS["manual-wheelchair"], TUE_10);
+      expect(e.passable).toBe("no");
+      expect(e.reasons.some((r) => /stairs/.test(r.detail))).toBe(true);
+    }
+    expect(evaluateEdge(board("Ibrox"), true, PRESETS.walking, TUE_10).passable).toBe("yes");
+  });
+
+  it("uses the lift stations, but never as certain", () => {
+    const e = evaluateEdge(board("St Enoch"), true, PRESETS["manual-wheelchair"], TUE_10);
+    expect(e.passable).toBe("unknown");
+    expect(e.reasons.some((r) => /lift/.test(r.detail))).toBe(true);
+  });
+
+  it("loads the Subway from the bus timetable as the Subway, not a tram", () => {
+    const g = loadSnapshot(join(ROOT, "data/snapshots/glasgow-central.graph.json.gz"));
+    addBus(g, JSON.parse(readFileSync(join(ROOT, "data/transit/glasgow-central/bus.json"), "utf8")) as BusNetwork);
+    const boards = g.edges.filter((e) => e.kind === "board" && e.service?.mode === "subway");
+    expect(boards.length).toBeGreaterThan(20);
+    expect(g.edges.some((e) => e.service?.mode === "tram")).toBe(false);
+    const ibrox = boards.find((e) => e.name?.startsWith("Ibrox, Subway"))!;
+    expect(ibrox.attrs.wheelchair.value).toBe("no");
+    expect(boards.every((e) => e.service?.access)).toBe(true);
   });
 });

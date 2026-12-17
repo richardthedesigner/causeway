@@ -11,6 +11,7 @@ import { fromArrayBuffer, fromUrl, type GeoTIFF, type GeoTIFFImage } from "geoti
 import proj4 from "proj4";
 import { attr, unknownAttr, type SourceId } from "./attribute.js";
 import type { Graph, GraphEdge, GraphNode } from "./schema.js";
+import { LEVEL_CHANGE_METHOD, LEVEL_CHANGE_SPAN_M, profileLevelChange, type ProfileLevelChange } from "./level-change.js";
 
 export interface Dtm {
   /** Elevation in metres at OSGB easting/northing, or null outside coverage / nodata. */
@@ -138,7 +139,7 @@ const CROSS_WALL_M = 0.5;
 type EdgeSample =
   | "no-data"
   | "discontinuity"
-  | { mean: number; max: number; cross: number | null; short: boolean };
+  | { mean: number; max: number; cross: number | null; short: boolean; level: ProfileLevelChange | null };
 
 function sampleEdge(e: GraphEdge, dtm: Dtm): EdgeSample {
   const p = densify(e);
@@ -178,6 +179,8 @@ function sampleEdge(e: GraphEdge, dtm: Dtm): EdgeSample {
     }
   }
   if (Math.abs(max) > IMPLAUSIBLE_PCT || Math.abs(mean) > IMPLAUSIBLE_PCT) return "discontinuity";
+  // DATA-55: a long stretch is judged for a change of level from its own profile.
+  const level = !short && total >= LEVEL_CHANGE_SPAN_M ? profileLevelChange(p.d, z) : null;
 
   const cross: number[] = [];
   let rejected = 0;
@@ -203,7 +206,7 @@ function sampleEdge(e: GraphEdge, dtm: Dtm): EdgeSample {
     // 75th percentile: sustained camber matters more than one noisy sample.
     crossP75 = cross[Math.floor(cross.length * 0.75)]!;
   }
-  return { mean, max, cross: crossP75, short };
+  return { mean, max, cross: crossP75, short, level };
 }
 
 interface Profile {
@@ -259,6 +262,8 @@ export interface TerrainStats {
   sampledEdges: number;
   offGroundEdges: number;
   discontinuities: number;
+  /** Stretches of 50 m or more whose own profile shows a change of level (DATA-55). */
+  levelChanges: number;
   /** Edges that carried an OSM incline tag, against what the DTM says. Phase 1 validation signal. */
   inclineChecks: InclineCheck[];
 }
@@ -287,6 +292,7 @@ export function enrichWithTerrain(g: Graph, dtm: Dtm): TerrainStats {
   let sampledEdges = 0;
   let offGroundEdges = 0;
   let discontinuities = 0;
+  let levelChanges = 0;
   const inclineChecks: InclineCheck[] = [];
   for (const e of g.edges) {
     if (e.lengthM < 0.5) continue;
@@ -320,6 +326,16 @@ export function enrichWithTerrain(g: Graph, dtm: Dtm): TerrainStats {
     if (e.attrs.incline.source === "osm" && e.attrs.incline.value !== null && !r.short) {
       inclineChecks.push({ edgeId: e.id, name: e.name, osm: e.attrs.incline.value, lidarMean: round(r.mean, 1), lidarMax: round(r.max, 1), lengthM: round(e.lengthM, 1) });
     }
+    if (r.level) {
+      // A deck, podium or wall edge inside the stretch: the step isn't known, so neither is the stretch's gradient.
+      // Where the rest of it reads is kept in the method, for the inspector and for splitting the edge later (DATA-58).
+      const why = `${LEVEL_CHANGE_METHOD}; from the full profile, at ${r.level.at} m of ${Math.round(e.lengthM)} m${r.level.restMax === null ? "" : `; the rest reads ${r.level.restMax}% at its steepest`}`;
+      e.attrs.incline = { ...unknownAttr(), method: why };
+      e.attrs.inclineMax = { ...unknownAttr(), method: why };
+      e.attrs.crossSlope = { ...unknownAttr(), method: why };
+      levelChanges++;
+      continue;
+    }
     e.attrs.incline = attr(round(r.mean, 1), "inferred", dtm.source, observedAt, r.short ? `${method}, short edge: ${SHORT_BASELINE_M} m centred baseline` : method);
     e.attrs.inclineMax = attr(round(r.max, 1), "inferred", dtm.source, observedAt, `${method}, ${WINDOW_M} m window`);
     e.attrs.crossSlope =
@@ -328,7 +344,7 @@ export function enrichWithTerrain(g: Graph, dtm: Dtm): TerrainStats {
         : attr(round(r.cross, 1), "inferred", dtm.source, observedAt, `${method}, ±${CROSS_OFFSET_M} m perpendicular, p75`);
     sampledEdges++;
   }
-  return { sampledEdges, offGroundEdges, discontinuities, inclineChecks };
+  return { sampledEdges, offGroundEdges, discontinuities, levelChanges, inclineChecks };
 }
 
 /** Elevation profile along an edge (used by the route elevation chart). */

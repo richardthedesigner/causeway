@@ -18,6 +18,8 @@ export type SourceId =
   | "crowd"
   | "survey"
   | "tfl"
+  /** Strathclyde Partnership for Transport: Glasgow Subway station access (DATA-56). */
+  | "spt"
   | "street-manager"
   | "weather"
   /** User notes: our own content, a separate layer from the ODbL graph (D-008). */

@@ -1425,3 +1425,32 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Instead the build is faster**, with identical output: number keys and one arcsine per edge for the nearest bench and toilet, and one object shape for attributes when unpacking. Edinburgh's warm "Where to?" 2.10 to 1.75 s.
 - **Breaking the usual playbook** (cache the expensive result) on purpose: here the cache read costs more than the work it saves.
 - **To reverse**: the three functions are self-contained; the old versions are in git. Revisit keeping the graph if it ever moves to typed arrays, which copy cheaply.
+
+## D-121 Read changes of level from the full LiDAR profile too, not instead
+
+**Decided** by Claude on 2026-12-17, under DATA-55. Code: `packages/graph/src/level-change.ts` (`profileLevelChange`), `packages/graph/src/terrain.ts`.
+
+- **At build, each stretch of 50 m or more is checked along its own 1 m profile**: a step steeper than 8.3% that rises at least 0.5 m, where the 50 m around it is under a quarter as steep and the rest of the stretch is under half as steep. Such a stretch is unknown, with where the step sits and what the rest reads kept in the method text.
+- **It adds to D-113's graph test rather than replacing it.** Tried as a replacement first: in London it un-marked real decks (Upper Bank Street, Wren Landing), which the end-to-end test catches as dips. The "rest under half" rule came from Gateshead Highway, a steady hill with a steeper part.
+- **Effect**: about 1 or 2 extra stretches per city (Edinburgh 46 found by the profile, 337 marked in all). Small, but these are steps near a stretch's end that the graph test can't see.
+- **To reverse**: drop the `profileLevelChange` call in `terrain.ts`. Splitting the stretch so its known part keeps a gradient is DATA-58.
+
+## D-122 Street lamps light a stretch; nothing makes one unlit
+
+**Decided** by Claude on 2026-12-17, under DATA-33. Code: `packages/graph/src/lamps.ts`, `scripts/osm-extract.py`.
+
+- **A stretch is lit when at least 80% of points every 10 m along it are within 25 m of a mapped `highway=street_lamp`.** 25 m is half the widest column spacing BS 5489-1:2020 allows on residential roads; our calibration, to check on the ground.
+- **Only adds `lit=yes`.** A mapper's own `lit` tag wins, and covered or indoor ways are skipped. Missing lamps never mean dark: lamp mapping is patchy, so "not lit" would be a guess (D-085's rule).
+- **Edinburgh**: lighting known on 25,912 edges, up from 15,324; 10,588 of them from lamps (council lamp import, OGL via OSM). The file-based OSM extract now keeps lamp nodes.
+- **To reverse**: remove the `litFromLamps` call in `osm.ts`. Council lighting layers are DATA-60.
+
+## D-123 The Glasgow Subway from the bus timetable, with SPT's station access
+
+**Decided** by Claude on 2026-12-17, under DATA-56. Code: `packages/graph/src/subway.ts`, `packages/graph/src/bus.ts` (`lineMode`), `packages/router/src/cost.ts` (`subwayStation`).
+
+- **The Subway was already in Glasgow's graph**, from the Bus Open Data Service GTFS (SPT route "SUB", GTFS route type 0), loading as a tram. Trams are level from the street, so a wheelchair route could board at Ibrox, which is stairs only. That was a real fault.
+- **Now it loads as the Subway**, and each station carries SPT's own account of street to platform (spt.co.uk, Accessibility and mobility, read 2026-12-17): 12 stations have stairs, Partick has escalators only, Govan and St Enoch have lifts. Train entry is level at all of them.
+- **For anyone who needs step-free**: stairs stations are out, at both ends of the ride. Lift stations are used but never certain (no live lift status), like Tyne and Wear Metro lift stations. Partick is out for anyone who avoids escalators.
+- **Kept the GTFS rather than a hand-built network** (the playbook would be TfL-style station modelling): the timetable and run times already exist and refresh weekly. Only the access facts are ours.
+- **To confirm**: SPT's reuse terms for its station facts (we keep facts, in our words). The GTFS gives up to 30 trains an hour where SPT says every 4 minutes at peak: DATA-59.
+- **To reverse**: `lineMode` returning `ln.mode` puts it back as a tram.

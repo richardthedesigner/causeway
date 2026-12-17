@@ -28,6 +28,7 @@ import type {
 } from "./schema.js";
 import { haversine, lineLength } from "./geo.js";
 import { crossingFromTags, sharedWithCyclesFromTags } from "./crossing-info.js";
+import { litFromLamps } from "./lamps.js";
 
 type Tags = Record<string, string>;
 
@@ -342,7 +343,7 @@ function amenityFromNode(n: OsmNode): Amenity | undefined {
   if (!kind) return undefined;
   const wc = t["wheelchair"] ?? t["toilets:wheelchair"];
   const details: Record<string, Attr<string>> = {};
-  for (const k of ["backrest", "armrest", "changing_table", "toilets:wheelchair", "centralkey", "fee", "opening_hours", "access", "openbenches:id"]) {
+  for (const k of ["backrest", "armrest", "changing_table", "toilets:wheelchair", "centralkey", "fee", "opening_hours", "access", "openbenches:id", "unisex", "gender_segregated"]) {
     if (t[k]) details[k] = attr(t[k], "reported", "osm", n.timestamp, `OSM ${k} tag`);
   }
   return {
@@ -543,15 +544,17 @@ export function buildGraphFromOsm(osm: OsmData, opts: BuildOptions): Graph {
   const inBox = (n: OsmNode) => n.lon >= minLon && n.lon <= maxLon && n.lat >= minLat && n.lat <= maxLat;
   const entrances: Entrance[] = [];
   const amenities: Amenity[] = [];
+  const lamps: [number, number][] = [];
   for (const n of osm.nodes.values()) {
     if (!inBox(n)) continue;
+    if (n.tags["highway"] === "street_lamp") lamps.push([n.lon, n.lat]);
     const info = entranceFromTags(n.tags, n.timestamp);
     if (info) entrances.push({ ...info, id: n.id, lon: n.lon, lat: n.lat, level: levelOf(n.tags), name: n.tags["name"] ?? n.tags["ref"] ?? null, osmId: n.id });
     const a = amenityFromNode(n);
     if (a) amenities.push(a);
   }
 
-  return {
+  const graph: Graph = {
     meta: {
       name: opts.name,
       bbox: opts.bbox,
@@ -570,6 +573,10 @@ export function buildGraphFromOsm(osm: OsmData, opts: BuildOptions): Graph {
     entrances,
     amenities,
   };
+  // DATA-33: lamp columns light the stretches nobody tagged.
+  litFromLamps(graph, lamps);
+  return graph;
+
 }
 
 /**

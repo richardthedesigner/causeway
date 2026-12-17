@@ -7,7 +7,7 @@
  * scaled by (1 - uncertaintyTolerance): a cautious user pays more to avoid
  * the unknown, an adventurous one barely notices it.
  */
-import { confidence, isKnown, type CommunitySignal, type EntranceInfo, type GraphEdge, type GraphNode, type NoteSignal, type PlatformBoarding, type Surface } from "@causeway/graph";
+import { confidence, isKnown, type CommunitySignal, type EntranceInfo, type GraphEdge, type GraphNode, type NoteSignal, type PlatformBoarding, type SubwayAccess, type Surface } from "@causeway/graph";
 import { isPowerchair, isScooter, type Profile } from "@causeway/profile";
 import { communityCost } from "./community.js";
 
@@ -87,7 +87,7 @@ const BUS_ALIGHT_S = 30;
 /** Longest wait we'll quote: beyond this the timetable, not an average, is what matters. */
 const BUS_MAX_WAIT_S = 30 * 60;
 /** Chance the wheelchair space is taken when the vehicle arrives (working guesses until reports exist): buses have one, trams and Metro trains two or more. */
-const SPACE_TAKEN = { bus: 0.15, tram: 0.05, metro: 0.05 } as const;
+const SPACE_TAKEN = { bus: 0.15, tram: 0.05, metro: 0.05, subway: 0.1 } as const;
 /** Metro stations below street level: step-free only while their lifts work, and Nexus has no open lift feed. */
 const METRO_LIFT_STATIONS = new Set(["Monument", "Central Station", "Gateshead", "Haymarket", "St James", "Manors"]);
 
@@ -117,6 +117,21 @@ export function busWait(perHour: { wd: number[]; sa: number[]; su: number[] } | 
   return null;
 }
 
+/**
+ * Whether this person can get between street and platform at a Glasgow Subway
+ * station, from SPT's list: stairs rule out anyone who needs step-free; a
+ * lift is used but not certain, since there's no live lift status.
+ */
+function subwayStation(a: SubwayAccess | undefined, station: string, p: Profile): { excluded: string } | { unknown: Reason } | null {
+  const stepFree = needsStepFree(p);
+  if (a?.street === "stairs" && stepFree) return { excluded: `${station} Subway: ${a.note} (SPT)` };
+  if (a?.street === "escalator" && !p.escalators) return { excluded: `${station} Subway: ${a.note} (SPT)` };
+  if (!stepFree || a?.street === "escalator") return null;
+  const seconds = Math.round(UNKNOWN_STATION_S * 0.5 * (1 - p.uncertaintyTolerance));
+  const detail = a ? `${station} Subway: ${a.note}. There's no live lift status, so check with staff` : `${station} Subway: SPT doesn't say how to reach the platform`;
+  return { unknown: { kind: "unknown", attr: "station", detail, seconds } };
+}
+
 /** Uses the bus's wheelchair space: one per bus, first come. */
 const needsWheelchairSpace = (p: Profile) => p.preset === "manual-wheelchair" || p.preset === "manual-wheelchair-companion" || isPowerchair(p);
 
@@ -124,14 +139,21 @@ function evaluateBus(e: GraphEdge, forward: boolean, p: Profile, c: Conditions, 
   const s = e.service!;
   const passable = unknownCritical ? "unknown" : "yes";
   const exclude = (detail: string): Evaluation => ({ passable: "no", seconds: Infinity, cost: Infinity, reasons: [...reasons, { kind: "excluded", attr: "bus", detail, seconds: Infinity }] });
-  const vehicle = s.mode === "bus" ? "bus" : s.mode === "tram" ? "tram" : "train";
+  const vehicle = s.mode === "bus" ? "bus" : s.mode === "tram" ? "tram" : s.mode === "subway" ? "Subway" : "train";
   if (p.buses === false && s.mode === "bus") return exclude("buses are turned off in your settings");
   if (e.kind === "transit") {
     const seconds = s.runS ?? e.lengthM / 5;
     return { passable, seconds, cost: seconds, reasons: [...reasons, { kind: "penalty", attr: "transit", detail: e.name ?? "bus", seconds: 0 }] };
   }
   if (e.kind !== "board") return { passable, seconds: 0, cost: 0, reasons };
-  if (!forward) return { passable, seconds: BUS_ALIGHT_S, cost: BUS_ALIGHT_S, reasons };
+  const station = (e.name ?? "").split(", ")[0]!;
+  // Glasgow Subway: SPT's street to platform route, checked at both ends of the ride (DATA-56).
+  const sub = s.mode === "subway" ? subwayStation(s.access, station, p) : null;
+  if (sub && "excluded" in sub) return exclude(sub.excluded);
+  if (!forward) {
+    if (sub && "unknown" in sub) return { passable: "unknown", seconds: BUS_ALIGHT_S, cost: BUS_ALIGHT_S + sub.unknown.seconds, reasons: [...reasons, sub.unknown] };
+    return { passable, seconds: BUS_ALIGHT_S, cost: BUS_ALIGHT_S, reasons };
+  }
   if (s.mode === "bus" && p.preset === "mobility-scooter-road") return exclude("road scooters are too big for buses");
   if (s.mode === "bus" && p.preset === "mobility-scooter" && !p.busScooterPermit) return exclude("most buses only take small scooters, with a permit from the operator");
   const wait = busWait(s.perHour, c.now);
@@ -145,7 +167,11 @@ function evaluateBus(e: GraphEdge, forward: boolean, p: Profile, c: Conditions, 
     cost += pen;
     passableHere = "unknown";
   }
-  const station = (e.name ?? "").split(", ")[0]!;
+  if (sub && "unknown" in sub) {
+    out.push(sub.unknown);
+    cost += sub.unknown.seconds;
+    passableHere = "unknown";
+  }
   if (s.mode === "metro" && needsStepFree(p) && METRO_LIFT_STATIONS.has(station)) {
     // Never step-free while a lift we can't see could be out (the trust contract).
     const pen = Math.round(UNKNOWN_STATION_S * 0.5 * (1 - p.uncertaintyTolerance));

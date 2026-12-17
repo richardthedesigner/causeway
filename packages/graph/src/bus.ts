@@ -14,6 +14,7 @@
 import { attr, unknownAttr } from "./attribute.js";
 import { haversine } from "./geo.js";
 import type { EdgeAttrs, Graph, GraphEdge } from "./schema.js";
+import { SUBWAY_STATIONS, isSubwayLine, subwayStationName, type SubwayAccess } from "./subway.js";
 
 /** What OpenStreetMap says about a stop (absent keys: not mapped). */
 export interface BusStopFacts {
@@ -44,7 +45,7 @@ export interface PerHour {
   su: number[];
 }
 
-export type ServiceMode = "bus" | "tram" | "metro";
+export type ServiceMode = "bus" | "tram" | "metro" | "subway";
 
 export interface BusLine {
   /** "<route_id>:<direction>" */
@@ -84,17 +85,23 @@ export interface BusService {
   stop?: BusStopFacts;
   /** Ride edges: typical seconds stop to stop. */
   runS?: number;
+  /** Board edges on the Glasgow Subway: SPT's street to platform route (DATA-56). */
+  access?: SubwayAccess;
 }
 
 /** A stop links to pavement within this distance; a Metro station's point sits inside the building. */
-const LINK_M: Record<ServiceMode, number> = { bus: 35, tram: 40, metro: 120 };
+const LINK_M: Record<ServiceMode, number> = { bus: 35, tram: 40, metro: 120, subway: 120 };
 
 /** Stop names carry the operator in GTFS: "Monument (Tyne and Wear Metro Station)". */
-const cleanName = (n: string) => n.replace(/\s*\((Tyne and Wear Metro Station|Edinburgh Trams)\)$/, "");
+const cleanName = (n: string) => subwayStationName(n.replace(/\s*\((Tyne and Wear Metro Station|Edinburgh Trams)\)$/, ""));
+
+/** A line's mode. The Subway comes in the GTFS as a tram (route type 0): it isn't one (DATA-56). */
+export const lineMode = (ln: BusLine): ServiceMode => (isSubwayLine(ln) ? "subway" : (ln.mode ?? "bus"));
 
 const METRO_LINES: Record<string, string> = { GRN: "Green line", YEL: "Yellow line" };
 
 function lineLabel(ln: BusLine): string {
+  if (lineMode(ln) === "subway") return ln.headsign && /circle/i.test(ln.headsign) ? cleanName(ln.headsign).replace(/^(?!Subway)/, "Subway ") : "Subway";
   const towards = ln.headsign ? ` towards ${cleanName(ln.headsign)}` : "";
   if (ln.mode === "tram") return `tram${towards}`;
   if (ln.mode === "metro") return `Metro ${METRO_LINES[ln.route] ?? ln.route}${towards}`;
@@ -115,6 +122,25 @@ function busAttrs(source: string, observedAt: string): EdgeAttrs {
     lit: attr(true, "inferred", "derived", null, "bus"),
     covered: attr(true, "inferred", "derived", null, "bus"),
     wheelchair: attr("yes", "inferred", "derived", observedAt, "PSVAR 2000: wheelchair space and ramp on every local bus"),
+  };
+}
+
+/**
+ * A Subway station's board edge: SPT's street to platform facts in place of the
+ * low-floor bus defaults. A station SPT doesn't list stays unknown.
+ */
+function subwayBoardAttrs(base: EdgeAttrs, observedAt: string): (station: string) => EdgeAttrs {
+  return (station) => {
+    const a = SUBWAY_STATIONS[station];
+    if (!a) return { ...base, stepCount: unknownAttr(), wheelchair: unknownAttr() };
+    const why = `${a.source}: ${a.note}; train entry level`;
+    return {
+      ...base,
+      surface: attr("concrete", "inferred", "derived", null, "station interior"),
+      handrail: unknownAttr(),
+      stepCount: a.street === "stairs" ? { ...unknownAttr<number>(), method: `${why}; steps not counted` } : attr(0, "reported", "spt", observedAt, why),
+      wheelchair: a.street === "stairs" ? attr("no", "reported", "spt", observedAt, why) : a.street === "lift" ? attr("limited", "reported", "spt", observedAt, why) : { ...unknownAttr<"yes" | "limited" | "no">(), method: why },
+    };
   };
 }
 
@@ -157,7 +183,7 @@ export function addBus(g: Graph, net: BusNetwork): { stops: number; lines: numbe
 
   // The widest reach a stop needs, from the modes that call there.
   const reachOf = new Map<string, number>();
-  for (const ln of net.lines) for (const sid of Object.keys(ln.calls).concat(ln.rides.flatMap((r) => [r[0], r[1]]))) reachOf.set(sid, Math.max(reachOf.get(sid) ?? 0, LINK_M[ln.mode ?? "bus"]));
+  for (const ln of net.lines) for (const sid of Object.keys(ln.calls).concat(ln.rides.flatMap((r) => [r[0], r[1]]))) reachOf.set(sid, Math.max(reachOf.get(sid) ?? 0, LINK_M[lineMode(ln)]));
   const stopNode = new Map<string, number>();
   for (const [sid, s] of Object.entries(net.stops)) {
     const reach = reachOf.get(sid) ?? LINK_M.bus;
@@ -185,7 +211,9 @@ export function addBus(g: Graph, net: BusNetwork): { stops: number; lines: numbe
   let lines = 0;
   for (const ln of net.lines) {
     const label = lineLabel(ln);
-    const service = { mode: ln.mode ?? ("bus" as const), route: ln.route, headsign: ln.headsign ? cleanName(ln.headsign) : null, operator: ln.operator };
+    const mode = lineMode(ln);
+    const subwayAttrs = mode === "subway" ? subwayBoardAttrs(attrs, net.builtAt) : null;
+    const service = { mode, route: ln.route, headsign: ln.headsign ? cleanName(ln.headsign) : null, operator: ln.operator };
     // One on-board node per stop on this route direction.
     const onBoard = new Map<string, number>();
     const boardAt = (sid: string) => {
@@ -208,8 +236,8 @@ export function addBus(g: Graph, net: BusNetwork): { stops: number; lines: numbe
         lengthM: 0,
         name: `${cleanName(s.n)}, ${label}`,
         bidirectional: true,
-        attrs,
-        service: { ...service, perHour: ln.calls[sid], stopId: sid, stop: s.facts },
+        attrs: subwayAttrs?.(cleanName(s.n)) ?? attrs,
+        service: { ...service, perHour: ln.calls[sid], stopId: sid, ...(mode === "subway" ? { access: SUBWAY_STATIONS[cleanName(s.n)] } : { stop: s.facts }) },
       });
       return id;
     };

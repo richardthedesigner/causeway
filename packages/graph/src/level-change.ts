@@ -15,8 +15,10 @@
  * - over 50 m of the same line the gradient is under a quarter of the steepest 10 m's: the
  *   height is gained in one short place on otherwise level ground, not across a hill. A stretch
  *   under 50 m is extended along the straightest ground either side, cut at 25 m each way. A
- *   longer stretch uses its own two ends, because the snapshot doesn't keep where along it the
- *   steepest 10 m sits (DATA-55 does that at build).
+ *   longer stretch uses its own two ends in a snapshot, which doesn't keep where along it the
+ *   steepest 10 m sits. At build, profileLevelChange also reads the 50 m around the step
+ *   (DATA-55). Either test marks it: the end-to-end test catches a deck the model dips under
+ *   (down and back up), the profile test a step whose stretch's two ends read as a hill.
  *
  * What this can't tell apart: a real isolated pitch under about 12.5 m with level ground either
  * side reads the same as a step between levels, so it is marked not known too. Not passable,
@@ -49,6 +51,60 @@ const WINDOW_M = 10;
 const SHORT_EDGE_M = 5;
 
 export const LEVEL_CHANGE_METHOD = "LiDAR reads a change of level here (deck, podium, quay or retaining wall), not a slope; needs survey (DATA-36)";
+
+export interface ProfileLevelChange {
+  /** Where the step's 10 m starts along the stretch, metres. */
+  at: number;
+  /** The steepest 10 m elsewhere on the stretch, percent; null when nothing else is 10 m long. */
+  restMax: number | null;
+}
+
+/**
+ * DATA-55. The same test as isLevelChange, read at build from a stretch's own 1 m profile (`d` metres
+ * along, `z` heights), so a stretch of 50 m or more is judged over the 50 m around its steepest 10 m,
+ * not end to end. Returns where the step sits and what the rest of the stretch reads, or null for a
+ * slope. Shorter stretches return null: they need their neighbours (isLevelChange).
+ */
+export function profileLevelChange(d: number[], z: number[]): ProfileLevelChange | null {
+  const total = d[d.length - 1]!;
+  if (total < LEVEL_CHANGE_SPAN_M) return null;
+  const win = (i0: number, skip: (a: number, b: number) => boolean) => {
+    let best: { g: number; i: number; j: number } | null = null;
+    for (let i = 0, j = 0; i < z.length; i++) {
+      while (j < z.length - 1 && d[j]! - d[i]! < WINDOW_M) j++;
+      if (d[j]! - d[i]! < WINDOW_M * 0.95) break;
+      if (i < i0 || skip(d[i]!, d[j]!)) continue;
+      const g = ((z[j]! - z[i]!) / (d[j]! - d[i]!)) * 100;
+      if (!best || Math.abs(g) > Math.abs(best.g)) best = { g, i, j };
+    }
+    return best;
+  };
+  const top = win(0, () => false);
+  if (!top) return null;
+  const steepest = Math.abs(top.g);
+  if (steepest <= LEVEL_CHANGE_MIN_PCT) return null;
+  if (Math.abs(z[top.j]! - z[top.i]!) < LEVEL_CHANGE_MIN_RISE_M) return null;
+  // The 50 m of this stretch centred on the step, slid inside the stretch at its ends.
+  const mid = (d[top.i]! + d[top.j]!) / 2;
+  const a = Math.min(Math.max(0, mid - LEVEL_CHANGE_SPAN_M / 2), total - LEVEL_CHANGE_SPAN_M);
+  const b = a + LEVEL_CHANGE_SPAN_M;
+  const stretch = (Math.abs(heightAt(d, z, b) - heightAt(d, z, a)) / LEVEL_CHANGE_SPAN_M) * 100;
+  if (stretch >= steepest * LEVEL_CHANGE_SHARE) return null;
+  // The rest: windows clear of the step by 5 m either side.
+  const s0 = d[top.i]! - WINDOW_M / 2;
+  const s1 = d[top.j]! + WINDOW_M / 2;
+  const rest = win(0, (x, y) => y > s0 && x < s1);
+  // Half as steep again elsewhere on the same stretch: that is a hill with a steep part, not one isolated step.
+  if (rest && Math.abs(rest.g) > steepest / 2) return null;
+  return { at: Math.round(d[top.i]!), restMax: rest ? Math.round(rest.g * 10) / 10 : null };
+}
+
+function heightAt(d: number[], z: number[], x: number): number {
+  let i = 0;
+  while (i < d.length - 2 && d[i + 1]! < x) i++;
+  const span = d[i + 1]! - d[i]!;
+  return span > 0 ? z[i]! + ((z[i + 1]! - z[i]!) * (x - d[i]!)) / span : z[i]!;
+}
 
 const offGround = (e: GraphEdge) =>
   e.bridge || e.layer !== 0 || e.level !== 0 || e.kind === "elevator" || e.kind === "escalator" || e.kind === "corridor" || e.kind === "steps";

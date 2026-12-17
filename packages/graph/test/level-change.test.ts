@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attr, isLevelChange, LEVEL_CHANGE_METHOD, markLevelChanges, unknownAttr, type Graph, type GraphEdge, type GraphNode } from "../src/index.js";
+import { attr, isLevelChange, LEVEL_CHANGE_METHOD, markLevelChanges, profileLevelChange, unknownAttr, type Graph, type GraphEdge, type GraphNode } from "../src/index.js";
 
 // A straight east-west line of 20 m edges. Heights per node; the middle edge carries the LiDAR reading under test.
 const M = 1 / 111_320;
@@ -90,5 +90,56 @@ describe("changes of level in LiDAR (DATA-36)", () => {
     const g = line([6, 6, 6, 4, 4, 4], -20);
     g.edges = [g.edges[2]!];
     expect(isLevelChange(g, g.edges[0]!)).toBe(false);
+  });
+});
+
+describe("changes of level from the full profile (DATA-55)", () => {
+  const profile = (len: number, h: (x: number) => number) => {
+    const d: number[] = [];
+    const z: number[] = [];
+    for (let x = 0; x <= len; x++) {
+      d.push(x);
+      z.push(h(x));
+    }
+    return { d, z };
+  };
+  it("finds a 2 m step in the middle of a long stretch and keeps what the rest reads", () => {
+    // 120 m: a gentle 2% climb, then a 2 m drop over 4 m at 60 m (a podium edge), then 2% again.
+    const { d, z } = profile(120, (x) => x * 0.02 + (x < 60 ? 2 : x < 64 ? 2 - (x - 60) / 2 : 0));
+    const r = profileLevelChange(d, z);
+    expect(r).not.toBeNull();
+    expect(r!.at).toBeGreaterThanOrEqual(50);
+    expect(r!.at).toBeLessThanOrEqual(64);
+    expect(r!.restMax).toBeCloseTo(2, 0);
+  });
+  it("finds a step near one end, where its two ends would have looked like a hill", () => {
+    // 200 m climbing 4% (8 m) overall, with a 2 m wall step at 10 m: end to end it reads as a hill.
+    const { d, z } = profile(200, (x) => (x < 10 ? 0 : x < 14 ? (x - 10) / 2 : 2) + (x > 100 ? (x - 100) * 0.06 : 0));
+    const r = profileLevelChange(d, z);
+    expect(r).not.toBeNull();
+    expect(r!.at).toBeLessThan(20);
+    // The rest's steepest 10 m is the 6% climb after 100 m.
+    expect(r!.restMax).toBeCloseTo(6, 0);
+  });
+  it("leaves a real hill alone", () => {
+    const { d, z } = profile(120, (x) => x * 0.1);
+    expect(profileLevelChange(d, z)).toBeNull();
+  });
+  it("leaves stretches under 50 m to the graph test", () => {
+    const { d, z } = profile(40, (x) => (x < 20 ? 2 : 0));
+    expect(profileLevelChange(d, z)).toBeNull();
+  });
+});
+
+describe("a hill with one steeper part (DATA-55)", () => {
+  it("is not a change of level", () => {
+    const d: number[] = [];
+    const z: number[] = [];
+    // 180 m: flat for 10 m, then a steady 8.5% descent with one 10 m at 12%.
+    for (let x = 0; x <= 180; x++) {
+      d.push(x);
+      z.push(x < 10 ? 0 : x < 60 ? -(x - 10) * 0.085 : x < 70 ? -4.25 - (x - 60) * 0.12 : -5.45 - (x - 70) * 0.085);
+    }
+    expect(profileLevelChange(d, z)).toBeNull();
   });
 });
