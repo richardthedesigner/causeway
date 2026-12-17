@@ -172,6 +172,8 @@ export function accessFacts(a: Record<string, string> | undefined, cat?: string)
   if (a.automatic_door && a.automatic_door !== "no") out.push("Automatic door");
   if (a.hearing_loop === "yes") out.push("Hearing loop");
   if (a.changing_table === "yes") out.push("Baby changing");
+  // DATA-34: gender-neutral toilets, as OSM maps them (unisex=yes, or not split by gender).
+  if (a.unisex === "yes" || a.gender_segregated === "no") out.push("Gender-neutral");
   if (a["wheelchair:description"]) out.push(`“${a["wheelchair:description"]}”`);
   return out;
 }

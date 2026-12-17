@@ -60,3 +60,11 @@ describe("search", () => {
     expect(accessFacts({ wheelchair: "yes" }).join(" ")).not.toMatch(/step-free/i);
   });
 });
+
+describe("gender-neutral toilets (DATA-34)", () => {
+  it("says so for unisex=yes and for toilets not split by gender", () => {
+    expect(accessFacts({ unisex: "yes" }, "amenity=toilets")).toContain("Gender-neutral");
+    expect(accessFacts({ gender_segregated: "no" }, "amenity=toilets")).toContain("Gender-neutral");
+    expect(accessFacts({ unisex: "no" }, "amenity=toilets")).not.toContain("Gender-neutral");
+  });
+});

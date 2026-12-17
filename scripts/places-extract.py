@@ -32,9 +32,9 @@ SKIP = {
     "public_transport": {"stop_position", "platform"},
 }
 # Unnamed things still worth finding by category.
-UNNAMED_OK = {("amenity", "toilets"), ("amenity", "atm"), ("amenity", "pharmacy")}
+UNNAMED_OK = {("amenity", "toilets"), ("amenity", "atm"), ("amenity", "pharmacy"), ("amenity", "police"), ("amenity", "taxi")}  # help points: DATA-34
 
-ACCESS_TAGS = ("wheelchair", "toilets:wheelchair", "wheelchair:description", "step_count", "entrance", "automatic_door", "door", "changing_table", "hearing_loop", "toilets", "level", "centralkey", "changing_places", "fee", "opening_hours", "access")
+ACCESS_TAGS = ("wheelchair", "toilets:wheelchair", "wheelchair:description", "step_count", "entrance", "automatic_door", "door", "changing_table", "hearing_loop", "toilets", "level", "centralkey", "changing_places", "fee", "opening_hours", "access", "unisex", "gender_segregated")
 
 places = []
 addresses = []

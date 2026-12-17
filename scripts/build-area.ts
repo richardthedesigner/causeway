@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { addTransit, applyStationAccess, bridgeIslands, buildGraphFromOsm, enrichWithTerrain, type TransitNetwork, loadChunkedDtm, markLevelChanges, parseOsmXml, registerOsgb, saveSnapshot, toOsgb, type OsmData } from "@causeway/graph/node";
+import { LAMPS_METHOD, addTransit, applyStationAccess, bridgeIslands, buildGraphFromOsm, enrichWithTerrain, type TransitNetwork, loadChunkedDtm, markLevelChanges, parseOsmXml, registerOsgb, saveSnapshot, toOsgb, type OsmData } from "@causeway/graph/node";
 import { AREAS } from "./areas.js";
 import { cached, CACHE, EDINBURGH_OLD_TOWN, osmTileUrl, toArrayBuffer } from "./sources.js";
 
@@ -25,6 +25,7 @@ if ("file" in area.osm) {
 log(`parsed ${osm.nodes.size} nodes, ${osm.ways.size} ways`);
 const g = buildGraphFromOsm(osm, { name: area.name, bbox: area.bbox, snapshot: `${area.osm.note}, built ${new Date().toISOString().slice(0, 10)}` });
 log(`graph ${g.nodes.length} nodes, ${g.edges.length} edges, ${g.entrances?.length ?? 0} entrances`);
+log(`lighting: ${g.edges.filter((e) => e.attrs.lit.state !== "unknown").length} edges known, ${g.edges.filter((e) => e.attrs.lit.method === LAMPS_METHOD).length} of them from street lamps (DATA-33)`);
 
 await registerOsgb(toArrayBuffer(await cached(EDINBURGH_OLD_TOWN.ostn15.file, EDINBURGH_OLD_TOWN.ostn15.url)));
 function* points(): Generator<[number, number]> {
@@ -37,7 +38,7 @@ log(`dtm ${JSON.stringify(dtm.stats)}`);
 // ground missing, fail, so the refresh keeps last week's graph for this area.
 if (dtm.stats.missing > dtm.stats.chunks / 10) throw new Error(`terrain: ${dtm.stats.missing} of ${dtm.stats.chunks} chunks missing; graph not written`);
 const stats = enrichWithTerrain(g, dtm);
-log(`terrain sampled ${stats.sampledEdges}, off-ground ${stats.offGroundEdges}, discontinuities ${stats.discontinuities}, osm incline checks ${stats.inclineChecks.length}`);
+log(`terrain sampled ${stats.sampledEdges}, off-ground ${stats.offGroundEdges}, discontinuities ${stats.discontinuities}, changes of level from the profile ${stats.levelChanges}, osm incline checks ${stats.inclineChecks.length}`);
 // A deck or wall read as a steep pitch is a change of level, not a slope (DATA-36).
 const levels = markLevelChanges(g);
 log(`changes of level marked unknown: ${levels.marked}`);
