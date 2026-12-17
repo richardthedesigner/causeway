@@ -26,7 +26,7 @@ def wanted(tags) -> bool:
 
 
 def poi(tags) -> bool:
-    """Stand-alone points we need: entrances and doors, benches, toilets."""
+    """Stand-alone points we need: entrances and doors, benches, toilets, street lamps (DATA-33)."""
     return (
         "entrance" in tags
         or "door" in tags
@@ -34,6 +34,7 @@ def poi(tags) -> bool:
         or tags.get("railway") == "subway_entrance"
         or tags.get("amenity") in ("bench", "toilets")
         or tags.get("leisure") == "picnic_table"
+        or tags.get("highway") == "street_lamp"
     )
 
 
