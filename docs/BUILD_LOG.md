@@ -4,6 +4,13 @@ A running record of what was built, newest first. Each entry links the decision 
 
 
 
+## 2026-12-17 (a faster start on a repeat visit)
+
+SPEED-25, PR #147. D-120. [Numbers](perf/2026-12-17-speed-25.md).
+- **Nearest bench and toilet** for every edge: number keys and one arcsine per edge. 417 to about 190 ms in Edinburgh, same values.
+- **Unpacking the graph**: attributes built as one object literal. Same graph, byte for byte.
+- Edinburgh on a repeat visit: "Where to?" 2.10 to 1.75 s, destination to route 1.43 to 1.34 s.
+
 ## 2026-12-17 (timed against Google Maps and Citymapper)
 
 SPEED-20. [Numbers](perf/2026-12-17-speed-20.md).
