@@ -110,9 +110,17 @@ export function unpackGraph(p: PackedGraph): Graph {
   const prov = p.prov as Obj[];
   /** An object whose own values are already unpacked: an attribute marker becomes the attribute. */
   const pairs = (c: { v: unknown[]; r: number[] }) => c.v.map((v, i) => [v, c.r[i]]);
+  // Nearly every provenance entry has these four keys in this order. Those attributes are built as one
+  // object literal: faster than Object.assign, and every attribute then shares one shape (SPEED-25).
+  const usual = prov.map((o) => {
+    const k = Object.keys(o);
+    return k.length === 4 && k[0] === "state" && k[1] === "source" && k[2] === "observedAt" && k[3] === "method";
+  });
   const attr = (o: Obj): unknown => {
     const m = o[ATTR] as [unknown, number] | undefined;
-    return m === undefined ? o : Object.assign({ value: unpack(m[0]) }, prov[m[1]]);
+    if (m === undefined) return o;
+    const p = prov[m[1]]!;
+    return usual[m[1]] ? { value: unpack(m[0]), state: p.state, source: p.source, observedAt: p.observedAt, method: p.method } : Object.assign({ value: unpack(m[0]) }, p);
   };
   function unpack(x: unknown): unknown {
     if (x === null || typeof x !== "object") return x;
