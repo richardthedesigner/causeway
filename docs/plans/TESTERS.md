@@ -41,6 +41,8 @@ Paid panels such as Fable (from £34 an hour, remote) suit screen reader checks 
 
 ## Screener
 
+The full sign-up form, consent sheet, easy-read version and session sheet are in [TESTER-MATERIALS.md](TESTER-MATERIALS.md).
+
 Short, and asks only what decides fit. No diagnosis, no medical history.
 
 1. Which of these do you use to get about outdoors? (Manual wheelchair, pushed or self-propelled; powerchair; mobility scooter; rollator; long cane; guide dog; none, but low vision; other)

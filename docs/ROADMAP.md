@@ -66,7 +66,7 @@ Richard, 2026-12-13: be the best product in the industry, above Google Maps. Ben
 | ID | Task | Size | Priority | Status | Who | Notes |
 |---|---|---|---|---|---|---|
 | WIN-01 | The proof: for hundreds of trips per city, how often the step-free way a general map gives crosses a mapped barrier outside each person's limits, and whether Causeway finds a way that fits. A report in the repo | M | now | done (2026-12-13) | Claude | PR #109, D-092. `pnpm proof`, [report](research/proof.md). Slopes hardened 2026-12-14 (D-113, PR #136). Public page only with Richard's yes |
-| WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. [Plan](plans/TESTERS.md), drafted 2026-12-13: about £840 with expenses (To confirm). Nothing sent without Richard |
+| WIN-02 | Testers check WIN-01's worst cases on the ground: five wheelchair and scooter users, three blind and partially sighted users | L | now | todo | Richard, Claude | RES-01 to RES-03. [Plan](plans/TESTERS.md); Richard approved about £840 on 2026-12-13. [Form, consent and session sheet](plans/TESTER-MATERIALS.md) drafted 2026-12-17. Richard builds the form and sends the emails himself |
 | WIN-03 | Speed parity: a route in under 2 s on a mid-range Android | L | now | todo | Richard, Claude | SPEED-12 to SPEED-15, PR #94 |
 | WIN-04 | Share a route that fits: a link that opens the same journey, never the profile | M | next | done (2026-12-13) | Claude | FEAT-11 done, D-094. FEAT-12 (live arrival link) still to do |
 | WIN-05 | Arrive by a time | M | next | done (2026-12-14) | Claude | FEAT-05, PR #135, D-114. Exact timetables and saved places' verdicts are FEAT-104 |
