@@ -125,7 +125,7 @@ function rideBand(steps: BandStep[]): Draft {
   const sv = on?.edge.service;
   // "Viewforth, 23 bus towards Lennox Row" and "Canary Wharf, Jubilee line towards Stratford": the line is after the stop.
   const line = (on?.edge.name ?? "").split(", ").slice(1).join(", ").replace(/ towards .*/, "");
-  const what = sv ? (sv.mode === "bus" ? `Bus ${sv.route}` : sv.mode === "tram" ? "Tram" : "Metro") : capitalise(line) || "Ride";
+  const what = sv ? (sv.mode === "bus" ? `Bus ${sv.route}` : sv.mode === "tram" ? "Tram" : sv.mode === "subway" ? "Subway" : "Metro") : capitalise(line) || "Ride";
   const stops = steps.filter((s) => s.edge.kind === "transit").length;
   return {
     name: off ? `${what} to ${stopName(off)}` : what,

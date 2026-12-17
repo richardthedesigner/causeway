@@ -60,6 +60,9 @@ These numbers shape routes but are our estimates, not evidence.
 
 ## Known gaps
 
+- SPT's reuse terms for the Glasgow Subway station facts we keep (in our words): to confirm ([D-123](DECISIONS.md#d-123-the-glasgow-subway-from-the-bus-timetable-with-spts-station-access)).
+- The Subway's lifts at Govan and St Enoch are "to assist those with mobility issues": whether that means staff help is needed is to confirm (D-123).
+- Lamp reach of 25 m and the 80% rule are our calibration from BS 5489-1; check on the ground (D-122).
 - CAPTCHA protection is off in Supabase until the app sends a Turnstile token (SEC-09). Until then, scripted anonymous accounts can still vote and flag.
 - Community report confidence (confirmed at three fresh voices, half-lives from 5 days to 5 years) and the routing penalties are our guesses. Check with testers and real use (FEAT-41, D-084).
 - The per-network limit for community reports reads the address from the headers Supabase passes on. Check on the real project that `request.headers` carries `x-forwarded-for` or `cf-connecting-ip`; if not, only the per-person limits apply ([D-084](DECISIONS.md#d-084-community-reports-categories-votes-and-confidence-that-decays)).

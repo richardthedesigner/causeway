@@ -3,6 +3,13 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-17 (next data sources: profile, lamps, help points, Subway)
+
+DATA-55, DATA-33, DATA-34, DATA-56, PR #145. D-121 to D-123.
+- **Changes of level from the full profile**: a step near a stretch's end is now found at build, with where it sits. Adds 1 or 2 stretches per city.
+- **Street lamps**: a stretch within reach of lamp columns is lit. Edinburgh's lighting known on 25,912 edges, up from 15,324.
+- **Help points and toilets**: police stations and taxi ranks searchable without a name; gender-neutral toilets say so.
+- **Glasgow Subway**: was routing as a step-free tram. Now stairs-only stations are out for step-free routes, and Govan and St Enoch's lifts are used but flagged.
 
 ## 2026-12-17 (a faster start on a repeat visit)
 
