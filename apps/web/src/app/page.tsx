@@ -52,6 +52,7 @@ import { toiletsAlong } from "@/lib/toilets";
 import { coolSpacesNear } from "@/lib/cool-spaces";
 import { usePlaces } from "@/lib/use-places";
 import { departure, usePlanner, type Conditions } from "@/lib/use-planner";
+import { canLocate, getPosition, pageBase } from "@/lib/native";
 
 /** When you'd reach a point this far along the route, at the route's average pace. */
 const passingAt = (r: PlannedRoute, leave: Date) => {
@@ -365,7 +366,7 @@ export default function Home() {
   const shareLinkFor = () => {
     if (!to || typeof location === "undefined") return undefined;
     const fromShared = start === "chosen" && !saved.some((sp) => sp.place.id === from.id) ? from : null;
-    return shareUrl(location.origin + location.pathname, city.id, to, fromShared);
+    return shareUrl(pageBase(), city.id, to, fromShared);
   };
 
   const startFrom = (p: Place) => {
@@ -414,10 +415,10 @@ export default function Home() {
       else setGeoError(startProblem(why, city.name));
     };
     setGeoError(null);
-    if (!navigator.geolocation) return failed("unsupported");
+    if (!canLocate()) return failed("unsupported");
     setLocating(true);
     setStart("locating");
-    navigator.geolocation.getCurrentPosition(
+    getPosition(
       (pos) => {
         setLocating(false);
         const { longitude: lon, latitude: lat } = pos.coords;
@@ -440,9 +441,9 @@ export default function Home() {
    * are as soon as the phone says, unless you've moved the pin yourself. Three taps: this, what you found, Save.
    */
   const askHere = () => {
-    if (!navigator.geolocation) return;
+    if (!canLocate()) return;
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+    getPosition(
       (pos) => {
         setLocating(false);
         const { longitude: lon, latitude: lat, accuracy } = pos.coords;

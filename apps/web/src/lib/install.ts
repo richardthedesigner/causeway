@@ -10,6 +10,7 @@
  * its own menu item and no event; we say nothing there rather than guess.
  */
 import { useEffect, useState } from "react";
+import { isNative } from "./native";
 
 interface PromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -41,6 +42,8 @@ export function installWay(o: { standalone: boolean; prompt: boolean; ua: string
 
 function current(): InstallWay {
   if (typeof window === "undefined") return "none";
+  // The iOS app (WIN-12) is already installed, and Add to Home Screen would only add the website.
+  if (isNative()) return "installed";
   const nav = navigator as Navigator & { standalone?: boolean };
   return installWay({
     standalone: window.matchMedia?.("(display-mode: standalone)").matches || nav.standalone === true,

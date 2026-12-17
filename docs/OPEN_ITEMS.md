@@ -2,12 +2,13 @@
 
 What's outstanding on Causewayside: things waiting on Richard, things blocked outside the project, and guesses to check with users. Keep this up to date: add an item when it comes up, and move it to "Done" with the date when it's settled. Details live in the linked issue or decision. The order of work is in [ROADMAP.md](ROADMAP.md).
 
-Last updated: 2026-12-14.
+Last updated: 2026-12-15.
 
 ## Waiting on Richard
 
 | What | Why it matters | Effort | Link |
 |---|---|---|---|
+| Join the Apple Developer Program, then build, upload and submit the iOS app from a Mac with Xcode (WIN-12, WIN-13). Say before anything is submitted | The app is built in the repo but only the account holder can sign and submit it | US$99 a year; about 2 hours the first time | [apps/ios/README.md](../apps/ios/README.md), [D-119](DECISIONS.md) |
 | Try the app installed on your own phones (FEAT-105): on Android tap "Install and keep Edinburgh"; on iPhone follow the steps on the card. Then turn on flight mode and plan a route | Only a real phone shows the install sheet and the home screen icon; the container can't | 10 minutes | FEAT-105, D-118 |
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840 (To confirm). Recruiting plan, screener and draft invitation ready | [plan](plans/TESTERS.md) |
 | Look at Glasgow (open the site with `?preview`, then pick Glasgow), and later say when it opens to everyone (WIN-11) | Glasgow is built from open data but stays out of the city picker until testers back the depth (D-116). Its OSM kerbs, surfaces and lighting are thinner than Edinburgh's | 10 minutes now; a decision after WIN-02 | [GLASGOW.md](plans/GLASGOW.md) |

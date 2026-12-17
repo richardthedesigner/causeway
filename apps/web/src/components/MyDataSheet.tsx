@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Check, CloudDownload, Download, Trash2 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { useNative } from "@/lib/native";
 import { IosSteps } from "@/components/OfflineCard";
 import type { City } from "@/lib/cities";
 import { formatBytes } from "@/lib/city-pack";
@@ -137,6 +138,17 @@ interface Offline {
 
 /** The city kept on this phone, and installing the app (WIN-07). The lasting home for what the home sheet's card offers once. */
 function OfflineSection({ city, pack, way, install }: Offline) {
+  const native = useNative();
+  // The iOS app (WIN-12) carries every city inside it, so there is nothing to keep or install.
+  if (native)
+    return (
+      <section aria-labelledby="offline-data-h" className="grid gap-2">
+        <h3 id="offline-data-h" className="m-0 text-base font-bold">
+          With no signal
+        </h3>
+        <p className="m-0">Every city comes with the app, so routes, search and the map work with no signal. Live updates, such as lifts and weather, need a signal.</p>
+      </section>
+    );
   if (!pack.supported && way !== "prompt" && way !== "ios") return null;
   const size = pack.bytes != null ? formatBytes(pack.bytes) : null;
   return (
