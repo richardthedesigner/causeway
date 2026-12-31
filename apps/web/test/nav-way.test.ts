@@ -58,7 +58,8 @@ describe("words and glyphs", () => {
     expect(splitDistance("0.4 miles")).toEqual({ figure: "0.4", unit: "miles" });
   });
   it("picks a glyph", () => {
-    expect(turnGlyph({ type: "turn", short: "Bear left" })).toBe("left");
+    expect(turnGlyph({ type: "turn", short: "Bear left" })).toBe("bear-left");
+    expect(turnGlyph({ type: "turn", short: "Turn left" })).toBe("left");
     expect(turnGlyph({ type: "turn", short: "Turn around" })).toBe("uturn");
     expect(turnGlyph({ type: "board", short: "23 bus" })).toBe("ride");
     expect(turnGlyph({ type: "cross", short: "Cross" })).toBe("ahead");

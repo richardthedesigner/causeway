@@ -21,6 +21,7 @@ import { RoutePanel } from "@/components/RoutePanel";
 import { TripSettings, WhenPicker } from "@/components/TripSettings";
 import { designV3 } from "@/lib/design-flag";
 import { preloadStone } from "@/components/v3/stone-image";
+import { Stone } from "@/components/v3/Stone";
 import { PlaceRow } from "@/components/v3/PlaceRow";
 import { MyDataSheet } from "@/components/MyDataSheet";
 import { OfflineCard } from "@/components/OfflineCard";
@@ -701,6 +702,12 @@ export default function Home() {
       ) : view === "home" ? (
         <div className="grid gap-3 [&>*]:min-w-0" data-v3-home={v3 || undefined}>
           {devices.fresh && !v3 ? <p className="m-0 rounded-2xl bg-surface-2 px-4 py-3 text-sm">Tell us how you get around and we&apos;ll plan routes you can actually do.</p> : null}
+          {v3 && devices.fresh && !searching ? (
+            <p className="v3-display m-0 flex items-center gap-3 text-lg leading-tight font-bold">
+              <Stone state="fits" size={56} className="shrink-0" />
+              <span className="min-w-0 flex-1">Finds a way that fits you, street by street, and says where nobody has checked.</span>
+            </p>
+          ) : null}
           <PlaceSearch
             key={`${city.id}-to`}
             label="Where to?"
@@ -981,7 +988,8 @@ export default function Home() {
           }}
         />
       ) : wide ? (
-        <aside aria-label={view === "route" ? "Directions" : "Search"} className="absolute top-4 bottom-4 left-4 z-10 flex w-[420px] flex-col rounded-[var(--radius)] border border-line bg-surface pt-4 shadow-[0_8px_40px_rgb(0_0_0/0.16)]">
+        // Design v3: the panel is as tall as what is in it, so a short list leaves the map showing.
+        <aside aria-label={view === "route" ? "Directions" : "Search"} className={cn("absolute top-4 left-4 z-10 flex w-[420px] flex-col rounded-[var(--radius)] border border-line bg-surface pt-4 shadow-[0_8px_40px_rgb(0_0_0/0.16)]", v3 ? "max-h-[calc(100%-2rem)]" : "bottom-4")}>
           <h1 className="sr-only">Causewayside: can I get there?</h1>
           {body}
         </aside>

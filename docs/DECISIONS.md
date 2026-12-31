@@ -1536,3 +1536,14 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 ## D-135 The best route is sent before the alternatives and trade-offs
 
 2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.
+
+## D-136 Design v3 puts the doubt beside the verdict
+
+2026-12-31. FEAT-115 to FEAT-120, PR #171.
+- **"Fits" never stands alone over unchecked ground.** Where the mapped way stops 20 m or more short of a pin, a saffron plate beside the word says how much isn't checked. The verdict itself doesn't change: it speaks for the way we know.
+- **Another way that is quicker or better measured says why it isn't first**, using the largest difference in the router's own costs. Under 10 seconds of difference we say nothing rather than guess.
+- **Other ways that are Unsure show a bar and their unmeasured metres, not the word**, since most ways are Unsure and the word told them apart from nothing. Screen readers still hear "Unsure".
+- **Short, easy streets fold into one row**: under 100 m each and no steeper than 5% (1 in 20, as Inclusive Mobility has it), or the person's own easy slope if that is less. The row that decides it never folds.
+- **No access data is said out loud in search**: "Access not mapped". Silence would read as fine.
+- **Commas between facts in design v3**, not slashes. The current design keeps its slashes.
+- **Known gap**: a way can look fully measured and still have crossings with unmapped kerbs (FEAT-121).

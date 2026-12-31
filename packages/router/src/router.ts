@@ -1110,6 +1110,8 @@ export interface Blocker {
   detail: string;
   lon: number;
   lat: number;
+  /** The stretches it covers, to draw on the map. None when it is a point, a kerb or a gate, or a ride. */
+  lines?: [number, number][][];
 }
 
 export interface Diagnosis {
@@ -1162,11 +1164,16 @@ export function diagnose(router: Router, from: GraphNode, to: GraphNode, p: Prof
     ] as [Reason | undefined, [number, number]][]) {
       // A live closure in its own short words ("no service"), not the feed's whole message.
       const detail = r?.attr === "live" && s.edge.live?.headline ? s.edge.live.headline.replace(/^(No|Trains|Station|Part|Lift|Pavement|Road|Path)\b/, (w) => w.toLowerCase()) : r?.detail;
-      if (r) found.push({ b: { name: placeName(s.edge), attr: r.attr, detail: detail ?? r.detail, lon: at[0], lat: at[1] }, r, s });
+      if (r) found.push({ b: { name: placeName(s.edge), attr: r.attr, detail: detail ?? r.detail, lon: at[0], lat: at[1], ...(at === mid && !isRideKind(s.edge.kind) ? { lines: [s.edge.geometry] } : {}) }, r, s });
     }
   });
   // One entry per street and kind of obstacle.
-  const blockers = found.map((f) => f.b).filter((b, i, all) => i === 0 || all[i - 1]!.name !== b.name || all[i - 1]!.attr !== b.attr);
+  const blockers: Blocker[] = [];
+  for (const { b } of found) {
+    const last = blockers[blockers.length - 1];
+    if (!last || last.name !== b.name || last.attr !== b.attr) blockers.push({ ...b });
+    else if (b.lines) last.lines = [...(last.lines ?? []), ...b.lines];
+  }
 
   const patch: Partial<Profile> = {};
   /** One phrase per limit, overwritten as it grows ("slopes up to 8%", then "up to 10%"). */

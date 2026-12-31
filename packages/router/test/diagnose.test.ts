@@ -23,6 +23,8 @@ describe("diagnose: when nothing fits", () => {
   it("names what is in the way, past the point you can reach", () => {
     expect(d.blockers.length).toBeGreaterThan(0);
     expect(d.blockers[0]).toMatchObject({ name: "Castle Wynd South", attr: "incline" });
+    // The street itself, to draw red on the map.
+    expect(d.blockers[0]!.lines!.flat().length).toBeGreaterThan(1);
   });
 
   it("finds how close you can get", () => {

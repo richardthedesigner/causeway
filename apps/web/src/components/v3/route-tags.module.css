@@ -154,6 +154,10 @@
   border-right-color: transparent;
 }
 /* At a corner the tag's corner points at the line; over the line it needs no point. */
+.tag[data-side="above-right"] { border-bottom-left-radius: 0; }
+.tag[data-side="above-left"] { border-bottom-right-radius: 0; }
+.tag[data-side="below-right"] { border-top-left-radius: 0; }
+.tag[data-side="below-left"] { border-top-right-radius: 0; }
 .tag[data-side="on"]::after,
 .tag[data-side*="-"]::after {
   display: none;
@@ -174,6 +178,34 @@
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 6px 4px rgb(20 18 16 / 0.28));
+}
+
+/* From the stone to a stretch too short to sit on (FEAT-118): an ink line, edged in paper so it reads over the route, to a ring on the stretch. */
+.pointer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--surface);
+  transform-origin: 0 50%;
+  opacity: 0;
+}
+.pointer[data-shown] {
+  opacity: 1;
+}
+.pointer::after {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: -5.5px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--surface);
 }
 
 /* Arriving: each tag rises as the stone walks past its stretch (route-tags.ts moves the stone); the stone bobs once when it rests, under

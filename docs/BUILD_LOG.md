@@ -3,6 +3,18 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (design v3, the critics' points)
+
+FEAT-115 to FEAT-120, PR #171. D-136. Stills 6 to 8 in [docs/ux/v3/review/launch](ux/v3/review/launch/). Design v3 is still behind its flag.
+- **"Fits" says what it can't vouch for** beside the word: "First 100 m not checked".
+- **Other ways** show their own bar and unmeasured metres, and why a quicker one isn't first.
+- **The board** folds runs of short, easy streets into one row. Bus rows give live times where there are any, and the wheelchair space.
+- **The map**: the stone stands beside a short stretch and points at it, streets that stop you are red, labels hide as little of the route as they can.
+- **Search**: distances down the right, no repeated kind or postcode, and "Access not mapped" where we don't know.
+- **First visit** says what the app does. Limits can be changed in setup.
+- **Navigation**: a slight bend has a slight arrow.
+- **Desktop**: the panel is as tall as what's in it.
+
 ## 2026-12-31 (the best route first)
 
 SPEED-23, PR #169. D-135. [Numbers](perf/2026-12-31-speed-23.md).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bandLines, halfway, lineBoxes, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
+import { bandLines, halfway, lineBoxes, placeTags, standBeside, pointAt, stoneWalk, tagLines, tagPriority, type LineStep } from "../src/lib/map-tags";
 
 const step = (id: number, geometry: [number, number][], forward = true): LineStep => ({ edge: { id, geometry }, forward });
 
@@ -159,5 +159,27 @@ describe("lineBoxes (FEAT-98)", () => {
     const placed = placeTags(items, [], view, Infinity, { boxes: line, yieldFrom: 800 });
     expect(placed.has("end")).toBe(true);
     expect(placed.has("street")).toBe(false);
+  });
+});
+
+describe("the street that decides it (FEAT-118)", () => {
+  const view = { w: 200, h: 200 };
+  it("places the deciding tag even where nothing is free, inside the view, and still leaves the others out", () => {
+    const full = [{ x: 0, y: 0, w: 200, h: 200 }];
+    const item = { x: 100, y: 100, w: 120, h: 40, priority: 1000 };
+    const placed = placeTags([{ ...item, key: "decides", must: true }, { ...item, key: "other" }], full, view);
+    expect([...placed.keys()]).toEqual(["decides"]);
+    const b = placed.get("decides")!.box;
+    expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= 200 && b.y + b.h <= 200).toBe(true);
+  });
+  it("leaves it out once its street is off the map", () => {
+    expect(placeTags([{ key: "a", x: 400, y: 100, w: 60, h: 20, priority: 1, must: true }], [{ x: 0, y: 0, w: 200, h: 200 }], view).size).toBe(0);
+  });
+  it("stands the stone off the route, clear of its point, and keeps its side", () => {
+    const line = lineBoxes([{ x: 100, y: 0 }, { x: 100, y: 200 }], view);
+    const s = standBeside({ x: 100, y: 100 }, { w: 60, h: 49 }, line, [], view);
+    const hit = (b: { x: number; y: number; w: number; h: number }) => b.x < s.box.x + s.box.w && s.box.x < b.x + b.w && b.y < s.box.y + s.box.h && s.box.y < b.y + b.h;
+    expect(line.some(hit)).toBe(false);
+    expect(standBeside({ x: 100, y: 100 }, { w: 60, h: 49 }, line, [], view, 1).side).toBe(1);
   });
 });

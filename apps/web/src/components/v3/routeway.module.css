@@ -11,6 +11,9 @@
 /* A signage plate: the verdict word on its colour, like the band on a Legible London sign. */
 .word, .plate { font-family: var(--font-display); font-weight: 800; line-height: 1; color: var(--fill-ink); }
 .word { display: inline-block; margin: 0; padding: 0.15rem 0.75rem 0.25rem; border-radius: 14px; font-size: 3rem; font-stretch: 80%; }
+/* The verdict, and beside it what it can't vouch for: the saffron of ground nobody has checked. */
+.answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.625rem; margin: 0; }
+.but { padding: 0.25rem 0.625rem 0.3rem; border-radius: 10px; background: var(--caution-fill); color: var(--fill-ink); font-weight: 700; line-height: 1.2; }
 .plate { flex: none; padding: 0.25rem 0.5rem 0.3rem; border-radius: 8px; font-size: 1rem; }
 .word[data-verdict="fits"], .plate[data-verdict="fits"] { background: var(--ok-fill); }
 .word[data-verdict="unsure"], .plate[data-verdict="unsure"] { background: var(--caution-fill); }
@@ -60,8 +63,14 @@
 .right { display: flex; flex: none; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; }
 .dist { white-space: nowrap; }
 .dist small { margin-left: 0.1em; font-size: 0.55em; }
-.row[data-state="unknown"], .row[data-state="blocked"] { background: #111110; color: var(--caution-fill); border-bottom-color: #111110; --focus: var(--caution-fill); }
-.row[data-state="blocked"] { color: #ff6a4f; }
+/* Black on white paper; on the dark sheet a warm step up, or the row that decides it would sink into the sheet. */
+.board { --band: #111110; }
+:global(:root[data-theme="dark"]) .board { --band: #3a2d0c; }
+@media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .board { --band: #3a2d0c; } }
+.row[data-state="unknown"], .row[data-state="blocked"] { background: var(--band); color: var(--caution-fill); border-bottom-color: var(--band); --focus: var(--caution-fill); }
+.row[data-state="blocked"] { color: #ff6a4f; --band: #111110; }
+:global(:root[data-theme="dark"]) .row[data-state="blocked"] { --band: #45170e; color: #ff8a73; }
+@media (prefers-color-scheme: dark) { :global(:root:not([data-theme="light"])) .row[data-state="blocked"] { --band: #45170e; color: #ff8a73; } }
 .row[data-state="unknown"] small, .row[data-state="blocked"] small, .row[data-state="unknown"] .more { color: #f5efe4; }
 .slot { width: 64px; height: 52px; }
 /* The stretch lit on the map: a bar down its edge, and its piece of the scale raised. */
@@ -76,6 +85,15 @@
 .rest { display: grid; gap: 0.75rem; margin-top: 1rem; }
 .other { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; box-sizing: border-box; width: 100%; min-height: 3.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); text-align: left; }
 .otherMin { font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; }
+
+/* That way to scale, on its own line under the words. */
+.mini { display: flex; gap: 2px; width: 100%; height: 10px; margin-block: 0.125rem 0.25rem; }
+.mini i { min-width: 3px; flex-basis: 0; background: var(--ink); }
+.mini i:first-child { border-radius: 5px 0 0 5px; }
+.mini i:last-child { border-radius: 0 5px 5px 0; }
+.mini i:only-child { border-radius: 5px; }
+.mini i[data-state="unknown"] { min-width: 8px; background: repeating-linear-gradient(135deg, var(--caution-fill) 0 4px, var(--map-hatch) 4px 6px); }
+.mini i[data-state="ride"] { min-width: 16px; background: linear-gradient(90deg, var(--surface) 50%, transparent 50%) center / 8px 2px repeat-x, var(--ink); }
 
 /* Back, Read aloud and GO: at the bottom of a phone's screen, or under the answer beside the map. */
 .bar, .actions { display: flex; align-items: center; gap: 0.75rem; color: var(--ink); }

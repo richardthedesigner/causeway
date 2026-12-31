@@ -3,6 +3,7 @@ import { Frown, Meh, Smile } from "lucide-react";
 import { corroborations, noteAttribution, noteConfidence, type UserNote } from "@causeway/graph";
 import { useState } from "react";
 import type { FlagReason } from "@/lib/sync";
+import { useJoiner } from "@/lib/use-design-v3";
 import { cn } from "@/lib/utils";
 
 const ICON = { good: Smile, mixed: Meh, bad: Frown } as const;
@@ -33,6 +34,7 @@ export function NoteList({
 }) {
   if (!notes.length) return null;
   const now = new Date();
+  const joiner = useJoiner();
   const ranked = notes
     .map((n) => ({ n, conf: noteConfidence(n, all, now), agree: corroborations(n, all) }))
     .sort((a, b) => b.conf - a.conf || b.n.at.localeCompare(a.n.at));
@@ -53,9 +55,11 @@ export function NoteList({
             </span>
             <span className="pl-7 text-sm text-muted">
               {day(n.at)}
-              {n.ground ? ` / ${n.ground === "wet" ? "Wet ground" : "Dry ground"}` : ""} / {noteAttribution(n, own)}
-              {agree ? ` / ${agree} ${agree === 1 ? "other person" : "others"} said the same` : ""}
-              {old ? " / Over a year old, things may have changed" : ""}
+              {n.ground ? `${joiner}${n.ground === "wet" ? "Wet ground" : "Dry ground"}` : ""}
+              {joiner}
+              {noteAttribution(n, own)}
+              {agree ? `${joiner}${agree} ${agree === 1 ? "other person" : "others"} said the same` : ""}
+              {old ? `${joiner}Over a year old, things may have changed` : ""}
             </span>
             {n.photo ? <img src={n.photo} alt={`Photo with the note about ${n.target.name}`} className="ml-7 max-h-40 w-auto max-w-[calc(100%-1.75rem)] rounded-xl" /> : null}
             {!own && onFlag ? <FlagButton id={n.id} name={n.target.name} onFlag={onFlag} /> : null}

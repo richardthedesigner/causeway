@@ -165,6 +165,8 @@ export interface SetupChoice {
   preset: MobilityPreset;
   name: string;
   favourite: boolean;
+  /** Limits changed while setting up, over the type's own (FEAT-119). */
+  limits?: Partial<Profile>;
 }
 
 /**
@@ -173,7 +175,7 @@ export interface SetupChoice {
  */
 export function withSetup(state: DeviceState, choice: SetupChoice, id: string): DeviceState {
   const name = choice.name.replace(/\s+/g, " ").trim();
-  const device = savedDevice(id, name, choice.preset, {}, choice.favourite);
+  const device = savedDevice(id, name, choice.preset, choice.limits ?? {}, choice.favourite);
   return { devices: state.fresh ? [device] : [...state.devices, device], activeId: id };
 }
 
@@ -228,9 +230,9 @@ export function routingFor(d: SavedDevice): { name: string; type: string | null;
 }
 
 /** The limits that shape a route most, in one short line (FEAT-22): kerbs, slopes, steps. */
-export function limitsLine(p: Profile): string {
+export function limitsLine(p: Profile, joiner = " / "): string {
   const kerb = p.maxKerbCm <= 0 ? "No kerbs" : `Kerbs up to ${kerbLimitText(p.maxKerbCm)}`; // under 1 cm in mm (D-054, SMALL-29)
   const slope = `slopes up to ${p.maxInclineUpPct}%`;
   const steps = p.maxSteps <= 0 ? "no steps" : p.maxSteps >= 99 ? "steps fine" : `up to ${p.maxSteps} step${p.maxSteps === 1 ? "" : "s"}`;
-  return [kerb, slope, steps].join(" / ");
+  return [kerb, slope, steps].join(joiner);
 }
