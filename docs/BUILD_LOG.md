@@ -3,6 +3,13 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (Glasgow: every postcode, the right Subway frequency)
+
+DATA-57, DATA-59, PR #156. D-129.
+- **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
+- **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
+- **Repeated bus runs counted once**: Glasgow's X19 had 156.
+
 ## 2026-12-31 (iOS: guidance with the screen locked; our own type)
 
 FEAT-108, FEAT-109, PR #155. D-127, D-128.

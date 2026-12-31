@@ -1485,3 +1485,12 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **What changed.** Six woff2 files (96 KB in all, latin and latin-ext, regular, bold and the variable Mono), each downloaded only when the page needs those characters. Google Fonts is gone from the page, the service worker and the Content Security Policy (`style-src`, `font-src`, `connect-src`). Licence: SIL Open Font Licence, copies beside the files.
 - **To reverse:** put the Google stylesheet link back in `layout.tsx` and the three CSP entries, and delete the `@font-face` rules.
 
+## D-129 Every postcode from Code-Point Open; circle lines counted one lap a trip
+
+**Decided** by Claude on 2026-12-31, under DATA-57 and DATA-59. Code: `scripts/codepoint-extract.py`, `scripts/build-places.ts`, `scripts/gtfs-bus.py`.
+
+- **No open source of UK address points exists.** Overture's addresses theme has no UK rows (release 2026-12-16.0), and OS AddressBase is not open. So house-number search stays at what OSM has (Glasgow 4,403, Edinburgh about 50,000). We never guess a house's position from its neighbours.
+- **Postcodes are the next best thing**, and people often search by them. OS Code-Point Open (Open Government Licence) gives one point for every live postcode in Great Britain. The places build now adds every postcode in the area, and Code-Point's point replaces OSM's average where both have one. Glasgow: 1,211 to 3,396. Other cities get it at their next refresh. If the download fails, the index keeps OSM's postcodes and its source says so. The licence asks for OS, Royal Mail and National Statistics attribution, now in every city's credits.
+- **The Glasgow Subway showed 30 trains an hour at peak where SPT says every 4 minutes.** Not duplicate trips: each trip in the timetable runs about one and a half laps, so every station on the overlap was counted twice. On lines that aren't buses, a trip now stops at its first return to its starting stop: 15 an hour at peak, 10 midday, matching SPT's 4 and 6 to 8 minutes. Buses are left alone, because a bus can pass a stop twice on a real loop.
+- **Identical runs are counted once a day.** Two active services can list the same run; X19 had 156 such runs in Glasgow, which made its buses look twice as frequent.
+- **To reverse**: drop the Code-Point step in `build-places.ts` and the lap cut and run check in `gtfs-bus.py`, then rebuild.
