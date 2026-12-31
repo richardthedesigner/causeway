@@ -1548,7 +1548,15 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Commas between facts in design v3**, not slashes. The current design keeps its slashes.
 - **Known gap**: a way can look fully measured and still have crossings with unmapped kerbs (FEAT-121).
 
-## D-137 On the way, you stay on the route you set off on
+## D-137 The search warm-up runs in short slices, and the footpath network is sent to the map once
+
+2026-12-31, SPEED-32. Profiling the repeat-visit journey showed most of the page's busy time between choosing a destination and the route was the first search, not drawing: 0.5 to 0.8 s building every entry's words and the letter lists. The idle-time warm-up (D-131, D-133) should have done that already, but while MapLibre draws tiles there are almost no idle moments, so it had barely started. It now begins at the first idle moment (or after 200 ms) and carries on with ordinary 30 ms tasks, short enough not to hold up a tap. Tested against waiting for idle with a timeout, which still left the work undone.
+
+The footpath network is now coloured by a `match` style rule on each line's slope band instead of a colour stored on every line, and handed to MapLibre only when the network itself changes, so a theme or slopes change restyles without resending it. Handing it over as a blob URL was tried and dropped: it avoided the 1 s main-thread copy but drew the map 1.5 to 2.5 s later. That copy is SPEED-34.
+
+Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line colour in `MapView`.
+
+## D-138 On the way, you stay on the route you set off on
 
 **Decided.** 2026-12-31, STAB-40. The journey is worked out again when live news arrives: TfL's lifts every 5 minutes in London, a river level or health alert, a weather answer that comes late. Until now that took someone partway along back to the first step of the best route, whichever route they had chosen. More than 400 m in, they were told "You're off the route" while on it, and the way was worked out again from there.
 

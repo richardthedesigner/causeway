@@ -80,6 +80,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
    * slow phone (SPEED-10).
    */
   const drawNetwork = useRef<() => void>(() => undefined);
+  /** The network last handed to MapLibre. */
+  const sentNetwork = useRef<unknown>(undefined);
   const drawRoutes = useRef<() => void>(() => undefined);
   const redraw = useRef(() => {
     drawNetwork.current();
@@ -118,7 +120,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     m.on("load", () => {
       const empty = fc([]);
       for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "gap", "markers", "entrances", "blockers", "blocked-way", "me"]) m.addSource(id, { type: "geojson", data: empty });
-      m.addLayer({ id: "network", type: "line", source: "network", paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.5], "line-opacity": 0.9 }, layout: { "line-cap": "round" } });
+      m.addLayer({ id: "network", type: "line", source: "network", paint: { "line-color": css("--muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.5], "line-opacity": 0.9 }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "network-steps", type: "line", source: "network", filter: ["==", ["get", "bin"], 5], paint: { "line-color": css("--muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 17, 6], "line-dasharray": [0.25, 0.5], "line-opacity": 0.8 } });
       m.addLayer({ id: "route-alt", type: "line", source: "route-alt", paint: { "line-color": css("--route-alt"), "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
       // FEAT-74: the stretch of a band focused in the list, lit by a wide soft halo under the line.
@@ -170,6 +172,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     return () => {
       m.remove();
       map.current = null;
+      sentNetwork.current = undefined;
     };
   }, []);
 
@@ -180,9 +183,14 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       if (!ready.current) return;
       const neutral = css("--muted");
       const ramp = ["--g0", "--g1", "--g2", "--g3", "--g4"].map(css);
-      (m.getSource("network") as GeoJSONSource).setData(
-        fc((network ?? []).map((n) => line(n.coords, { bin: n.bin, c: showSlopes && n.bin >= 0 && n.bin < 5 ? ramp[n.bin] : n.bin === -1 && showSlopes ? css("--unknown") : neutral }))),
-      );
+      // Colour by a style rule on each line's slope band, so a theme or slopes change restyles without resending the lines.
+      m.setPaintProperty("network", "line-color", showSlopes ? ["match", ["get", "bin"], 0, ramp[0]!, 1, ramp[1]!, 2, ramp[2]!, 3, ramp[3]!, 4, ramp[4]!, -1, css("--unknown"), neutral] : neutral);
+      // The lines go to MapLibre once per network: copying them takes about a second on a slow phone, so a theme or
+      // slopes change no longer sends them again (SPEED-32, D-137).
+      if (sentNetwork.current !== network) {
+        sentNetwork.current = network;
+        (m.getSource("network") as GeoJSONSource).setData(fc((network ?? []).map((n) => line(n.coords, { bin: n.bin }))));
+      }
       // Design v3 (FEAT-83): the footway network steps back further, so the route and its tags lead.
       m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : document.documentElement.dataset.design === "v3" ? 0.1 : 0.22);
     };
@@ -354,7 +362,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     tagsLayer.current?.set(
       r && bands?.length && !me
         ? {
-            // The ends and which way it is, never what is on it: late weather or a lift going out redraws the same journey (D-137).
+            // The ends and which way it is, never what is on it: late weather or a lift going out redraws the same journey (D-138).
             key: `${r.coords[0]?.join()}:${r.coords[r.coords.length - 1]?.join()}:${r.id}`,
             bands,
             verdict: !sel ? "nope" : sel.summary.verdict === "passable" ? "fits" : sel.summary.verdict === "passable-with-unknowns" ? "unsure" : "nope",

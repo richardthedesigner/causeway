@@ -5,11 +5,17 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (live news doesn't take you off your route)
 
-STAB-40. D-137.
+STAB-40. D-138.
 - In London the route is worked out again every 5 minutes with TfL's lift status. Anyone more than 400 m into a journey was then told "You're off the route" while on it, and anyone on a second route was moved to the first. Late weather did the same in every city.
 - You now stay on the route you chose, at the point you've reached, with nothing said twice. If your route is no longer possible, the best one takes over.
 - The end-to-end check walks 600 m of a second route in London and brings new lift news.
 - On the design v3 map, late weather no longer clears the street names and walks the stone again.
+
+## 2026-12-31 (typing a destination freezes less)
+
+SPEED-32, PR #172. D-137. [Numbers](perf/2026-12-31-speed-32.md).
+- The search warm-up no longer waits for idle moments, which a drawing map never leaves; it runs in 30 ms slices. The freeze when typing a destination on an Edinburgh repeat visit: about 1.05 to 0.65 s (classic), 0.86 to 0.65 s (design v3). Destination to route about 0.1 s sooner in both.
+- The footpath network goes to the map once per network and is coloured by a style rule, so a theme or slopes change no longer resends 34,500 lines. The map looks the same.
 
 ## 2026-12-31 (design v3, the critics' points)
 
