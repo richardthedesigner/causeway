@@ -12,6 +12,13 @@ UPD-07 to UPD-10, STAB-35 to STAB-37, PR #162.
 - **DuckDB 2** drops the old lambda syntax that the Overture places script used; updated before it could break a refresh.
 - **A lit street stays lit** on the map when the weather answers late and the route is worked out again (design v3).
 - **Screenshot baselines** redrawn on GitHub's own runner, after #155's were drawn in a cloud session that smooths type differently.
+## 2026-12-31 (search words on first use)
+
+SPEED-29, PR #165. D-131. [Numbers](perf/2026-12-31-speed-29.md).
+- The search index builds each entry's search words on first use, in idle time, instead of all at once: Edinburgh's index builds in about 50 ms instead of 190 ms. Search results are unchanged.
+- `pnpm perf:web --debug` now names the largest-paint element. It is the home panel, which waits for the route engine, so this did not move the largest paint (SPEED-30).
+
+
 ## 2026-12-31 (the map sooner on a repeat visit)
 
 SPEED-26, PR #164. D-130. [Numbers](perf/2026-12-31-speed-26.md).
