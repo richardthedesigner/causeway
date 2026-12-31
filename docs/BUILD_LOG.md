@@ -5,7 +5,7 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (the map sooner on a repeat visit)
 
-SPEED-26, PR #161. D-127. [Numbers](perf/2026-12-31-speed-26.md).
+SPEED-26, PR #164. D-127. [Numbers](perf/2026-12-31-speed-26.md).
 - On a repeat visit the base map no longer waits for the graph and search index: Edinburgh's map draws 0.6 to 0.8 s sooner. The search index still waits; starting it early slowed everything by about 1 s.
 
 ## 2026-12-31 (green checks, and a refresh that checks itself)
