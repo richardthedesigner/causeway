@@ -188,7 +188,11 @@ function pageHooks() {
     for (const e of l.getEntries()) if (e.name === "first-contentful-paint") perf.paint.fcp = e.startTime;
   }).observe({ type: "paint", buffered: true });
   new PerformanceObserver((l) => {
-    for (const e of l.getEntries()) perf.paint.lcp = e.startTime;
+    for (const e of l.getEntries()) {
+      perf.paint.lcp = e.startTime;
+      const el = e.element;
+      perf.paint.lcpEl = el ? `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""} "${(el.textContent ?? "").trim().slice(0, 40)}"` : e.url || "?";
+    }
   }).observe({ type: "largest-contentful-paint", buffered: true });
 }
 
@@ -290,6 +294,7 @@ async function run(browser, server, city) {
   const drawn = r.frames.find(([t, n]) => r.baseEnd !== null && t >= r.baseEnd && n >= DRAWN_CALLS);
   if (DEBUG) console.log(`  base map ${r.baseStart?.toFixed(0)} to ${r.baseEnd?.toFixed(0)} ms; ready ${r.ready?.toFixed(0)}; frames:`, r.frames.slice(0, 40).map(([t, n]) => `${t.toFixed(0)}:${n}`).join(" "));
   // Which files landed when, so the order of downloads before "ready" can be checked (SPEED-08).
+  if (DEBUG) console.log("  largest paint:", r.paint?.lcp?.toFixed(0), "ms", r.paint?.lcpEl);
   if (DEBUG) console.log("  files:", finished.sort((a, b) => a.end - b.end).map((f) => `${(f.start - r.origin).toFixed(0)}-${(f.end - r.origin).toFixed(0)}:${f.path}`).join(" "));
   // The router worker's data: the graph and what joins it. After the last of it lands, the worker unzips,
   // parses and indexes it, then the page shows the city. Chromium doesn't slow workers, so this is desktop speed.

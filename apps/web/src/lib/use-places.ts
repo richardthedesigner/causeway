@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { City } from "./cities";
 import type { Place } from "./plan-types";
 import { isPackedPlaces, unpackPlaces } from "@causeway/graph";
-import { buildIndex, type Index, type PlacesFile } from "./search";
+import { buildIndex, warmSearchWords, type Index, type PlacesFile } from "./search";
 import { mergeStationToilets, type NetworkFile } from "./station-toilets";
 import { mergeToiletMap, type ToiletMapFile } from "./toiletmap";
 import { mergeCoolSpaces, type CoolSpacesFile } from "./cool-spaces";
@@ -81,6 +81,7 @@ export function usePlaces(city: City, streets: Place[] | null): Index | null {
       mergeStationToilets(index, network);
       mergeCoolSpaces(index, cool);
       setIndex(index);
+      return warmSearchWords(index);
     }
   }, [file, failed, streets, loos, network, cool]);
   return index;

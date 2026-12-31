@@ -23,9 +23,9 @@ export interface Entry {
   cat?: string;
   access?: Record<string, string>;
   rank: number;
-  words: string[];
+  readonly words: string[];
   /** The name's words run together, so "grass market" finds "Grassmarket" and the other way round. */
-  joined: string;
+  readonly joined: string;
   /** OSM and the Toilet Map disagree about whether this toilet is accessible: shown with both views, never counted on routes (D-065). */
   disputed?: boolean;
 }
@@ -36,10 +36,10 @@ export interface Index {
   zones: [number, number, number, number][];
 }
 
+// Plain ASCII has no accents to strip, so it skips the costly NFD step (SPEED-29). Same output either way.
+const ASCII = /^[\x00-\x7f]*$/;
 const norm = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  (ASCII.test(s) ? s : s.normalize("NFD").replace(/[̀-ͯ]/g, ""))
     .toLowerCase()
     .replace(/['’]/g, "")
     .replace(/[^a-z0-9]+/g, " ")
@@ -179,14 +179,51 @@ export function accessFacts(a: Record<string, string> | undefined, cat?: string)
 }
 
 /** A search entry for a place: its words, run-together name and rank (lower first). */
-export const makeEntry = (place: Place, rank: number, extraWords = "", cat?: string, access?: Record<string, string>): Entry => ({
-  place,
-  rank,
-  cat,
-  access,
-  words: norm(`${place.name} ${extraWords}`).split(" "),
-  joined: norm(place.name).replace(/ /g, ""),
-});
+/**
+ * Search words are worked out on the first search, not when the index loads: the place list under
+ * "Where to?" needs only the places, and building words for 70,000 entries held it up (SPEED-29).
+ */
+class IndexEntry implements Entry {
+  #words?: string[];
+  #joined?: string;
+  disputed?: boolean;
+  constructor(
+    public place: Place,
+    public rank: number,
+    private extraWords: string,
+    public cat?: string,
+    public access?: Record<string, string>,
+  ) {}
+  get words() {
+    return (this.#words ??= norm(`${this.place.name} ${this.extraWords}`).split(" "));
+  }
+  get joined() {
+    return (this.#joined ??= norm(this.place.name).replace(/ /g, ""));
+  }
+}
+
+export const makeEntry = (place: Place, rank: number, extraWords = "", cat?: string, access?: Record<string, string>): Entry =>
+  new IndexEntry(place, rank, extraWords, cat, access);
+
+/**
+ * Works out every entry's search words in small slices while the browser is idle, so the first
+ * letter typed doesn't pay for them all at once (SPEED-29). Returns a function that stops it.
+ */
+export function warmSearchWords(index: Index): () => void {
+  if (typeof requestIdleCallback !== "function") return () => {};
+  let i = 0;
+  let id = 0;
+  const step = (deadline: IdleDeadline) => {
+    const { entries } = index;
+    while (i < entries.length && deadline.timeRemaining() > 1) {
+      const end = Math.min(i + 500, entries.length);
+      for (; i < end; i++) void entries[i]!.joined, void entries[i]!.words;
+    }
+    if (i < entries.length) id = requestIdleCallback(step);
+  };
+  id = requestIdleCallback(step);
+  return () => cancelIdleCallback(id);
+}
 
 export function buildIndex(file: PlacesFile | null, extra: Place[]): Index {
   const entries: Entry[] = [];
