@@ -212,18 +212,26 @@ export const makeEntry = (place: Place, rank: number, extraWords = "", cat?: str
 export function warmSearchWords(index: Index): () => void {
   if (typeof requestIdleCallback !== "function") return () => {};
   let i = 0;
-  let id = 0;
-  const step = (deadline: IdleDeadline) => {
+  let idle = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A map that is drawing leaves almost no idle moments, so waiting for them left the work undone and the first
+  // search did it all at once: 0.5 to 0.8 s on a slow phone. Now it starts at the first idle moment and carries on
+  // in 30 ms slices, short enough not to hold up a tap (SPEED-32, D-137).
+  const step = () => {
     const { entries } = index;
-    while (i < entries.length && deadline.timeRemaining() > 1) {
-      const end = Math.min(i + 500, entries.length);
+    const stop = performance.now() + 30;
+    while (i < entries.length && performance.now() < stop) {
+      const end = Math.min(i + 200, entries.length);
       for (; i < end; i++) void entries[i]!.joined, void entries[i]!.words;
     }
-    if (i < entries.length) id = requestIdleCallback(step);
-    else id = requestIdleCallback(() => void bucketsFor(index));
+    if (i < entries.length) timer = setTimeout(step, 0);
+    else timer = setTimeout(() => void bucketsFor(index), 0);
   };
-  id = requestIdleCallback(step);
-  return () => cancelIdleCallback(id);
+  idle = requestIdleCallback(step, { timeout: 200 });
+  return () => {
+    cancelIdleCallback(idle);
+    clearTimeout(timer);
+  };
 }
 
 export function buildIndex(file: PlacesFile | null, extra: Place[]): Index {
