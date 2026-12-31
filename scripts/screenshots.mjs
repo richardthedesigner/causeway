@@ -119,7 +119,6 @@ async function shoot(page, name, scheme, size) {
     if (r.diff) writeFileSync(join(DIFF, `${id}.diff.png`), Buffer.from(r.diff, "base64"));
     const why = r.size ? "the size changed" : `${(share * 100).toFixed(2)}% of pixels changed (limit ${(limit * 100).toFixed(2)}%)`;
     failures.push(`${id}: ${why}`);
-    console.log(`ACTUAL ${id} ${png.toString("base64")}`);
     console.log(`  FAIL ${id}: ${why}`);
   } else console.log(`  ok   ${id} (${(share * 100).toFixed(3)}%)`);
 }

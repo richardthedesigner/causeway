@@ -23,18 +23,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Known high or critical holes in any dependency fail the build (SEC-04).
-      - run: "true"
-      - run: "true"
+      - run: pnpm audit --audit-level high
+      - run: pnpm typecheck
       # Unused files, exports and dependencies (BLOAT-02). knip.json says what the entry points are.
-      - run: "true"
-      - run: "true"
-      - run: "true"
+      - run: pnpm knip
+      - run: pnpm test
+      - run: pnpm --filter @causeway/web typecheck
       - run: pnpm web:build
       # Accessibility: axe-core WCAG 2.2 AA on the built app, light and dark, under the real security headers (scripts/a11y-check.mjs).
       - run: pnpm exec playwright install --with-deps chromium
-      - run: "true"
+      - run: pnpm a11y
       # End to end: search, route, start, arrive and end in each city, under the real security headers (scripts/e2e.mjs).
-      - run: "true"
+      - run: pnpm e2e
       # Screenshots of the main screens, at phone size, 320 px and 200% text, against tests/screenshots/ (scripts/screenshots.mjs).
       # Run `pnpm screenshots --update` and commit the pictures when a screen is meant to change.
       - name: Screenshots
