@@ -5,9 +5,22 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (the map sooner on a repeat visit)
 
-SPEED-26, PR #164. D-127. [Numbers](perf/2026-12-31-speed-26.md).
+SPEED-26, PR #164. D-130. [Numbers](perf/2026-12-31-speed-26.md).
 - On a repeat visit the base map no longer waits for the graph and search index: Edinburgh's map draws 0.6 to 0.8 s sooner. The search index still waits; starting it early slowed everything by about 1 s.
 
+## 2026-12-31 (Glasgow: every postcode, the right Subway frequency)
+
+DATA-57, DATA-59, PR #156. D-129.
+- **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
+- **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
+- **Repeated bus runs counted once**: Glasgow's X19 had 156.
+
+## 2026-12-31 (iOS: guidance with the screen locked; our own type)
+
+FEAT-108, FEAT-109, PR #155. D-127, D-128.
+- **Lock screen**: in the iOS app a journey keeps following you with the screen locked, speaks through iOS (ducking music), and shows the next turn, its distance, a hazard coming up and the arrival time as a Live Activity and in the Dynamic Island.
+- **`Guidance` widget extension** and `GuidancePlugin`, registered in `AppBridgeViewController`. Minimum iOS 16.2.
+- **Type**: Atkinson Hyperlegible and its Mono are served from our own site, 96 KB in six subset files. Google Fonts is gone from the page, the service worker and the CSP.
 ## 2026-12-31 (green checks, and a refresh that checks itself)
 
 STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
