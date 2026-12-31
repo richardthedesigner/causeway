@@ -52,6 +52,8 @@ export interface City {
 
 const OSM = "Map data © OpenStreetMap contributors (ODbL). Base map: Protomaps. Extra places: Overture Maps Foundation (CDLA Permissive 2.0). Bus timetables: Bus Open Data Service, Open Government Licence v3.0. Toilets: Great British Public Toilet Map, Public Convenience Ltd (CC BY 4.0). Extra benches: OpenBenches contributors (CC BY-SA 4.0). Starting limits for kerbs and rest stops: Inclusive Mobility (Department for Transport, 2021), Open Government Licence v3.0. Weather and gusts: Open-Meteo (CC BY 4.0). Air quality, pollen and UV: Copernicus Atmosphere Monitoring Service, via Open-Meteo.";
 const UKHSA = "Heat and cold health alerts: UK Health Security Agency, Open Government Licence v3.0.";
+/** OS Code-Point Open postcodes in search (DATA-57, D-124): the attribution its licence asks for. */
+const CODEPOINT = "Postcodes: contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; contains National Statistics data © Crown copyright and database right.";
 
 export const CITIES: City[] = [
   {
@@ -82,7 +84,7 @@ export const CITIES: City[] = [
       { id: "st-giles", name: "High Street by St Giles'", kind: "Royal Mile", lon: -3.1907, lat: 55.9496 },
       { id: "meadows", name: "The Meadows", kind: "Park", lon: -3.1925, lat: 55.9405 },
     ],
-    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Pavement surfaces, widths and gritting routes: Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2021 and 2026, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. River levels: SEPA, Open Government Licence v3.0. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
+    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Pavement surfaces, widths and gritting routes: Copyright City of Edinburgh Council, contains Ordnance Survey data © Crown copyright and database right 2021 and 2026, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. ${CODEPOINT} River levels: SEPA, Open Government Licence v3.0. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
   },
   {
     id: "glasgow",
@@ -110,7 +112,7 @@ export const CITIES: City[] = [
       { id: "kelvingrove", name: "Kelvingrove Art Gallery and Museum", kind: "West End", lon: -4.2906, lat: 55.8685, venue: true },
       { id: "peoples-palace", name: "People's Palace", kind: "Glasgow Green", lon: -4.2369, lat: 55.8515, venue: true },
     ],
-    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
+    credit: `${OSM} Terrain: LiDAR for Scotland, Open Government Licence v3.0. Road works, street cafés and events: Scottish Road Works Register, Open Government Licence v3.0. Park gates: contains OS data © Crown copyright and database right. ${CODEPOINT} Road noise: Noise Mapping Scotland, © Scottish Government, contains Ordnance Survey data © Crown copyright and database right 2024, Open Government Licence v3.0.`,
   },
   {
     id: "newcastle",
@@ -138,7 +140,7 @@ export const CITIES: City[] = [
       { id: "quayside", name: "Quayside", kind: "Newcastle riverside", lon: -1.6036, lat: 54.9696 },
       { id: "millennium-bridge", name: "Gateshead Millennium Bridge", kind: "Tilting footbridge", lon: -1.5995, lat: 54.9697 },
     ],
-    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Park gates: contains OS data © Crown copyright and database right.`,
+    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Park gates: contains OS data © Crown copyright and database right. ${CODEPOINT}`,
   },
   {
     id: "london",
@@ -168,7 +170,7 @@ export const CITIES: City[] = [
       { id: "westminster-abbey", name: "Westminster Abbey", kind: "Westminster", lon: -0.1275, lat: 51.4994, venue: true },
       { id: "museum-docklands", name: "Museum of London Docklands", kind: "West India Quay", lon: -0.0235, lat: 51.5075, venue: true },
     ],
-    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Cool Spaces: Greater London Authority. Park gates: contains OS data © Crown copyright and database right.`,
+    credit: `${OSM} Terrain: © Environment Agency, Open Government Licence v3.0. Lines, stations, station toilets, lift status, how busy stations are, taxi ranks and Cabwise: Powered by TfL Open Data. Flood warnings: Environment Agency, Open Government Licence v3.0. Road noise: Defra strategic noise maps, Open Government Licence v3.0. ${UKHSA} Cool Spaces: Greater London Authority. Park gates: contains OS data © Crown copyright and database right. ${CODEPOINT}`,
   },
 ];
 
