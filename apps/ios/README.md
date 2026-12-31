@@ -8,12 +8,13 @@ What is native:
 - **Haptics** at every spoken instruction through `@capacitor/haptics`: three taps (a warning) for a hazard, one otherwise. Safari on iOS can't vibrate at all.
 - **The share sheet** through `@capacitor/share`. Shared links point at the website, so they open for anyone.
 - **No install or offline prompts**: the app is already installed and already has every city.
+- **Guidance with the screen locked** (FEAT-109, D-127): during a journey, location keeps coming with the screen locked, the voice goes through iOS, and the next turn shows on the lock screen and in the Dynamic Island as a Live Activity. Code: `App/GuidancePlugin.swift` (registered in `App/AppBridgeViewController.swift`), `App/GuidanceAttributes.swift` (shared with the extension) and the `Guidance` widget extension.
 
 The bridge is `apps/web/src/lib/native.ts`. Outside the app it falls back to the browser's APIs, so the website is unchanged, and the plugins load only inside the app.
 
 ## Build it
 
-Needs a Mac with Xcode 26 or later, Node 24 and pnpm.
+Needs a Mac with Xcode 26 or later (minimum iOS 16.2), Node 24 and pnpm.
 
 ```sh
 pnpm install
@@ -21,13 +22,13 @@ pnpm --filter @causeway/ios sync   # builds the web app, copies it in, updates t
 pnpm --filter @causeway/ios open   # opens the project in Xcode
 ```
 
-In Xcode: pick the `App` target, then **Signing & Capabilities**, tick **Automatically manage signing** and choose your team. Run on a simulator or a plugged-in iPhone.
+In Xcode: for the `App` target and then the `Guidance` target, open **Signing & Capabilities**, tick **Automatically manage signing** and choose your team. Run on a simulator or a plugged-in iPhone.
 
 Run `sync` again after any change to the web app. The `ios` workflow builds the app for the simulator, unsigned, on every PR that touches `apps/ios`.
 
 ## Ship it
 
-1. **Version.** In Xcode, `App` target, **General**: raise **Version** (shown in the store, for example 1.0.1) or **Build** (any upload, for example 2). Every upload needs a new build number.
+1. **Version.** In Xcode, **General** for the `App` target and then the `Guidance` target: raise **Version** (shown in the store, for example 1.0.1) or **Build** (any upload, for example 2). Every upload needs a new build number, and both targets must match.
 2. **Archive.** Choose **Any iOS Device (arm64)** as the destination, then **Product > Archive**.
 3. **Upload.** In the Organizer: **Distribute App > App Store Connect > Upload**.
 4. **TestFlight.** The build appears in App Store Connect under TestFlight after processing (about 15 minutes). Internal testers get it straight away.

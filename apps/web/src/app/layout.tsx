@@ -32,15 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* SPEED-24: MapLibre loads from public/maplibre/ (next.config.mjs), found only once the page's code runs. Start it now. */}
         <link rel="modulepreload" href={`maplibre/${process.env.MAPLIBRE_VERSION}/maplibre-gl.mjs`} />
         <link rel="modulepreload" href={`maplibre/${process.env.MAPLIBRE_VERSION}/maplibre-gl-shared.mjs`} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        {/* CORS, so the service worker can keep the type for offline (WIN-07); an opaque copy can't be checked and costs far more quota. */}
-        <link rel="stylesheet" crossOrigin="anonymous" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" />
       </head>
       <body>
         {/* Design v3 (FEAT-81): mark <html> before first paint, so every screen takes the v3 tokens with no flash.
