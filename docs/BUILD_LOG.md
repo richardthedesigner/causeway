@@ -3,6 +3,13 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (iOS: guidance with the screen locked; our own type)
+
+FEAT-108, FEAT-109, PR #155. D-124, D-125.
+- **Lock screen**: in the iOS app a journey keeps following you with the screen locked, speaks through iOS (ducking music), and shows the next turn, its distance, a hazard coming up and the arrival time as a Live Activity and in the Dynamic Island.
+- **`Guidance` widget extension** and `GuidancePlugin`, registered in `AppBridgeViewController`. Minimum iOS 16.2.
+- **Type**: Atkinson Hyperlegible and its Mono are served from our own site, 96 KB in six subset files. Google Fonts is gone from the page, the service worker and the CSP.
+
 ## 2026-12-17 (next data sources: profile, lamps, help points, Subway)
 
 DATA-55, DATA-33, DATA-34, DATA-56, PR #145. D-121 to D-123.
