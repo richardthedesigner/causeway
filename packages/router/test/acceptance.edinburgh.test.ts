@@ -113,6 +113,28 @@ describe("Royal Mile to Victoria Street", () => {
   });
 });
 
+describe("the less steep way", () => {
+  it("never promises a limit it breaks", () => {
+    let seen = 0;
+    for (const id of ["waverley-grassmarket", "market-street-high-street", "royal-mile-victoria-street"])
+      for (const limit of [6, 8, 10, 13]) {
+        const base = PRESETS["manual-wheelchair"];
+        const p = { ...base, maxInclineUpPct: limit, maxInclineDownPct: limit };
+        const j = journey(id);
+        const [a, b] = [router.snap(j.from.lon, j.from.lat, p), router.snap(j.to.lon, j.to.lat, p)];
+        const r = router.route(a, b, p);
+        const t = r && tradeoffs(router, r, a, b, p).find((x) => x.id === "gentler");
+        if (!t?.route) continue;
+        seen++;
+        const worst = Math.abs(summarise(t.route).worstInclinePct ?? 0);
+        const cap = /under (\d+)%/.exec(t.label);
+        if (cap) expect(worst).toBeLessThanOrEqual(Number(cap[1]));
+        else expect(t.message).toContain(`${worst}%`);
+      }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
 describe("profiles", () => {
   it("the user's own gradient limit changes the route", () => {
     const j = journey("waverley-grassmarket");

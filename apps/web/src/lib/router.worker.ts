@@ -446,7 +446,7 @@ function planArriving(req: Extract<WorkerRequest, { type: "plan" }>, arriveBy: s
 
 /**
  * `early` gets the best route on its own as soon as it is found, with its explanation, before the alternatives and
- * trade-offs are searched for: the route shows sooner (SPEED-23, D-134). The full result is returned as before.
+ * trade-offs are searched for: the route shows sooner (SPEED-23, D-135). The full result is returned as before.
  */
 function plan(req: Extract<WorkerRequest, { type: "plan" }>, early?: (r: PlanResult) => void): PlanResult {
   if (!router || !graph) throw new Error("graph not loaded");

@@ -51,6 +51,9 @@
   color-scheme: dark;
 }
 
+/* A class for design v3 only: `v3:border-0`. */
+@custom-variant v3 (:root[data-design="v3"] &);
+
 @theme inline {
   --color-ground: var(--ground);
   --color-surface: var(--surface);
@@ -93,7 +96,8 @@ body {
 h1, h2, h3 { text-wrap: balance; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* No transitions at all: a tiny duration would start one on every property, and unmeasured ground flashed green for a frame. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition: none !important; }
 }
 /* MapLibre essentials (its stylesheet is not imported, to keep chrome ours). */
 .maplibregl-map { position: relative; overflow: hidden; }
@@ -156,19 +160,8 @@ h1, h2, h3 { text-wrap: balance; }
 
   /* Motion (see the handoff's motion table). */
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --ease-hop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-unfold: 700ms;
-  --dur-band: 600ms;
-  --stagger-band: 60ms;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-unfold: 1ms;
-    --dur-band: 1ms;
-    --stagger-band: 0ms;
-  }
-}
 /*
   Atkinson Hyperlegible and its Mono, the app's text faces, served from our own origin (SIL Open Font
   Licence, type/OFL-atkinson-hyperlegible*.txt) since FEAT-108. The iOS app has no service worker to keep
@@ -250,36 +243,34 @@ h1, h2, h3 { text-wrap: balance; }
 /*
   Design v3 for the whole app (FEAT-81, FEAT-82). With the flag on, the inline script in layout.tsx sets
   data-design="v3" on <html> before first paint, and every screen takes the v3 palette and type from these
-  tokens. With the flag off nothing here applies. Light is the warm paper of the device, saved and report
-  stills; dark is the moment's ground. The verdict text colours keep 4.5:1 on every surface they sit on:
-  light  ok 5.9, caution 6.4, stop 7.0, muted 7.3 on --surface (#fff8ee);
-  dark   ok 10.0, caution 10.8, stop 6.6, muted 11.0 on --surface (#141210).
-  Primary buttons are ink with saffron words in light (10.7) and saffron with ink words in dark.
+  tokens. With the flag off nothing here applies. White paper and ink, or
+  the same turned over in dark (D-093). The action colour is ink, never a verdict colour. The verdict text colours keep
+  4.5:1 on every surface they sit on.
 */
 :root[data-design="v3"] {
-  --ground: #f3ebde; --surface: #fff8ee; --surface-2: #f1e8da; --ink: #17130f; --muted: #5a5246; --line: #ddd2c1;
-  --accent: #17130f; --accent-ink: #ffb800; --focus: #17130f;
+  --ground: #f2f1ee; --surface: #ffffff; --surface-2: #f2f1ee; --ink: #111110; --muted: #4f4c47; --line: #b5b0a7;
+  --accent: #111110; --accent-ink: #ffffff; --focus: #111110;
   --ok: #1f6e49; --caution: #7d5300; --stop: #a3261b; --unknown: #6d655b;
   --ok-soft: #d6f3e4; --caution-soft: #ffefc2; --stop-soft: #ffe0d8;
-  --glass: rgb(255 248 238 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #ffffff;
+  --glass: rgb(255 255 255 / 0.94); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #ffffff;
   --map-hatch: #f6dd8f;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-design="v3"]:not([data-theme="light"]) {
-    --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
-    --accent: #ffb800; --accent-ink: #17130f; --focus: #ffb800;
+    --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #6f665a;
+    --accent: #f5efe4; --accent-ink: #141210; --focus: #ffb800;
     --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
     --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
-    --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+    --glass: rgb(20 18 16 / 0.94); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
     --chrome-edge: #8a8173; --map-hatch: #6b5413;
   }
 }
 :root[data-design="v3"][data-theme="dark"] {
-  --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
-  --accent: #ffb800; --accent-ink: #17130f; --focus: #ffb800;
+  --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #6f665a;
+  --accent: #f5efe4; --accent-ink: #141210; --focus: #ffb800;
   --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; --unknown: #a39a8d;
   --ok-soft: #12301f; --caution-soft: #372a08; --stop-soft: #3d1810;
-  --glass: rgb(20 18 16 / 0.92); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
+  --glass: rgb(20 18 16 / 0.94); --nav: #141210; --nav-ink: #f5efe4; --stop-ink: #17130f;
   --chrome-edge: #8a8173; --map-hatch: #6b5413;
 }
 /* The map's buttons on the dark map need an edge of 3:1 or more (WCAG 1.4.11, SMALL-33). */
@@ -314,45 +305,13 @@ h1, h2, h3 { text-wrap: balance; }
 :root[data-design="v3"] .v3-drench-ok { background: var(--ok-fill); }
 :root[data-design="v3"] .v3-drench-stop { background: var(--stop-fill); }
 
-/*
-  The bolder v3 directions (FEAT-88), exploration only: ?v3&v3dir=line|signal|street sets data-v3dir on <html>.
-  line and street: white paper and ink, no cream. signal: the home is a night departure board.
-*/
-:root[data-design="v3"]:is([data-v3dir="line"], [data-v3dir="street"]) {
-  --ground: #f2f1ee; --surface: #ffffff; --surface-2: #f2f1ee; --ink: #111110; --muted: #4f4c47; --line: #cfccc5;
-  --accent: #111110; --accent-ink: #ffffff; --focus: #111110; --glass: rgb(255 255 255 / 0.94);
+/* Quick searches: plain underlined words, not a run of outlined pills. */
+:root[data-design="v3"] [aria-label="Quick searches"] { gap: 0 1.25rem; }
+:root[data-design="v3"] [aria-label="Quick searches"] > button {
+  min-height: 48px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-design="v3"][data-v3dir="street"]:not([data-theme="light"]) {
-    --ground: #0b0a08; --surface: #141210; --surface-2: #221e1a; --ink: #f5efe4; --muted: #cfc6b6; --line: #4a423a;
-    --accent: #f5efe4; --accent-ink: #141210; --focus: #ffb800; --glass: rgb(20 18 16 / 0.94);
-    --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f;
-  }
+/* The row Enter would choose is marked while you're in the search box, not when you've only come to look. */
+:root[data-design="v3"] [cmdk-root]:not(:has([cmdk-input]:focus)) [cmdk-item][data-selected="true"]:not(:hover) {
+  background: transparent;
 }
-:root[data-design="v3"][data-v3dir="signal"] {
-  --ground: #0b0a08; --surface: #0b0a08; --surface-2: #1d1a16; --ink: #f5efe4; --muted: #cfc6b6; --line: #3b342c;
-  --accent: #f5efe4; --accent-ink: #0b0a08; --focus: #ffb800; --glass: rgb(11 10 8 / 0.94);
-  --ok: #3dd68c; --caution: #ffb800; --stop: #ff6a4f; color-scheme: dark;
-}
-/* Quick searches: plain words joined by slashes (filter words), not a run of outlined pills. */
-:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { flex-wrap: wrap; row-gap: 0; }
-:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] > button {
-  min-height: 44px; padding: 0 0.15rem; border: 0; border-radius: 0; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
-}
-:root[data-v3dir] [data-dir-home] [aria-label="Quick searches"] { column-gap: 1.25rem; row-gap: 0; }
-/* Group headings: plain, never mono capitals. */
-:root[data-v3dir] [data-dir-home] [cmdk-group-heading] > span { font-family: var(--font-display); font-size: 1rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); }
-:root[data-v3dir] [data-dir-place] { padding-block: 0.625rem; }
-
-/* line: the search is the line's terminus: no box, a big question on a heavy rule. */
-:root[data-v3dir="line"] [data-dir-home] [cmdk-input-wrapper], :root[data-v3dir="line"] [data-dir-home] .border-2 {
-  border-width: 0 0 4px; border-radius: 0; background: none;
-}
-:root[data-v3dir="line"] [data-dir-home] [cmdk-input] { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; }
-
-/* signal: the question in huge type, saffron on night. */
-:root[data-v3dir="signal"] [data-dir-home] [cmdk-input] { font-family: var(--font-display); font-size: 2.25rem; font-weight: 800; font-stretch: 75%; }
-:root[data-v3dir="signal"] [data-dir-home] [cmdk-input]::placeholder { color: var(--muted); opacity: 1; font-weight: 700; }
-:root[data-v3dir="signal"] [data-dir-home] [cmdk-item][data-dir-place] { border-bottom: 1px solid #3b342c; border-radius: 0; }
-
-/* street: a floating search pill, and the places as a strip you swipe. */

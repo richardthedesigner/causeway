@@ -232,5 +232,5 @@ export function limitsLine(p: Profile): string {
   const kerb = p.maxKerbCm <= 0 ? "No kerbs" : `Kerbs up to ${kerbLimitText(p.maxKerbCm)}`; // under 1 cm in mm (D-054, SMALL-29)
   const slope = `slopes up to ${p.maxInclineUpPct}%`;
   const steps = p.maxSteps <= 0 ? "no steps" : p.maxSteps >= 99 ? "steps fine" : `up to ${p.maxSteps} step${p.maxSteps === 1 ? "" : "s"}`;
-  return [kerb, slope, steps].join(" · ");
+  return [kerb, slope, steps].join(" / ");
 }

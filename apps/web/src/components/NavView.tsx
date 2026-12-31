@@ -1,6 +1,7 @@
 "use client";
 import { hazardText, Navigator, onRoadAt, secondsLeft, type Progress } from "@causeway/router";
 import { Accessibility, AlertTriangle, ArrowUp, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TrainFront, TriangleAlert, Volume2, VolumeX } from "lucide-react";
+import { ukTime } from "@/lib/leave";
 import { useEffect, useRef, useState } from "react";
 import { formatDistance } from "@causeway/profile";
 import { RouteStrip } from "@/components/RouteStrip";
@@ -172,7 +173,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   const along = p?.along ?? 0;
   const remaining = Math.max(0, route.nav.length - along);
   const minutes = Math.max(1, Math.round(secondsLeft(route.nav, along, speedMps, roadSpeedMps) / 60));
-  const eta = new Date(Date.now() + minutes * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const eta = ukTime(new Date(Date.now() + minutes * 60_000));
   const ahead = route.nav.hazards.find((h) => h.at + h.length > along && h.at - along <= AHEAD_M) ?? null;
   const aheadIn = ahead ? Math.max(0, Math.round((ahead.at - along) / 10) * 10) : 0;
   // The lock screen and Dynamic Island in the iOS app (FEAT-109): only what changes on screen is sent.
@@ -307,7 +308,8 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
               {eta}
             </p>
             <p className="tabular m-0 mt-1 text-sm text-muted">
-              {minutes} min · {fmt(remaining)}
+              {/* Two lines at most at 200% text, so End stays in view. */}
+              <span className="whitespace-nowrap">{minutes} min</span> <span className="whitespace-nowrap">/ {fmt(remaining)}</span>
             </p>
           </div>
           <Button

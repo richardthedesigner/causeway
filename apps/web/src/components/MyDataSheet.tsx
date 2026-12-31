@@ -64,14 +64,17 @@ export function MyDataSheet({ open, onOpenChange, offline }: { open: boolean; on
               </h3>
               {s ? (
                 <ul className="m-0 grid list-none gap-1 p-0">
-                  <li>{plural(s.devices, "device")} and their limits</li>
-                  <li>{plural(s.notes, "note")}</li>
-                  <li>{plural(s.reports, "problem report")}</li>
-                  <li>{plural(s.whatsThere, "report")} of what&apos;s there</li>
-                  <li>{plural(s.community, "community report")} on the map</li>
-                  <li>{plural(s.votes, "answer")} to other people&apos;s reports</li>
-                  <li>{plural(s.saved, "saved place")}</li>
-                  <li>{plural(s.recents, "recent place")}</li>
+                  {/* Only what's there: a list of noughts says nothing. */}
+                  {[
+                    s.devices ? `${plural(s.devices, "device")} and ${s.devices === 1 ? "its" : "their"} limits` : null,
+                    s.notes ? plural(s.notes, "note") : null,
+                    s.reports ? plural(s.reports, "problem report") : null,
+                    s.whatsThere ? `${plural(s.whatsThere, "report")} of what's there` : null,
+                    s.community ? `${plural(s.community, "community report")} on the map` : null,
+                    s.votes ? `${plural(s.votes, "answer")} to other people's reports` : null,
+                    s.saved ? plural(s.saved, "saved place") : null,
+                    s.recents ? plural(s.recents, "recent place") : null,
+                  ].map((t) => (t ? <li key={t}>{t}</li> : null))}
                   <li>Your city and settings</li>
                 </ul>
               ) : null}

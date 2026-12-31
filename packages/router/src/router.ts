@@ -929,11 +929,16 @@ export function tradeoffs(router: Router, chosen: Route, from: GraphNode, to: Gr
     const cap = Math.max(p.comfortInclinePct, Math.floor(Math.abs(sum.worstInclinePct)) - 1);
     const q: Profile = { ...p, maxInclineUpPct: Math.min(p.maxInclineUpPct, cap), maxInclineDownPct: Math.min(p.maxInclineDownPct, cap) };
     const r = router.route(from, to, q, c);
+    // LiDAR readings just over a limit still pass (D-113), so the way found can be a little steeper than asked for.
+    // Name it by what it is: never "under 4%" on a way that reaches 4.3%.
+    const worst = r ? Math.abs(summarise(r, c.now).worstInclinePct ?? 0) : 0;
+    const keeps = worst <= cap;
+    const way = r && (keeps || worst <= Math.abs(sum.worstInclinePct) - 0.5) ? r : null;
     out.push({
       id: "gentler",
-      label: `Keep under ${cap}%`,
-      route: r,
-      message: r ? `Nothing steeper than ${cap}%. Adds ${mins(r)} min.` : `No way there stays under ${cap}%.`,
+      label: way && !keeps ? "Gentler" : `Keep under ${cap}%`,
+      route: way,
+      message: way ? `Nothing steeper than ${keeps ? cap : worst}%. Adds ${mins(way)} min.` : `No way there stays under ${cap}%.`,
     });
   }
   if (p.maxRestIntervalM) {

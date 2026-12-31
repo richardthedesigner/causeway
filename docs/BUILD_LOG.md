@@ -5,8 +5,25 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (the best route first)
 
-SPEED-23, PR #169. D-134. [Numbers](perf/2026-12-31-speed-23.md).
+SPEED-23, PR #169. D-135. [Numbers](perf/2026-12-31-speed-23.md).
 - The route worker sends the best route as soon as it has it; the other routes and the trade-offs follow. Destination to route on an Edinburgh repeat visit: 1.57 to 1.34 s. The routes found are the same.
+
+## 2026-12-31 (design v3, ready to switch on)
+
+FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-134. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
+- **One design v3**: On the street, on phone and desktop. The Line, Signal, the moment and `/v3-lab` are deleted.
+- **Where each street's facts came from, and when**: "Mapped 2022" beside the slope, the full source on opening, a re-check offered when it's old.
+- **When nothing fits**: "Get as close as you can" sits where GO would be.
+- **When a route starts or ends short of its pin**: dots on the map and in the bar, and "About 100 m at the start isn't checked".
+- **GO says what it can't vouch for**: "278 m unmeasured" or "100 m not checked", inside the button.
+- **Navigation**: the map takes about a third of the screen, up from an eighth. This street and the next show; "Whole way" opens the rest. Bare turns name their street.
+- **Rides** carry a bus in the bar and "About every 15 min" on the board.
+- **Unmeasured ground never turns green**: with reduced motion on, every colour change started a tiny transition, so an unmeasured street could show green for a frame. Both designs fixed.
+- **Arrival times are always UK time**, in navigation and in what you share. Both designs.
+- **"Keep under 4%"** only when the way does; otherwise "Gentler", with its real steepest part. Both designs.
+- **No signal**: the first route after opening now draws. Its code used to load only then.
+- **Setup**: Next stays in sight, and walking aids and prams are in the list. **Search**: results have the sheet to themselves.
+- **Checks**: `scripts/a11y-v3.mjs`, and `DESIGN_V3=1` runs the end-to-end journeys, the older accessibility checks and the screenshots in the new design. `scripts/v3-tour.mjs` takes a still of every screen.
 
 ## 2026-12-31 (quicker search as you type)
 
