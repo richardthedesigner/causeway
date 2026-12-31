@@ -1515,3 +1515,7 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 ## D-133 A name search reads only entries that start with the same letters
 
 2026-12-31, SPEED-31. The search index keeps lists of entry positions by the first one and two letters of each search word and of each run-together name, built once in idle time. A name search reads the union of the list for its first term and the list for all its terms run together, in index order, so results and tie order are unchanged (checked on 4,381 searches). Category searches still read every entry. To undo: loop over `index.entries` in `search` again.
+
+## D-134 The best route is sent before the alternatives and trade-offs
+
+2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.

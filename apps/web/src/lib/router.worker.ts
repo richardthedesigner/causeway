@@ -3,7 +3,7 @@
  * Routing runs on the device, in a worker. The profile (health data) never
  * leaves the phone: it arrives here with each request and is not stored.
  */
-import { addBus, isPackedGraph, unpackGraph, applyCouncilFootways, applyStationAccess, communitySignals, isKnown, refRides, mobilityLabelFor, noteSignals, type Graph, type GraphEdge, type Stretch, type TransitNetwork, type BusNetwork, type CouncilFootways } from "@causeway/graph";
+import { addBus, isPackedGraph, unpackGraph, applyCouncilFootways, applyStationAccess, communitySignals, isKnown, refRides, mobilityLabelFor, noteSignals, type Graph, type GraphEdge, type Stretch, type TransitNetwork, type BusNetwork, type CouncilFootways, type GraphNode } from "@causeway/graph";
 import { applyEdgeStates, applyKeyedStates, edgeUsrns, applyLiveStates, disruptionsMissing, floodsHere, floodStates, heldDisruptions, holdDisruptions, liftOutageStates, mergeLiveStates, NO_DISRUPTIONS_HELD, railDisruptionStates, riverHigh, riverText, stationInfoNotes, usesWalkway, worksStates, type FloodAreas, type HeldDisruptions, type LiftOutage, type WorksObservation } from "@causeway/live";
 import { PRESETS, type Profile } from "@causeway/profile";
 import {
@@ -25,12 +25,13 @@ import {
   toGeoJSON,
   tradeoffs,
   type Conditions,
+  type CostMemo,
   type NavPlan,
   type OnRouteItem,
   type Route,
   type StationNote,
 } from "@causeway/router";
-import type { Check, Place, PlannedRoute, PlanResult, RouteStrip, WorkerRequest, WorkerResponse } from "./plan-types";
+import type { Check, Place, PlannedRoute, PlanResult, RouteStrip, Tradeoff as PlanTradeoff, WorkerRequest, WorkerResponse } from "./plan-types";
 import { parkGates, type GreenspaceFile } from "./greenspace";
 import { addOpenBenches, type OpenBenchesFile } from "./openbenches";
 import { applyNoise, type NoiseFile } from "./noise";
@@ -443,7 +444,11 @@ function planArriving(req: Extract<WorkerRequest, { type: "plan" }>, arriveBy: s
   return { ...result, timing: { arriveBy: target.toISOString(), leaveAt: leave.toISOString(), arriveAt: arrive.toISOString(), spareMin: Math.round(spareS / 60), late: arrive.getTime() > target.getTime() + 60_000 } };
 }
 
-function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
+/**
+ * `early` gets the best route on its own as soon as it is found, with its explanation, before the alternatives and
+ * trade-offs are searched for: the route shows sooner (SPEED-23, D-134). The full result is returned as before.
+ */
+function plan(req: Extract<WorkerRequest, { type: "plan" }>, early?: (r: PlanResult) => void): PlanResult {
   if (!router || !graph) throw new Error("graph not loaded");
   const p = req.profile;
   const c = conditionsOf(req.conditions);
@@ -460,9 +465,12 @@ function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
   let door: { name: string | null; osmId: number; detail: string } | null = null;
   let b = router.snap(req.to.lon, req.to.lat, p, c);
   let alts: Route[] = [];
+  // Only the best route while choosing where to end; the alternatives come once the end is settled.
+  let memo: CostMemo = { edges: new Map(), nodes: new Map() };
+  const firstTo = (end: GraphNode) => router!.alternatives(a, end, p, c, 1, (memo = { edges: new Map(), nodes: new Map() }));
   if (fits) {
     const bd = router.snap(fits.lon, fits.lat, p, c);
-    alts = router.alternatives(a, bd, p, c, 3);
+    alts = firstTo(bd);
     if (alts.length) {
       b = bd;
       door = { name: fits.name, osmId: fits.osmId, detail: fits.verdict.detail };
@@ -473,7 +481,7 @@ function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
   if (!alts.length) {
     for (const g of gates) {
       const bg = router.snap(g.lon, g.lat, p, c);
-      alts = router.alternatives(a, bg, p, c, 3);
+      alts = firstTo(bg);
       if (alts.length) {
         b = bg;
         gate = { park: g.park };
@@ -481,7 +489,7 @@ function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
       }
     }
   }
-  if (!alts.length) alts = router.alternatives(a, b, p, c, 3);
+  if (!alts.length) alts = firstTo(b);
   if (!alts.length) {
     const bw = router.snap(req.to.lon, req.to.lat, PRESETS.walking, c);
     const d = diagnose(router, a, bw, p, PRESETS.walking, c);
@@ -509,55 +517,61 @@ function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
     ...osmNoteItems(osmNotes, coords),
     ...communityOnRoute(r, router!.communitySignals),
   ];
-  const all = alts.map((r, i) => {
-    const pl = toPlanned(r, a, `r${i}`, i === 0 ? "Best for you" : "", best.seconds, c.now, p);
-    pl.onRoute = listFor(r, pl.coords);
-    return pl;
-  });
-  // Different paths can still be the same choice to a person: drop alternatives that match an earlier one on time, distance and steepness.
-  const same = (x: PlannedRoute, y: PlannedRoute) =>
-    Math.abs(x.summary.minutes - y.summary.minutes) < 1.5 &&
-    Math.abs(x.summary.distanceM - y.summary.distanceM) < 150 &&
-    Math.abs(Math.abs(x.summary.worstInclinePct ?? 0) - Math.abs(y.summary.worstInclinePct ?? 0)) < 0.5;
-  const routes = all.filter((r, i) => all.slice(0, i).every((o) => !same(o, r)));
-  // Name alternatives by what makes them different, not by number.
-  const b0 = routes[0]!.summary;
-  for (const r of routes.slice(1)) {
-    const s = r.summary;
-    const setts = (x: typeof s) => (x.surfaceMix["setts"] ?? 0) + (x.surfaceMix["cobbles"] ?? 0);
-    r.label =
-      s.unknownM < b0.unknownM - 50
-        ? "Fewer unknowns"
-        : Math.abs(s.worstInclinePct ?? 0) < Math.abs(b0.worstInclinePct ?? 0) - 0.4
-          ? "Gentler"
-          : setts(s) < setts(b0) - 30
-            ? "Fewer setts"
-            : s.lifts < b0.lifts
-              ? "Fewer lifts"
-              : "Another way";
-  }
-  const seen = new Set<string>();
-  for (const r of routes) {
-    if (seen.has(r.label)) r.label = "Another way";
-    seen.add(r.label);
-  }
+  const finish = (found: Route[], tos: PlanTradeoff[]): PlanResult => {
+    const all = found.map((r, i) => {
+      const pl = toPlanned(r, a, `r${i}`, i === 0 ? "Best for you" : "", best.seconds, c.now, p);
+      pl.onRoute = listFor(r, pl.coords);
+      return pl;
+    });
+    // Different paths can still be the same choice to a person: drop alternatives that match an earlier one on time, distance and steepness.
+    const same = (x: PlannedRoute, y: PlannedRoute) =>
+      Math.abs(x.summary.minutes - y.summary.minutes) < 1.5 &&
+      Math.abs(x.summary.distanceM - y.summary.distanceM) < 150 &&
+      Math.abs(Math.abs(x.summary.worstInclinePct ?? 0) - Math.abs(y.summary.worstInclinePct ?? 0)) < 0.5;
+    const routes = all.filter((r, i) => all.slice(0, i).every((o) => !same(o, r)));
+    // Name alternatives by what makes them different, not by number.
+    const b0 = routes[0]!.summary;
+    for (const r of routes.slice(1)) {
+      const s = r.summary;
+      const setts = (x: typeof s) => (x.surfaceMix["setts"] ?? 0) + (x.surfaceMix["cobbles"] ?? 0);
+      r.label =
+        s.unknownM < b0.unknownM - 50
+          ? "Fewer unknowns"
+          : Math.abs(s.worstInclinePct ?? 0) < Math.abs(b0.worstInclinePct ?? 0) - 0.4
+            ? "Gentler"
+            : setts(s) < setts(b0) - 30
+              ? "Fewer setts"
+              : s.lifts < b0.lifts
+                ? "Fewer lifts"
+                : "Another way";
+    }
+    const seen = new Set<string>();
+    for (const r of routes) {
+      if (seen.has(r.label)) r.label = "Another way";
+      seen.add(r.label);
+    }
+    return {
+      status: "ok",
+      routes,
+      headline: ex.headline,
+      // Live states, the river, alerts, gusts and mappers' notes are in each route's "On this route" list now (D-067).
+      notes: ex.notes,
+      avoided: ex.avoided.slice(0, 4).map((x) => ({ name: x.name, detail: x.reason.detail })),
+      tradeoffs: tos,
+      entrances,
+      door,
+      gate,
+    };
+  };
+  // The best route goes out now; the alternatives carry on from it, with the costs already worked out.
+  if (early) early(finish([best], []));
+  alts = router.alternatives(a, b, p, c, 3, memo, best);
   const tos = tradeoffs(router, best, a, b, p, c).map((t) => {
     const route = t.route ? toPlanned(t.route, a, `t-${t.id}`, t.label, best.seconds, c.now, p) : null;
     if (route && t.route) route.onRoute = listFor(t.route, route.coords);
     return { id: t.id, label: t.label, message: t.message, route };
   });
-  return {
-    status: "ok",
-    routes,
-    headline: ex.headline,
-    // Live states, the river, alerts, gusts and mappers' notes are in each route's "On this route" list now (D-067).
-    notes: ex.notes,
-    avoided: ex.avoided.slice(0, 4).map((x) => ({ name: x.name, detail: x.reason.detail })),
-    tradeoffs: tos,
-    entrances,
-    door,
-    gate,
-  };
+  return finish(alts, tos);
 }
 
 /** Quick verdicts for places you've been before: one search each, no alternatives or explanations. */
@@ -638,7 +652,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
         missing: disruptionsMissing(m.disruptions),
       });
     }
-    else if (m.type === "plan") post({ type: "plan", id: m.id, result: m.arriveBy ? planArriving(m, m.arriveBy) : plan(m) });
+    else if (m.type === "plan") post({ type: "plan", id: m.id, result: m.arriveBy ? planArriving(m, m.arriveBy) : plan(m, (r) => post({ type: "plan", id: m.id, result: r, early: true })) });
     else if (m.type === "check") post({ type: "check", id: m.id, checks: check(m) });
     else if (m.type === "fits") post({ type: "fits", id: m.id, fits: fits(m) });
   } catch (err) {

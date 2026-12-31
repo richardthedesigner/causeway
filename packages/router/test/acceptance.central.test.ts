@@ -70,3 +70,18 @@ describe("rest stops", () => {
     expect(more!.message).toMatch(/Longest stretch without a bench \d+ m instead of \d+ m/);
   });
 });
+
+describe("alternatives carried on from the best route (SPEED-23)", () => {
+  it("finds the same routes as one call with k = 3", () => {
+    const p = PRESETS["manual-wheelchair"];
+    const key = (rs: { cost: number; steps: { edge: { id: number } }[] }[]) => JSON.stringify(rs.map((r) => [r.cost, r.steps.map((s) => s.edge.id)]));
+    for (const j of EDINBURGH_CENTRAL_JOURNEYS.slice(0, 4)) {
+      const a = router.snap(j.from.lon, j.from.lat, p);
+      const b = router.snap(j.to.lon, j.to.lat, p);
+      const memo = { edges: new Map(), nodes: new Map() };
+      const first = router.alternatives(a, b, p, DRY, 1, memo);
+      expect(first).toHaveLength(1);
+      expect(key(router.alternatives(a, b, p, DRY, 3, memo, first[0]))).toBe(key(router.alternatives(a, b, p, DRY, 3)));
+    }
+  });
+});

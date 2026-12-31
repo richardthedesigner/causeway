@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (the best route first)
+
+SPEED-23, PR #169. D-134. [Numbers](perf/2026-12-31-speed-23.md).
+- The route worker sends the best route as soon as it has it; the other routes and the trade-offs follow. Destination to route on an Edinburgh repeat visit: 1.57 to 1.34 s. The routes found are the same.
+
 ## 2026-12-31 (quicker search as you type)
 
 SPEED-31, PR #168. D-133. [Numbers](perf/2026-12-31-speed-31.md).

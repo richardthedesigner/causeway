@@ -204,7 +204,8 @@ export type WorkerResponse =
    * `lines`: line closures in force now, in TfL's words. `liftsFailed`, `missing`: which feeds didn't answer this time (D-061).
    */
   | { type: "live"; applied: number; limited: number; lines: string[]; fetchedAt: string; liftsFailed: boolean; missing: "both" | "stations" | "lines" | null }
-  | { type: "plan"; id: number; result: PlanResult }
+  /** `early`: the best route alone, sent before the alternatives and trade-offs; the full result follows with the same id (SPEED-23). */
+  | { type: "plan"; id: number; result: PlanResult; early?: boolean }
   | { type: "check"; id: number; checks: Check[] }
   | { type: "fits"; id: number; fits: { key: string; minutes: number | null }[] };
 
