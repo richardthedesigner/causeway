@@ -9,6 +9,7 @@
  *   pnpm web:build && pnpm screenshots            check against the baselines
  *   pnpm web:build && pnpm screenshots --update   rewrite the baselines
  *   pnpm screenshots --only=route                 just the screens whose name has "route"
+ *   pnpm screenshots --only=light.phone           just that look and size
  * Captures are made steady: every feed is cut off (so each screen shows its
  * fallback), the clock is fixed, animations are off, navigation's preview
  * walk is held still, and the saved city is Edinburgh. A pixel counts as
@@ -38,6 +39,9 @@ const SIZES = [
 ];
 const WITH_MAP = new Set(["map", "route"]);
 const NO_MAP = ".maplibregl-canvas, .maplibregl-marker, .maplibregl-ctrl-attrib { visibility: hidden !important }";
+// "What's there" opens over the route sheet, scrolled to facts from the live data (toilet opening hours). They change with
+// every weekly refresh and aren't what this screen is for, so the sheet behind is hidden (STAB-33).
+const NO_SHEET = "[data-vaul-drawer] { visibility: hidden !important }";
 const STILL = "*, *::before, *::after { animation: none !important; transition: none !important; caret-color: transparent !important; scroll-behavior: auto !important }";
 
 const server = await serveOut();
@@ -89,7 +93,7 @@ async function shoot(page, name, scheme, size) {
   if (only && !id.includes(only)) return;
   seen.add(id);
   await page.waitForTimeout(800);
-  const hide = WITH_MAP.has(name) ? null : await page.addStyleTag({ content: NO_MAP });
+  const hide = WITH_MAP.has(name) ? null : await page.addStyleTag({ content: name === "whats-there" ? NO_MAP + NO_SHEET : NO_MAP });
   const png = await page.screenshot({ animations: "disabled", caret: "hide" });
   await hide?.evaluate((el) => el.remove());
   const file = join(ROOT, `${id}.png`);
@@ -143,6 +147,8 @@ async function open(scheme, size) {
 checker = await (await browser.newContext()).newPage();
 for (const size of SIZES) {
   for (const scheme of size.schemes) {
+    // --only=route.light.phone, or any name with a size in it, skips the other sizes.
+    if (only?.includes(".") && !`${only}$`.includes(`${scheme}.${size.id}$`)) continue;
     console.log(`${scheme} / ${size.id}`);
     let page = await open(scheme, size);
     await page.waitForTimeout(1500);
