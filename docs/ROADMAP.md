@@ -436,6 +436,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | UPD-07 | Data refresh workflow on Node 24 | S | later | done (2026-12-31) | Claude | `.github/workflows/data-refresh.yml` moved from 22 to 24 |
 | UPD-08 | The December grouped updates: 28 npm packages (#153) and the GitHub Actions (#92), and the fault a newer axe-core found: the "Routes are for" row's spoken name didn't match its visible words | S | now | done (2026-12-31) | Claude | The row's visible words are now its name (WCAG 2.5.3) |
 | UPD-09 | TypeScript 7 (#151) | S | now | done (2026-12-31) | Claude | Dropped `baseUrl`, which 7 removes. The type check takes under a second. `next build` and knip work with it |
+| UPD-10 | The data refresh's Python packages: DuckDB 2, osmium 4.4, pyshp 3.2 (#161) | S | now | done (2026-12-31) | Claude | DuckDB 2 refuses the old `->` lambda, so `overture-places.py` would have failed at the next refresh and lost the Overture places. It now uses `lambda`, which both versions take. No pull request check runs these scripts |
 
 ## Deployment and release
 
@@ -485,7 +486,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
-- 2026-12-31: STAB-35, UPD-07, UPD-08 and UPD-09 done in PR #162: one unreachable download no longer stops the data refresh; December's dependency updates in one go, TypeScript 7, and the refresh on Node 24. A newer axe-core found the "Routes are for" row spoken differently from what it shows; fixed.
+- 2026-12-31: STAB-35 and UPD-07 to UPD-10 done in PR #162: one unreachable download no longer stops the data refresh; December's dependency updates in one go, TypeScript 7, DuckDB 2, and the refresh on Node 24. A newer axe-core found the "Routes are for" row spoken differently from what it shows; fixed.
 - 2026-12-31: FEAT-108 and FEAT-109 done in PR #155. The type is served from our own site (D-128), so the iOS app keeps it with no signal and Google no longer sees visits. The iOS app keeps guiding with the screen locked, speaks through iOS and shows the next turn on the lock screen and in the Dynamic Island (D-127). Added FEAT-113.
 - 2026-12-31: SPEED-28 dropped: sending the map's footway network after "ready" saved under 0.1 s (inside the noise) and drew the map 0.4 to 0.8 s later. SPEED-26 promoted to Now.
 - 2026-12-31: STAB-29, STAB-32, STAB-33, STAB-34 and SEC-29 done in PR #157 (D-126): `main` had been red since 14 December on two screenshots, one out of date and one showing live opening hours. The weekly refresh now starts its own checks. All open dependency advisories cleared.
