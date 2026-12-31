@@ -53,9 +53,10 @@ The next five things to pick up, in order.
 
 0. **FEAT-84**: Richard looks at design v3 across the app, Jonny critiques it; then the flag defaults on.
 1. **SPEED-14**: draw Edinburgh's map sooner after the search index, now that the base map's download is small.
-2. **SPEED-32**: draw the route sooner once the worker sends it (the page's share of "destination to route").
+2. **SPEED-33**: build the first search's word lists off the page, so typing never freezes it.
 3. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
 4. **SPEED-12**: measure on a real mid-range Android and a real CDN.
+5. **SPEED-34**: hand the footpath network to the map without a 1 s freeze.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
@@ -420,7 +421,9 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SPEED-29 | Make the search index cheaper to read on the page: it is unpacked on the main thread after the graph | M | now | done (2026-12-31) | Claude | PR #165, D-131. Search words built on first use and in idle time: index build 190 to 50 ms, identical words. Largest paint unchanged: it is the home panel, not the place list (SPEED-30). [Numbers](perf/2026-12-31-speed-29.md) |
 | SPEED-30 | Paint the home panel sooner after the route engine is ready: about 1 s passed between them on a repeat visit, and the panel is the largest paint | M | now | done (2026-12-31) | Claude | PR #167, D-132. The map now gets the footpath network one frame after the panel paints: largest paint 2.74 to 1.80 s, map and routes unchanged. [Numbers](perf/2026-12-31-speed-30.md) |
 | SPEED-31 | Make each letter typed in "Where to?" cheaper: every letter scanned all 68,721 Edinburgh entries | M | now | done (2026-12-31) | Claude | PR #168, D-133. Name searches read only entries starting with the same letters: 4.5 to 1.0 ms a search on average, identical results on 4,381 searches. [Numbers](perf/2026-12-31-speed-31.md) |
-| SPEED-32 | Draw the route sooner once the worker sends it: on a repeat visit the page is busy for about 1.3 s between choosing the destination and the route showing. Profile with `PROFILE=` and `--debug` long frames | M | now | doing (2026-12-31, claude/project-thread-45y5ji) | Claude | Found doing SPEED-23. [Numbers](perf/2026-12-31-speed-23.md) |
+| SPEED-32 | Draw the route sooner once the worker sends it: on a repeat visit the page is busy for about 1.3 s between choosing the destination and the route showing. Profile with `PROFILE=` and `--debug` long frames | M | now | done (2026-12-31) | Claude | PR #172, D-136. Most of the busy time was the first search setting up, not drawing. [Numbers](perf/2026-12-31-speed-32.md) |
+| SPEED-33 | The first search still freezes the page for about 0.65 s on a slow phone: its words and letter lists are built on the page while the map draws. Build them in a worker, or ship the letter lists with the index | M | next | open | | Found doing SPEED-32. [Numbers](perf/2026-12-31-speed-32.md) |
+| SPEED-34 | Handing the footpath network to the map freezes the page for about 1 s on a slow phone (34,500 lines copied to MapLibre's worker). A blob URL avoided the freeze but drew the map 1.5 to 2.5 s later. Try vector tiles of the network built with the city, or splitting it by area | M | next | open | | Found doing SPEED-32. [Numbers](perf/2026-12-31-speed-32.md) |
 | SPEED-21 | `pnpm e2e` covers a reload with the network cut, under the service worker (it registers only on https, so the check registers it itself) | S | next | todo | Claude | Found doing SPEED-19; STAB-08 said it wasn't covered. Checked by hand in PR #117 |
 | SPEED-16 | The route request waits about 1 s after choosing a destination, for the phone's position on a main thread busy repainting the map | S | later | todo | Claude | SPEED-10. Check whether the position callback or the map frames are the cost on a real phone (SPEED-12) first |
 | SPEED-17 | Trim the v3 display face: Bricolage ships with all three axes (132 KB Latin, 54 KB Latin Extended). Weight and width only is 78 KB; a cut to the weights and glyphs v3 uses would be less | S | later | todo | Claude | Found doing FEAT-65. Only fetched on a v3 surface. Decide once FEAT-68 shows which weights, widths and optical sizes are used |
@@ -500,6 +503,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 
 Newest first. One line per change: date, ID, what happened, link.
 - 2026-12-31: SPEED-23 done in PR #169 (D-135): the best route is sent before the alternatives and trade-offs, destination to route 1.57 to 1.34 s. SPEED-32 added.
+- 2026-12-31: SPEED-32 done in PR #172 (D-136): the search warm-up finishes before people type, and the footpath network goes to the map once. The freeze when typing a destination falls by about a third, the route shows about 0.1 s sooner. SPEED-33 and SPEED-34 added.
 - 2026-12-31: STAB-38 done in PR #170: with BBBike down, the refresh had dropped every bus stop's shelter and seat facts in Edinburgh. Caught before merging (PR #166); stops now keep the facts they had, and the guard counts them. Added STAB-39.
 - 2026-12-31: FEAT-95, FEAT-99, FEAT-72, FEAT-75, FEAT-114, SMALL-31 and SMALL-34 done, and FEAT-84's critique with its fixes, in PR #154 (D-134). One design v3 on phone and desktop; every measured street says who from and when; the first route opens with no signal; UK arrival times and an honest "Gentler" fixed for both designs. Four fresh critics; last scores 7 beside the benchmarks, 8 recognisable, 8 idea in the visuals, 7 free of slop, 9 specific. The flag waits for Richard. Added FEAT-114 to FEAT-119.
 - 2026-12-31: SPEED-31 done in PR #168 (D-133): name searches read only entries that start with the same letters, 4.5 to 1.0 ms a search, identical results.

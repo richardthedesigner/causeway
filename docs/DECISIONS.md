@@ -1536,3 +1536,11 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 ## D-135 The best route is sent before the alternatives and trade-offs
 
 2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.
+
+## D-136 The search warm-up runs in short slices, and the footpath network is sent to the map once
+
+2026-12-31, SPEED-32. Profiling the repeat-visit journey showed most of the page's busy time between choosing a destination and the route was the first search, not drawing: 0.5 to 0.8 s building every entry's words and the letter lists. The idle-time warm-up (D-131, D-133) should have done that already, but while MapLibre draws tiles there are almost no idle moments, so it had barely started. It now begins at the first idle moment (or after 200 ms) and carries on with ordinary 30 ms tasks, short enough not to hold up a tap. Tested against waiting for idle with a timeout, which still left the work undone.
+
+The footpath network is now coloured by a `match` style rule on each line's slope band instead of a colour stored on every line, and handed to MapLibre only when the network itself changes, so a theme or slopes change restyles without resending it. Handing it over as a blob URL was tried and dropped: it avoided the 1 s main-thread copy but drew the map 1.5 to 2.5 s later. That copy is SPEED-34.
+
+Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line colour in `MapView`.

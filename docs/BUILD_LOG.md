@@ -3,6 +3,12 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (typing a destination freezes less)
+
+SPEED-32, PR #172. D-136. [Numbers](perf/2026-12-31-speed-32.md).
+- The search warm-up no longer waits for idle moments, which a drawing map never leaves; it runs in 30 ms slices. The freeze when typing a destination on an Edinburgh repeat visit: about 1.05 to 0.65 s (classic), 0.86 to 0.65 s (design v3). Destination to route about 0.1 s sooner in both.
+- The footpath network goes to the map once per network and is coloured by a style rule, so a theme or slopes change no longer resends 34,500 lines. The map looks the same.
+
 ## 2026-12-31 (the best route first)
 
 SPEED-23, PR #169. D-135. [Numbers](perf/2026-12-31-speed-23.md).

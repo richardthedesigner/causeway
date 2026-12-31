@@ -255,6 +255,7 @@ async function run(browser, server, city) {
   if (WARM) await prime(context, server, city);
   server.sent.clear();
   const page = await context.newPage();
+  if (DEBUG) page.on("console", (m) => m.text().startsWith("[perf]") && console.log("  page:", m.text()));
   const cdp = await context.newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: CPU });
   if (NETWORK !== "none") await cdp.send("Network.emulateNetworkConditions", { offline: false, ...NETWORKS[NETWORK] });
@@ -304,7 +305,7 @@ async function run(browser, server, city) {
   const drawn = r.frames.find(([t, n]) => r.baseEnd !== null && t >= r.baseEnd && n >= DRAWN_CALLS);
   if (DEBUG) console.log(`  base map ${r.baseStart?.toFixed(0)} to ${r.baseEnd?.toFixed(0)} ms; ready ${r.ready?.toFixed(0)}; frames:`, r.frames.slice(0, 40).map(([t, n]) => `${t.toFixed(0)}:${n}`).join(" "));
   // Which files landed when, so the order of downloads before "ready" can be checked (SPEED-08).
-  if (DEBUG) for (const f of r.loaf ?? []) if (f.t < (r.paint?.lcp ?? 0) + 50) console.log(`  long frame ${f.t.toFixed(0)} +${f.d.toFixed(0)} ms (render ${f.render.toFixed(0)}, style ${f.style.toFixed(0)}):`, f.scripts.map((x) => `${x.inv} ${x.fn}@${x.url} ${x.d}`).join("; "));
+  if (DEBUG) for (const f of r.loaf ?? []) if (f.t < (r.paint?.lcp ?? 0) + 8000) console.log(`  long frame ${f.t.toFixed(0)} +${f.d.toFixed(0)} ms (render ${f.render.toFixed(0)}, style ${f.style.toFixed(0)}):`, f.scripts.map((x) => `${x.inv} ${x.fn}@${x.url} ${x.d}`).join("; "));
   if (DEBUG) console.log("  largest paint:", r.paint?.lcp?.toFixed(0), "ms", r.paint?.lcpEl);
   if (DEBUG) console.log("  files:", finished.sort((a, b) => a.end - b.end).map((f) => `${(f.start - r.origin).toFixed(0)}-${(f.end - r.origin).toFixed(0)}:${f.path}`).join(" "));
   // The router worker's data: the graph and what joins it. After the last of it lands, the worker unzips,
