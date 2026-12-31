@@ -165,6 +165,8 @@ export interface SetupChoice {
   preset: MobilityPreset;
   name: string;
   favourite: boolean;
+  /** Limits changed while setting up, over the type's own (FEAT-119). */
+  limits?: Partial<Profile>;
 }
 
 /**
@@ -173,7 +175,7 @@ export interface SetupChoice {
  */
 export function withSetup(state: DeviceState, choice: SetupChoice, id: string): DeviceState {
   const name = choice.name.replace(/\s+/g, " ").trim();
-  const device = savedDevice(id, name, choice.preset, {}, choice.favourite);
+  const device = savedDevice(id, name, choice.preset, choice.limits ?? {}, choice.favourite);
   return { devices: state.fresh ? [device] : [...state.devices, device], activeId: id };
 }
 

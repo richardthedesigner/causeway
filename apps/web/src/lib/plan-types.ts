@@ -41,6 +41,8 @@ export interface PlannedRoute {
   summary: RouteSummary;
   elevation: { d: number; z: number | null }[];
   segments: string[];
+  /** For a way that's quicker or better known than the first: what put it second, "is steeper" (FEAT-115). */
+  behind?: string | null;
   minutesExtra: number;
   /** Seconds to allow for its rides' waits beyond the average, when arriving by a time (D-114). 0 with no rides. */
   spareS: number;
@@ -50,8 +52,8 @@ export interface PlannedRoute {
   rides: { coords: [number, number][]; label: string }[];
   /** Rides a train (Underground, DLR): the TfL disruption feeds matter to this route (D-061). */
   train: boolean;
-  /** Bus legs, for the departures line: stop, route, buses an hour now (timetable). */
-  busLegs: { stopId: string; stopName: string; route: string; headsign: string | null; perHour: number }[];
+  /** Bus legs, for the departures line: stop, route, buses an hour now (timetable), and whole minutes from setting off to reaching the stop. */
+  busLegs: { stopId: string; stopName: string; route: string; headsign: string | null; perHour: number; minutesIn: number }[];
   /** Tube legs, for crowding (DATA-40): the station's NaPTAN id, and minutes from leaving to reaching it. */
   tubeLegs: { naptan: string; station: string; line: string; minutesIn: number }[];
   /** Where the data is missing, by street, so the user can judge it. */

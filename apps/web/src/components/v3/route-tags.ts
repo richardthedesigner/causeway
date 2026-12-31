@@ -15,7 +15,7 @@
 import { stoneImage } from "./stone-image";
 import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import { halfway, lineBoxes, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
+import { halfway, lineBoxes, lineLength, placeTags, pointAt, standBeside, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
 import type { StreetBand } from "@/lib/street-bands";
 import { easeOut, stoneTarget } from "./stone-place";
 import styles from "./route-tags.module.css";
@@ -105,7 +105,8 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
   let toilets: Tag[] = [];
   /** The band lit from the list (FEAT-74): its tag goes first and is marked. */
   let lit: string | null = null;
-  let stone: { el: HTMLElement; at: LonLat; band: string | null } | null = null;
+  /** `on`: the stretch it stands for, null at the end of a way that fits. `side`: where it last stood beside a short one. */
+  let stone: { el: HTMLElement; pointer: HTMLElement; at: LonLat; band: string | null; on: LonLat[] | null; side: number | null } | null = null;
   let ends: LonLat[] = [];
   /** The route's lines: no tag sits over them (FEAT-98). */
   let lines: LonLat[][] = [];
@@ -119,6 +120,12 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       t.w = t.el.offsetWidth;
       t.h = t.el.offsetHeight;
     }
+  };
+
+  /** A stretch's length on screen. */
+  const pixels = (l: LonLat[]) => {
+    const pts = l.map((q) => m.project(q));
+    return pts.reduce((sum, q, i) => (i ? sum + Math.hypot(q.x - pts[i - 1]!.x, q.y - pts[i - 1]!.y) : 0), 0);
   };
 
   const layout = () => {
@@ -151,7 +158,19 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const p = m.project(stone.at);
       // The stone sits on its stretch, its base on the line, so the stretch still shows under it. Tags keep clear of where
       // it rests, so none moves while it walks there.
-      const box = { x: p.x - w / 2, y: p.y - h * 0.94, w, h };
+      const over = { x: p.x - w / 2, y: p.y - h * 0.94, w, h };
+      let box = over;
+      // A stretch shorter than the stone would vanish under it: the stone stands beside it and points (FEAT-118).
+      const beside = stone.on !== null && pixels(stone.on) < w * 1.25;
+      if (beside) {
+        const stand = standBeside(p, { w, h }, line, keep, view, stone.side);
+        stone.side = stand.side;
+        box = stand.box;
+        const [cx, cy] = [box.x + w / 2, box.y + h / 2];
+        stone.pointer.style.width = `${Math.round(Math.hypot(p.x - cx, p.y - cy))}px`;
+        stone.pointer.style.transform = `translate(${cx.toFixed(1)}px, ${(cy - 1.5).toFixed(1)}px) rotate(${Math.atan2(p.y - cy, p.x - cx).toFixed(4)}rad)`;
+        keep.push({ x: p.x - 8, y: p.y - 8, w: 16, h: 16 });
+      }
       stone.el.style.width = `${w}px`;
       stone.el.style.height = `${h}px`;
       let shown = box;
@@ -161,23 +180,29 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
         if (here) {
           const q = m.project(here);
           const hop = t > 0 && t < 1 ? Math.abs(Math.sin((Math.PI * (performance.now() - walk.start)) / HOP_MS)) * HOP_PX : 0;
-          shown = { ...box, x: q.x - w / 2, y: q.y - h * 0.94 - hop };
+          // Its last steps leave the line for the place it stands.
+          const aside = Math.max(0, Math.min(1, (t - 0.8) / 0.2));
+          shown = { ...box, x: q.x - w / 2 + (box.x - over.x) * aside, y: q.y - h * 0.94 - hop + (box.y - over.y) * aside };
         }
         progress = Math.max(0, t);
         if (t >= 1) walk = null;
       }
       stone.el.style.transform = `translate(${Math.round(shown.x)}px, ${Math.round(shown.y)}px)`;
+      if (beside && !walk) stone.pointer.dataset.shown = "";
+      else delete stone.pointer.dataset.shown;
       keep.push(box);
       stoneBox = box;
     }
     const zoomed = m.getZoom() >= MIN_ZOOM;
-    const items: TagItem[] = zoomed
-      ? tags.filter((t) => !t.minor || t.key === lit).map((t) => {
+    // The street that decides it is named at any zoom (FEAT-118).
+    const decides = (t: Tag) => stone !== null && stone.on !== null && t.key === stone.band;
+    const items: TagItem[] = tags
+        .filter((t) => (zoomed ? !t.minor || t.key === lit : decides(t)))
+        .map((t) => {
           const p = m.project(t.at);
           // The stone's own stretch: its tag sits beside the stone, which sits on the stretch.
-          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : t.key === "end" ? { around: { x: p.x - PIN, y: p.y - PIN, w: PIN * 2, h: PIN * 2 } } : {}) };
-        })
-      : [];
+          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : decides(t) ? 3000 : t.priority, must: decides(t), ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : t.key === "end" ? { around: { x: p.x - PIN, y: p.y - PIN, w: PIN * 2, h: PIN * 2 } } : {}) };
+        });
     // Ordinary streets keep off the line; the destination, what's in the way, unmeasured ground and the lit band may
     // cross it rather than go missing.
     const placed = placeTags(items, keep, view, (view.w >= 768 ? BUDGET.wide : BUDGET.phone) + 1 + (lit ? 1 : 0), { boxes: line, yieldFrom: 800 });
@@ -282,8 +307,10 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const file = stoneImage(verdict, 76);
       Object.assign(img, { sizes: file.sizes, srcset: file.srcSet, src: file.src });
       el.append(img);
-      stone = { el, at: stoneAt, band: verdict === "fits" ? "end" : `band-${target}` };
-      layer.append(el);
+      const pointer = document.createElement("div");
+      pointer.className = styles.pointer!;
+      stone = { el, pointer, at: stoneAt, band: verdict === "fits" ? "end" : `band-${target}`, on: verdict === "fits" ? null : (sb!.coords ?? []), side: null };
+      layer.append(pointer, el);
       el.dataset.shown = "";
     }
     for (const t of tags) layer.append(t.el);

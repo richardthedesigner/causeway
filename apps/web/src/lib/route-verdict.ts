@@ -78,9 +78,11 @@ export function unfoldedSentence(result: PlanResult, route?: MomentRoute | null,
  */
 export function noteLine(result: PlanResult, route?: MomentRoute | null): string | null {
   if (result.status !== "ok") return null;
-  const a = result.avoided[0];
   const best = result.routes[0];
   const r = pick(result, route);
+  // A street the way also uses isn't one it goes round: part of it is, and saying so reads as a mistake.
+  const used = new Set((r?.streetBands ?? []).flatMap((b) => b.names ?? [b.name]));
+  const a = result.avoided.find((x) => !used.has(x.name));
   if (!a || !best || !r || r.id !== best.id) return null;
   return `Goes round ${a.name}, ${a.detail}.${r.minutesExtra > 0 ? ` Adds ${r.minutesExtra} min.` : ""}`;
 }

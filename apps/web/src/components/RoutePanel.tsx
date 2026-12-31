@@ -1,11 +1,11 @@
 "use client";
 import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, Database, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
 import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
-import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
+import { distanceUnit, formatDistance, needsWheelchairSpace, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BusDepartures } from "@/components/BusDepartures";
+import { BusDepartures, useNextBuses } from "@/components/BusDepartures";
 import { TubeCrowding } from "@/components/TubeCrowding";
 import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
@@ -146,6 +146,8 @@ export function RoutePanel(props: Props) {
   const dist = (m: number) => formatDistance(m, unit);
   const all: PlannedRoute[] = result?.status === "ok" ? [...result.routes, ...result.tradeoffs.flatMap((t) => (t.route ? [t.route] : []))] : [];
   const sel = all.find((r) => r.id === selectedId) ?? (result?.status === "ok" ? result.routes[0] : undefined);
+  const busesLive = props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now";
+  const nextBuses = useNextBuses(sel?.busLegs ?? [], busesLive);
   // Arriving by a time (WIN-05, D-114): when to leave, for the route on show.
   const timing = result?.status === "ok" && result.timing && sel ? timingFor(result.timing, sel.summary.minutes, sel.spareS) : null;
   const timed = timing ? timingWords(timing, leaveLabel(new Date(timing.leaveAt)) === "now") : null;
@@ -264,7 +266,10 @@ export function RoutePanel(props: Props) {
           when={props.when}
           arrive={result.status === "ok" && sel ? (timed ? timed.head : `Arrive about ${ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000))}`) : null}
           onReportWhatsThere={props.onReportWhatsThere}
-          others={others.map((o) => ({ id: o.r.id, title: o.title || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit), verdict: o.r.summary.verdict }))}
+          nextBuses={nextBuses}
+          wheelchair={needsWheelchairSpace(profile)}
+          comfortPct={profile.comfortInclinePct}
+          others={others.map((o) => ({ behind: o.r.behind ?? null, id: o.r.id, title: o.title || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit), verdict: o.r.summary.verdict }))}
           onSelect={onSelect}
           lines={
             result.status === "ok" && sel ? (
@@ -556,7 +561,7 @@ export function RoutePanel(props: Props) {
               <ElevationChart data={sel.elevation} worstPct={sel.summary.worstInclinePct} unit={unit} />
             </Section>
 
-            <BusDepartures legs={sel.busLegs} live={props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now"} />
+            <BusDepartures legs={sel.busLegs} live={busesLive} next={nextBuses} />
 
             <TubeCrowding legs={sel.tubeLegs ?? []} leaveAt={conditions.leaveAt ?? null} live={leaveLabel(conditions.leaveAt ?? null) === "now"} />
 

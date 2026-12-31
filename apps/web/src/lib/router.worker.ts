@@ -29,6 +29,7 @@ import {
   type OnRouteItem,
   type Route,
   type StationNote,
+  whyFirst,
 } from "@causeway/router";
 import type { Check, Place, PlannedRoute, PlanResult, RouteStrip, WorkerRequest, WorkerResponse } from "./plan-types";
 import { parkGates, type GreenspaceFile } from "./greenspace";
@@ -268,13 +269,7 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
   const unknowns = [...byName.entries()]
     .map(([name, v]) => ({ name, m: Math.round(v.m), what: [...v.what].join(", "), lon: v.at[0], lat: v.at[1], attrs: [...v.attrs].map(([attr, detail]) => ({ attr, detail })) }))
     .sort((a, b) => b.m - a.m);
-  const busLegs = r.steps
-    .filter((s) => s.forward && s.edge.kind === "board" && s.edge.service?.mode === "bus")
-    .map((s) => {
-      const sv = s.edge.service!;
-      const w = busWait(sv.perHour, now);
-      return { stopId: sv.stopId ?? "", stopName: (s.edge.name ?? "").split(", ")[0]!, route: sv.route, headsign: sv.headsign, perHour: w?.perHour ?? 0 };
-    });
+  const busLegs: PlannedRoute["busLegs"] = [];
   // Tube legs, for "usually busy" and a quieter time (DATA-40). TfL's crowding covers the Tube, not the DLR.
   const tubeLegs: PlannedRoute["tubeLegs"] = [];
   let secondsIn = 0;
@@ -283,6 +278,10 @@ function toPlanned(r: Route, start: Parameters<typeof elevationProfile>[1], id: 
     if (s.forward && s.edge.kind === "board" && !s.edge.service && kind === "board" && line && line !== "dlr" && station?.startsWith("940G")) {
       const [stationName = "", ...rest] = (s.edge.name ?? "").split(", ");
       tubeLegs.push({ naptan: station, station: stationName, line: rest.join(", ").replace(/ towards .*/, "") || line, minutesIn: Math.round(secondsIn / 60) });
+    }
+    if (s.forward && s.edge.kind === "board" && s.edge.service?.mode === "bus") {
+      const sv = s.edge.service;
+      busLegs.push({ stopId: sv.stopId ?? "", stopName: (s.edge.name ?? "").split(", ")[0]!, route: sv.route, headsign: sv.headsign, perHour: busWait(sv.perHour, now)?.perHour ?? 0, minutesIn: Math.ceil(secondsIn / 60) });
     }
     secondsIn += s.eval.seconds + s.nodeEval.seconds;
   }
@@ -541,9 +540,17 @@ function plan(req: Extract<WorkerRequest, { type: "plan" }>): PlanResult {
     if (seen.has(r.label)) r.label = "Another way";
     seen.add(r.label);
   }
+  // Why this one leads when another on show is quicker or has fewer unknowns (FEAT-115).
+  const leads = (r: PlannedRoute, raw: Route) => {
+    if (Math.round(r.summary.minutes) < Math.round(b0.minutes) || r.summary.unknownM < b0.unknownM - 20) r.behind = whyFirst(best, raw);
+  };
+  for (const r of routes.slice(1)) leads(r, alts[all.indexOf(r)]!);
   const tos = tradeoffs(router, best, a, b, p, c).map((t) => {
     const route = t.route ? toPlanned(t.route, a, `t-${t.id}`, t.label, best.seconds, c.now, p) : null;
-    if (route && t.route) route.onRoute = listFor(t.route, route.coords);
+    if (route && t.route) {
+      route.onRoute = listFor(t.route, route.coords);
+      leads(route, t.route);
+    }
     return { id: t.id, label: t.label, message: t.message, route };
   });
   return {

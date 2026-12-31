@@ -6,13 +6,12 @@ import type { PlannedRoute } from "@/lib/plan-types";
 
 const REFRESH_MS = 30_000;
 
-/**
- * The buses on the chosen route: how often they run now (timetable), and in
- * London the next live departures from TfL. Live times are shown as live;
- * timetable frequencies never pretend to be.
- */
-export function BusDepartures({ legs, live }: { legs: PlannedRoute["busLegs"]; live: boolean }) {
-  const [next, setNext] = useState<Record<string, number[] | "failed">>({});
+/** The next departures by "stop:route", in minutes from now, or that TfL didn't answer. */
+export type NextBuses = Record<string, number[] | "failed">;
+
+/** Live departures for these legs, asked again every half minute while `live`. Empty until TfL answers. */
+export function useNextBuses(legs: PlannedRoute["busLegs"], live: boolean): NextBuses {
+  const [next, setNext] = useState<NextBuses>({});
   const key = legs.map((l) => `${l.stopId}:${l.route}`).join("|");
   useEffect(() => {
     setNext({});
@@ -31,6 +30,15 @@ export function BusDepartures({ legs, live }: { legs: PlannedRoute["busLegs"]; l
       clearInterval(t);
     };
   }, [key, live]); // eslint-disable-line react-hooks/exhaustive-deps
+  return next;
+}
+
+/**
+ * The buses on the chosen route: how often they run now (timetable), and in
+ * London the next live departures from TfL. Live times are shown as live;
+ * timetable frequencies never pretend to be.
+ */
+export function BusDepartures({ legs, live, next }: { legs: PlannedRoute["busLegs"]; live: boolean; next: NextBuses }) {
   if (!legs.length) return null;
   return (
     <section aria-labelledby="bus-h" className="grid min-w-0 gap-2 [overflow-wrap:anywhere]">

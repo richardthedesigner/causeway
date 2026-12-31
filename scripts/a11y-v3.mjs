@@ -88,6 +88,9 @@ for (const j of JOURNEYS) {
     checks[`route ${j.word} ${scheme}`] = async (name) => {
       const page = await route(j, { colorScheme: scheme });
       const problems = [];
+      // Short, easy streets share a row (FEAT-117): it says so folded, and opens to every street from the keyboard.
+      const folded = page.locator(`${WAY} button[aria-expanded=false]`);
+      const rows = page.locator(`${WAY} > li`);
       await axe(page, `${name}, at rest`);
       const way = await page.evaluate((sel) => {
         // What a screen reader hears: the text outside anything aria-hidden.
@@ -106,12 +109,19 @@ for (const j of JOURNEYS) {
       if (!way.items.length) problems.push("no streets");
       const source = "( (Mapped|Council record|Surveyed|Reported|Seen in photos|From other map data)( \\d{4})?\\.| Surface not mapped\\.)?$";
       for (const item of way.items) {
-        const ok = /^Bus .+, \d+ stops?\.( About every \d+ min\.)?$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
+        const ok = /^Bus .+, \d+ stops?\.( About every \d+ min\.)?( Ramp and one wheelchair space\.)?$|^\w+ short streets, (all level|steepest about \d+% (up|down)), [\d.,]+ (metres|yards): .+\.$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
         if (!ok) problems.push(`street reads "${item}"`);
       }
       if ((await page.getByRole("button", { name: /^GO\b/ }).count()) !== (j.go ? 1 : 0)) problems.push(j.go ? "no GO" : "GO with no way there");
+      if (await folded.count()) {
+        const before = await rows.count();
+        await folded.first().focus();
+        await page.keyboard.press("Enter");
+        if ((await rows.count()) < before + 2) problems.push("a folded row does not open to its streets");
+        if (!(await page.evaluate(() => document.activeElement?.getAttribute("aria-expanded") === "true"))) problems.push("opening a folded row loses the focus");
+      }
       // Choose the first street from the keyboard: it opens with who measured it.
-      await page.locator(`${WAY} button`).first().focus();
+      await page.locator(`${WAY} button[aria-pressed]`).first().focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(700);
       if ((await page.locator(`${WAY} [aria-pressed=true]`).count()) !== 1) problems.push("choosing a street does not mark it");
@@ -256,6 +266,12 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
     await page.getByRole("radio", { name: /Manual wheelchair/ }).first().click();
     if (!(await page.getByText("Highest kerb", { exact: true }).count())) problems.push("the chosen device shows no limits");
     await look("device");
+    // The limits are changed where they're read (FEAT-119).
+    await press(page.getByRole("button", { name: "Next", exact: true }));
+    await press(page.getByRole("button", { name: "Next", exact: true }));
+    await press(page.getByRole("button", { name: "Highest kerb: more" }));
+    if (!(await page.getByRole("group", { name: "Highest kerb" }).getByText("1 cm", { exact: true }).count())) problems.push("a limit does not change on the spot");
+    await look("limits");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
     await press(page.getByRole("button", { name: /Report good or bad access/ }));
