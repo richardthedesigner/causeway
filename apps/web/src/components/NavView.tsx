@@ -308,7 +308,8 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
               {eta}
             </p>
             <p className="tabular m-0 mt-1 text-sm text-muted">
-              {minutes} min / {fmt(remaining)}
+              {/* Two lines at most at 200% text, so End stays in view. */}
+              <span className="whitespace-nowrap">{minutes} min</span> <span className="whitespace-nowrap">/ {fmt(remaining)}</span>
             </p>
           </div>
           <Button

@@ -173,7 +173,7 @@ export function DeviceMenu({ devices, activeId, onPick, onEdit, onAdd, onSetup, 
           aria-label="Getting around as"
           onKeyDown={(e) => { keep(e); onKey(e); }}
           style={at.style}
-          className="absolute z-[60] grid w-72 overflow-y-auto max-w-[calc(100vw-2rem)] gap-0.5 rounded-2xl border border-line bg-surface p-2 text-base text-ink shadow-[0_8px_30px_rgb(0_0_0/0.2)]"
+          className="absolute z-[60] grid w-72 grid-cols-1 overflow-y-auto max-w-[calc(100vw-2rem)] gap-0.5 rounded-2xl border border-line bg-surface p-2 text-base text-ink shadow-[0_8px_30px_rgb(0_0_0/0.2)]"
         >
           {split ? <p className="m-0 px-3 pt-1 text-xs tracking-wide text-muted uppercase">Favourites</p> : null}
           {list.filter((d) => !split || d.favourite).map(row)}
