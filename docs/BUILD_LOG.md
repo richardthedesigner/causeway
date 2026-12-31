@@ -11,6 +11,12 @@ STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
 - **The weekly refresh** starts the full checks on its own pull request.
 - **Dependencies**: six open advisories cleared, one critical (certifi, used only by the data refresh). Dependabot now covers the Python packages.
 
+## 2026-12-31 (the router starts before the page hydrates)
+
+SPEED-27, PR #158. [Numbers](perf/2026-12-31-speed-27.md).
+- **`lib/prestart-worker.ts`** creates the router worker as the page's script runs, for the city the page will open, and the planner adopts it with any messages it already sent. Edinburgh repeat visit: "Where to?" 1.70 to 1.34 s.
+- A saved city that isn't the first no longer loads twice on opening.
+
 ## 2026-12-17 (next data sources: profile, lamps, help points, Subway)
 
 DATA-55, DATA-33, DATA-34, DATA-56, PR #145. D-121 to D-123.

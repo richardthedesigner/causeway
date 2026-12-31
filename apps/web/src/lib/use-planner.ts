@@ -5,7 +5,7 @@ import type { HealthAlert } from "@causeway/router";
 import type { CommunityReport, UserNote } from "@causeway/graph";
 import type { Profile } from "@causeway/profile";
 import type { City } from "./cities";
-import { takeEarly, workerFiles } from "./early-fetch";
+import { adoptRouter, initRouter, prestartRouter, spawnRouter } from "./prestart-worker";
 import type { Check, FloodHere, Place, PlanResult, WorkerRequest, WorkerResponse, WorksSummary } from "./plan-types";
 
 export interface Conditions {
@@ -68,6 +68,9 @@ const WATCHDOG_MS = 60_000;
  * worker crashes or hangs, it's replaced and the last route asked again
  * (STAB-07).
  */
+// Before hydration: the worker and the city's cached files start now, not after the first effect (SPEED-27).
+prestartRouter();
+
 export function usePlanner(city: City) {
   const worker = useRef<Worker | null>(null);
   const seq = useRef(0);
@@ -198,7 +201,9 @@ export function usePlanner(city: City) {
       boot();
     };
     const boot = () => {
-      w = new Worker(new URL("./router.worker.ts", import.meta.url), { type: "module" });
+      // The worker the page started before hydrating, if it is for this city (SPEED-27); else a new one.
+      const adopted = adoptRouter(city.id);
+      w = adopted?.worker ?? spawnRouter();
       worker.current = w;
       w.onerror = (e) => {
         e.preventDefault();
@@ -241,10 +246,8 @@ export function usePlanner(city: City) {
           setPlanning(false);
         }
       };
-      const url = (f: string) => new URL(process.env.NEXT_PUBLIC_GRAPH_B64 && f.endsWith(".gz") ? f.replace(".json.gz", ".b64.txt") : f, document.baseURI).toString();
-      // Files the page started downloading before it hydrated (SPEED-13) are handed over as they land.
-      const handed = process.env.NEXT_PUBLIC_GRAPH_B64 ? [] : takeEarly(workerFiles(city).map(url), (u, body) => w.postMessage({ type: "file", url: u, body } satisfies WorkerRequest, body instanceof ArrayBuffer ? [body] : []));
-      w.postMessage({ type: "init", handed, graphUrl: url(city.graph), networkUrl: city.network ? url(city.network) : undefined, worksUrl: city.works ? url(city.works) : undefined, busUrl: city.bus ? url(city.bus) : undefined, footwaysUrl: city.footways ? url(city.footways) : undefined, floodsUrl: city.floods ? url(city.floods) : undefined, greenspaceUrl: city.greenspace ? url(city.greenspace) : undefined, osmNotesUrl: city.osmNotes ? url(city.osmNotes) : undefined, benchesUrl: city.benches ? url(city.benches) : undefined, noiseUrl: city.noise ? url(city.noise) : undefined, places: city.places } satisfies WorkerRequest);
+      if (adopted) for (const m of adopted.messages) w.onmessage!.call(w, m);
+      else initRouter(w, city);
     };
     /** Post a route request, with a watchdog: a route takes well under a second, so a minute of silence is a hung worker. */
     const send = (m: WorkerRequest) => {
