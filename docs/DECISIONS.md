@@ -1464,6 +1464,27 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Not done: merging by itself.** A feed outage can pass every test and still lose real data, so somebody looks at the counts first.
 - **Not chosen: a personal access token**, which would start checks without this step but is a long-lived secret with wider reach.
 - **To reverse**: remove the step, the `actions: write` line and `workflow_dispatch` in `ci.yml`.
+## D-127 The iOS app keeps guiding with the screen locked, and shows the journey on the lock screen
+
+**Decided** (reversible). 2026-12-31. FEAT-109. Code: `apps/ios/ios/App/App/GuidancePlugin.swift`, `GuidanceAttributes.swift`, the `Guidance` widget extension, `startGuidance` and friends in `apps/web/src/lib/native.ts`.
+
+- **Why.** D-004 chose a native app for two things a web page can't do on iPhone: guidance with the screen locked, and progress on the lock screen. D-119's Capacitor shell had neither. They are also the plainest answer to Apple's guideline 4.2 ("more than a repackaged website").
+- **How.** A small plugin of our own, registered in `AppBridgeViewController`. Core Location keeps sending positions with the screen locked during a journey (blue indicator showing; "While Using" permission is enough because the journey starts in the app). Speech goes through iOS (`AVSpeechSynthesizer`, voice-prompt audio that ducks music), because the web view's voice stops when the screen locks. A Live Activity shows the next turn, its distance, a hazard coming up (in words and the caution colour) and the arrival time, on the lock screen and in the Dynamic Island.
+- **The route logic stays in one place.** The web app's Navigator still decides what to say and show; the plugin only carries positions up and words down. Benchmark: Apple Maps and Google Maps both put the next turn and distance on the lock screen; Citymapper's Live Activity adds the arrival time. We add the hazard, which none of them show.
+- **Info.plist:** `UIBackgroundModes` location and audio, `NSSupportsLiveActivities`. Apple asks that background modes serve the app's purpose: both are used only during a journey, and stop at the end.
+- **Minimum iOS raised from 16.0 to 16.2,** the first with the Live Activity API we use. iOS 16.0 and 16.1 were replaced in December 2022.
+- **What needs a real iPhone (Richard):** that the web view keeps working while locked (the positions keep coming, but iOS may slow the page), the Live Activity's look in light and dark, and VoiceOver reading it.
+- **Cost:** no running cost. About 1 hour to check on a phone.
+- **To reverse:** remove the `Guidance` target, the three Swift files and the two Info.plist keys, and point NavView back at `watchPosition` and `speechSynthesis`.
+
+## D-128 Atkinson Hyperlegible comes from our own site, not Google Fonts
+
+**Decided** (reversible). 2026-12-31. FEAT-108. Code: `apps/web/src/app/type/`, `@font-face` in `globals.css`.
+
+- **Why.** The iOS app has no service worker, so with no signal its text lost the face. On the web, every first visit told Google the reader's address and needed two more connections. Bricolage was already ours (D-088).
+- **What changed.** Six woff2 files (96 KB in all, latin and latin-ext, regular, bold and the variable Mono), each downloaded only when the page needs those characters. Google Fonts is gone from the page, the service worker and the Content Security Policy (`style-src`, `font-src`, `connect-src`). Licence: SIL Open Font Licence, copies beside the files.
+- **To reverse:** put the Google stylesheet link back in `layout.tsx` and the three CSP entries, and delete the `@font-face` rules.
+
 ## D-129 Every postcode from Code-Point Open; circle lines counted one lap a trip
 
 **Decided** by Claude on 2026-12-31, under DATA-57 and DATA-59. Code: `scripts/codepoint-extract.py`, `scripts/build-places.ts`, `scripts/gtfs-bus.py`.
