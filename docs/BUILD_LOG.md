@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (no second-long freeze after loading)
+
+SPEED-34, PR #176. D-141. [Numbers](perf/2026-12-31-speed-34.md).
+- The footpath network goes to the map in pieces of 4,000 lines instead of all 34,500 at once. On an Edinburgh repeat visit the longest freeze after the page loads falls from about 0.94 s to 0.25 s; the footpaths finish drawing about 0.2 s later.
+
 ## 2026-12-31 (the route in under a second)
 
 SPEED-35, PR #175. D-140. [Numbers](perf/2026-12-31-speed-35.md).
