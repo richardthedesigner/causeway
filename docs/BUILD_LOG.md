@@ -3,6 +3,13 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (a refresh that can't half-build the buses)
+
+STAB-38.
+- With BBBike down, the data refresh wrote Edinburgh's bus file without any stop's shelter, seat or kerb facts. The pull request was caught before it merged.
+- The bus file is now written once, when it is whole. Without this week's OpenStreetMap file, stops keep the facts they had, and one city failing no longer stops the rest.
+- The table on each refresh counts stops with facts, and the refresh fails if they drop by more than 20%.
+
 ## 2026-12-31 (quicker search as you type)
 
 SPEED-31, PR #168. D-133. [Numbers](perf/2026-12-31-speed-31.md).
