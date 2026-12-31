@@ -97,7 +97,6 @@ async function shoot(page, name, scheme, size) {
   const png = await page.screenshot({ animations: "disabled", caret: "hide" });
   await hide?.evaluate((el) => el.remove());
   const file = join(ROOT, `${id}.png`);
-  if (process.env.PRINT_ACTUAL?.split(",").includes(id)) console.log(`ACTUAL ${id} ${png.toString("base64")}`); // TEMPORARY
   if (update) {
     writeFileSync(file, png);
     console.log(`  wrote ${id}`);
