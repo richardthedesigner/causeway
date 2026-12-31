@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (green checks, and a refresh that checks itself)
+
+STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
+- **Two screenshots** had kept `main` red since 14 December. One still said "0.6 cm" where the app says "6 mm". The other showed toilet opening hours from the live data behind the dialog. New pictures from CI's browser; the limits are unchanged.
+- **Saved places** no longer slide under the sheet for half a second when the base map arrives.
+- **The weekly refresh** starts the full checks on its own pull request.
+- **Dependencies**: six open advisories cleared, one critical (certifi, used only by the data refresh). Dependabot now covers the Python packages.
+
 ## 2026-12-31 (the router starts before the page hydrates)
 
 SPEED-27, PR #158. [Numbers](perf/2026-12-31-speed-27.md).
