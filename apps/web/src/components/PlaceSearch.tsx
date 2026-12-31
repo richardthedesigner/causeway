@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SearchBar } from "@/components/SearchBar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import type { Place } from "@/lib/plan-types";
+import { cn } from "@/lib/utils";
 import { formatPostcode, inZones, lookupPostcode, photon, search, type Hit, type Index } from "@/lib/search";
 
 interface Props {
@@ -26,6 +27,8 @@ interface Props {
   /** Shown instead of the suggestions before anything is typed (recent places). */
   emptyState?: React.ReactNode;
   onFocus?: () => void;
+  /** Told whether anything is typed, so what's under the results can step aside for them (design v3's home). */
+  onTyping?: (typing: boolean) => void;
   /** The device's distance unit, for the distance beside each result (D-074). */
   unit: DistanceUnit;
 }
@@ -56,12 +59,17 @@ function Icon({ p }: { p: Place }) {
  */
 export { Icon as PlaceIcon };
 
-export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, cityName, excludeId, onPick, autoFocus, onUseLocation, trailing, emptyState, onFocus, unit }: Props) {
+export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, cityName, excludeId, onPick, autoFocus, onUseLocation, trailing, emptyState, onFocus, onTyping, unit }: Props) {
   const [q, setQ] = useState("");
   const [live, setLive] = useState<{ q: string; places: Place[]; outside: number } | null>(null);
   const local = useMemo(() => (index && q.trim() ? search(index, q, near) : null), [index, q, near]);
   // Live results stay up while the query still extends the one they came from, so typing doesn't blank the list between lookups.
   const query = q.trim();
+  const typing = query !== "";
+  useEffect(() => {
+    onTyping?.(typing);
+    return () => onTyping?.(false);
+  }, [typing]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = live && query && continues(query, live.q) ? live : null;
 
   // Live lookups only when the bundled index comes up short, debounced, and only for places inside the mapped area.
@@ -119,7 +127,7 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
           {local!.hiddenNotMapped ? ` ${local!.hiddenNotMapped} more have no or different access information.` : ""}
         </p>
       ) : null}
-      <CommandList className="max-h-[42dvh] overflow-y-auto">
+      <CommandList className={cn("overflow-y-auto", onTyping ? "max-h-[70dvh] [&_[cmdk-item]]:py-2.5" : "max-h-[42dvh]")}>
         {q.trim() ? (
           <CommandEmpty className="px-3 py-4 text-muted">{index ? `Nothing found in the mapped part of ${cityName}.` : "Loading places…"}</CommandEmpty>
         ) : null}

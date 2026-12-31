@@ -16,7 +16,7 @@ const browser = await launchBrowser();
 const missing = [];
 
 async function open(scheme, { w = 390, h = 844, device = true, here = true } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(process.env.DPR ?? 2), colorScheme: scheme, reducedMotion: "reduce", ...(here ? hereIn("edinburgh") : {}) });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: Number(process.env.DPR ?? 2), colorScheme: scheme, reducedMotion: "reduce", locale: "en-GB", timezoneId: "Europe/London", ...(here ? hereIn("edinburgh") : {}) });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8_000);
   // Monday midday, so the buses run and the stills repeat. The preview steps every 500 ms: `__fast` runs it 20 times as often.
@@ -25,7 +25,7 @@ async function open(scheme, { w = 390, h = 844, device = true, here = true } = {
   await page.goto(`${server.url}?v3`);
   const where = page.getByPlaceholder("Where to?");
   await where.waitFor({ timeout: 60_000 });
-  const shot = async (name) => { await page.waitForTimeout(700); await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`) }); };
+  const shot = async (name) => { await page.waitForTimeout(700); await page.screenshot({ path: join(OUT, `${name}-${scheme}.png`), clip: { x: 0, y: 0, width: w, height: h - 1 } }); };
   if (device) await setup(page);
   const go = async (dest, from) => {
     await where.fill(dest); await page.waitForTimeout(500); await page.getByRole("option").first().click();

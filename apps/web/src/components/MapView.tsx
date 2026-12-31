@@ -2,6 +2,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
+import { haversine } from "@causeway/graph";
 import { useEffect, useRef, useState } from "react";
 import { basemapLayers, fillBasemap, GLYPHS, loadBasemap, registerProtocols } from "@/lib/basemap";
 import type { DistanceUnit } from "@causeway/profile";
@@ -114,7 +115,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     for (const e of ["movestart", "dataloading"] as const) m.on(e, () => delete m.getContainer().dataset.mapIdle);
     m.on("load", () => {
       const empty = fc([]);
-      for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });
+      for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "gap", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });
       m.addLayer({ id: "network", type: "line", source: "network", paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.5], "line-opacity": 0.9 }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "network-steps", type: "line", source: "network", filter: ["==", ["get", "bin"], 5], paint: { "line-color": css("--muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 17, 6], "line-dasharray": [0.25, 0.5], "line-opacity": 0.8 } });
       m.addLayer({ id: "route-alt", type: "line", source: "route-alt", paint: { "line-color": css("--route-alt"), "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
@@ -150,6 +151,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       });
       m.addLayer({ id: "entrances", type: "circle", source: "entrances", paint: { "circle-radius": 7, "circle-color": ["get", "c"], "circle-stroke-color": css("--surface"), "circle-stroke-width": 2 } });
       m.addLayer({ id: "blockers", type: "circle", source: "blockers", paint: { "circle-radius": 11, "circle-color": css("--stop"), "circle-stroke-color": css("--surface"), "circle-stroke-width": 3 } });
+      // Design v3: from the end of the way to the pin, when they're apart. Dots, as it's no part of the route.
+      m.addLayer({ id: "gap", type: "line", source: "gap", paint: { "line-color": css("--ink"), "line-width": 5, "line-dasharray": [0.01, 2] }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "markers", type: "circle", source: "markers", paint: { "circle-radius": ["match", ["get", "end"], 1, 11, 2, 10, 8], "circle-color": ["match", ["get", "end"], 1, css("--stop"), 2, css("--surface"), css("--ink")], "circle-stroke-color": ["match", ["get", "end"], 2, css("--accent"), css("--surface")], "circle-stroke-width": ["match", ["get", "end"], 2, 4, 3] } });
       // Location: accuracy halo (metres to pixels at this latitude) and a dot.
       m.addLayer({ id: "me-halo", type: "circle", source: "me", paint: { "circle-color": css("--accent"), "circle-opacity": 0.15, "circle-radius": ["interpolate", ["exponential", 2], ["zoom"], 10, ["/", ["get", "acc"], 150], 20, ["*", ["get", "acc"], 6.6]] } });
@@ -198,6 +201,9 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       (m.getSource("toilets") as GeoJSONSource).setData(fc(toilets.map((t) => point(t))));
       (m.getSource("rides") as GeoJSONSource).setData(fc((sel ?? preview)?.rides.map((r) => line(r.coords)) ?? []));
       (m.getSource("ride-labels") as GeoJSONSource).setData(fc((sel ?? preview)?.rides.map((r) => point({ lon: r.coords[0]![0], lat: r.coords[0]![1] }, { label: r.label })) ?? []));
+      const end = sel?.coords.at(-1);
+      const apart = document.documentElement.dataset.design === "v3" && end && to && haversine(end, [to.lon, to.lat]) >= 20;
+      (m.getSource("gap") as GeoJSONSource).setData(fc(apart ? [line([end, [to.lon, to.lat]])] : []));
       (m.getSource("markers") as GeoJSONSource).setData(fc([...(from ? [point(from, { end: 0 })] : []), ...(to ? [point(to, { end: 1 })] : []), ...(pin ? [point(pin, { end: 2 })] : [])]));
       const ec = { yes: css("--ok"), unknown: css("--unknown"), no: css("--stop") };
       (m.getSource("entrances") as GeoJSONSource).setData(fc(entrances.map((e) => point(e, { c: ec[e.ok] }))));
@@ -402,6 +408,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     m.setPaintProperty("route-steps", "line-color", css("--stop"));
     m.setPaintProperty("blockers", "circle-color", css("--stop"));
     m.setPaintProperty("blockers", "circle-stroke-color", css("--surface"));
+    m.setPaintProperty("gap", "line-color", css("--ink"));
     m.setPaintProperty("ride-casing", "line-color", css("--surface"));
     m.setPaintProperty("ride", "line-color", css("--route"));
     m.setPaintProperty("ride-labels", "text-color", css("--surface"));

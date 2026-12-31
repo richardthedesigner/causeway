@@ -96,7 +96,8 @@ body {
 h1, h2, h3 { text-wrap: balance; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  /* No transitions at all: a tiny duration would start one on every property, and unmeasured ground flashed green for a frame. */
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition: none !important; }
 }
 /* MapLibre essentials (its stylesheet is not imported, to keep chrome ours). */
 .maplibregl-map { position: relative; overflow: hidden; }

@@ -89,6 +89,8 @@ interface Props {
   when?: ReactNode;
   /** Opens the report on a stretch: one nobody has measured, or one last checked a while ago. */
   onReportWhatsThere?: (u: RouteUnknown) => void;
+  /** Nothing fits, but some of the way does: go as far as it does, in GO's place. */
+  onClosest?: () => void;
   /** Nothing fits: "What you can do". */
   whatYouCanDo?: ReactNode;
 }
@@ -197,6 +199,10 @@ export function RouteWay(p: Props) {
       {result.status === "ok" ? (
         <button type="button" onClick={p.onStart} className={styles.go}>
           GO
+        </button>
+      ) : p.onClosest ? (
+        <button type="button" onClick={p.onClosest} className={cn(styles.go, styles.goWords)}>
+          Get as close as you can
         </button>
       ) : null}
     </div>

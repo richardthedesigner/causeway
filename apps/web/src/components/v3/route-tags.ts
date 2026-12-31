@@ -44,6 +44,9 @@ const MIN_ZOOM = 12.5;
 const END_R = 10;
 /** The docked panel on a wide screen covers the map's left. */
 const PANEL_PX = 450;
+/** The pin's own size, half across: its name sits beside it, never over it. */
+const PIN = 11;
+
 /** At most this many band tags at once, besides the destination's: the stone's stretch and what's in the way first. */
 const BUDGET = { phone: 3, wide: 5 };
 /** A stretch shorter than this gets no tag unless the stone sits on it: the list has it. */
@@ -172,7 +175,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       ? tags.filter((t) => !t.minor || t.key === lit).map((t) => {
           const p = m.project(t.at);
           // The stone's own stretch: its tag sits beside the stone, which sits on the stretch.
-          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
+          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : t.key === "end" ? { around: { x: p.x - PIN, y: p.y - PIN, w: PIN * 2, h: PIN * 2 } } : {}) };
         })
       : [];
     // Ordinary streets keep off the line; the destination, what's in the way, unmeasured ground and the lit band may

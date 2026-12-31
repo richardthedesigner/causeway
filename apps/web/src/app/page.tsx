@@ -91,6 +91,8 @@ export default function Home() {
   const [dataOpen, setDataOpen] = useState(false);
   // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
   const [v3, setV3] = useState(false);
+  // Something is typed in "Where to?": the results have the sheet to themselves.
+  const [searching, setSearching] = useState(false);
   useEffect(() => {
     if (!designV3()) return;
     setV3(true);
@@ -711,8 +713,9 @@ export default function Home() {
             trailing={profileChip}
             emptyState={recentItems}
             onFocus={() => open(SNAP.full)}
+            onTyping={v3 ? setSearching : undefined}
           />
-          {v3 ? (
+          {v3 && searching ? null : v3 ? (
             <>
               <Button onClick={() => startAdd()} className="justify-self-start">
                 <MapPinPlus aria-hidden className="size-5" /> Report good or bad access

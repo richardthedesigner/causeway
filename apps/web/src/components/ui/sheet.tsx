@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 /** Full-height sheet for focused tasks (changing how you get around). Modal, focus-trapped, Escape closes. */
 export const Sheet = Dialog.Root;
 
-export function SheetContent({ title, description, children, className }: { title: string; description?: string; children: React.ReactNode; className?: string }) {
+export function SheetContent({ title, description, children, footer, className }: { title: string; description?: string; children: React.ReactNode; /** Stays put under the scrolling content. */ footer?: React.ReactNode; className?: string }) {
   return (
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
@@ -29,6 +29,7 @@ export function SheetContent({ title, description, children, className }: { titl
           {description ? <Dialog.Description className="m-0 mb-4 text-muted">{description}</Dialog.Description> : null}
           {children}
         </div>
+        {footer ? <footer className="border-t border-line px-[20px] pt-[12px] pb-[calc(12px+env(safe-area-inset-bottom,0px))]">{footer}</footer> : null}
       </Dialog.Content>
     </Dialog.Portal>
   );

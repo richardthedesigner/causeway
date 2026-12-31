@@ -1,6 +1,6 @@
 "use client";
 import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, Database, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
-import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
+import { entranceRef, haversine, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -293,9 +293,16 @@ export function RoutePanel(props: Props) {
                     Ends at a gate into {result.gate.park}, the nearest on your way (OS Open Greenspace).
                   </p>
                 ) : null}
+                {!result.door && !result.gate && shortOf(sel, to) >= SHORT_M ? (
+                  <p className="m-0 flex items-start gap-1.5 text-sm">
+                    <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
+                    The route ends {formatDistance(shortOf(sel, to), unit)} from the pin for {to.name}. The dotted line on the map isn&apos;t part of it.
+                  </p>
+                ) : null}
               </>
             ) : null
           }
+          onClosest={result.status === "none" && result.closest ? () => props.onGoClosest(closestPlace(result.closest!, to, unit)) : undefined}
           whatYouCanDo={
             result.status === "none" ? (
               <NoFit v3 unit={unit} result={result} to={to} from={from} taxiRanks={props.taxiRanks} leaveAt={conditions.leaveAt ?? null} forLabel={props.forLabel} alternatives={props.alternatives ?? []} onUseForTrip={props.onUseForTrip} onAllowOnce={props.onAllowOnce} onGoClosest={props.onGoClosest} onOpenMode={props.onOpenMode} />
@@ -654,6 +661,22 @@ export function RoutePanel(props: Props) {
  * Nothing fits. Say what's in the way, then what you can do: go as close as
  * you can, or stretch a limit for this journey only. Never a dead end (D-035).
  */
+type Closest = NonNullable<Extract<PlanResult, { status: "none" }>["closest"]>;
+
+/** From here on, a route that ends before its pin says so. Nearer than this, it's the pavement outside. */
+const SHORT_M = 40;
+/** Straight-line metres from the end of the route to the pin. */
+const shortOf = (r: PlannedRoute, to: Place) => haversine(r.coords.at(-1) ?? [to.lon, to.lat], [to.lon, to.lat]);
+
+/** As near as this person can get, as somewhere to go. */
+const closestPlace = (cl: Closest, to: Place, unit: DistanceUnit): Place => ({
+  id: `closest:${cl.end[0].toFixed(5)},${cl.end[1].toFixed(5)}`,
+  name: `${cl.name}, near ${to.name}`,
+  kind: `As close as you can get: ${formatDistance(cl.leftM, unit)} short`,
+  lon: cl.end[0],
+  lat: cl.end[1],
+});
+
 function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternatives, onUseForTrip, onAllowOnce, onGoClosest, onOpenMode, v3 = false }: { unit: DistanceUnit; result: Extract<PlanResult, { status: "none" }>; to: Place; from: Place; taxiRanks?: string; leaveAt: Date | null; forLabel?: string; alternatives: NonNullable<Props["alternatives"]>; onUseForTrip?: (id: string) => void; onAllowOnce: Props["onAllowOnce"]; onGoClosest: Props["onGoClosest"]; onOpenMode: () => void; v3?: boolean }) {
   const b = result.blockers;
   const dist = (m: number) => formatDistance(m, unit);
@@ -705,7 +728,7 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
       {cl ? (
         <button
           type="button"
-          onClick={() => onGoClosest({ id: `closest:${cl.end[0].toFixed(5)},${cl.end[1].toFixed(5)}`, name: `${cl.name}, near ${to.name}`, kind: `As close as you can get: ${dist(cl.leftM)} short`, lon: cl.end[0], lat: cl.end[1] })}
+          onClick={() => onGoClosest(closestPlace(cl, to, unit))}
           className={option}
         >
           <span className="flex flex-wrap items-center gap-2">
@@ -826,7 +849,7 @@ async function shareOrCopy(text: string, url?: string): Promise<"shared" | "copi
 function ShareButton({ to, minutes, link }: { to: Place; minutes: number; link?: string }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const eta = new Date(Date.now() + minutes * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    const eta = ukTime(new Date(Date.now() + minutes * 60_000));
     const r = await shareOrCopy(link ? shareText(to, eta) : `I'm heading to ${to.name}. I should be there about ${eta}.`, link);
     if (r === "copied") {
       setCopied(true);
