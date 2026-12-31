@@ -9,7 +9,10 @@ FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-127. Stills in
 - **One design v3**: On the street, on phone and desktop. The Line, Signal, the moment and `/v3-lab` are deleted.
 - **Where each street's facts came from, and when**: "Mapped 2022" beside the slope, the full source on opening, a re-check offered when it's old.
 - **When nothing fits**: "Get as close as you can" sits where GO would be.
-- **When a route ends short of its pin**: a dotted line on the map, and the distance in words.
+- **When a route starts or ends short of its pin**: dots on the map and in the bar, and "About 100 m at the start isn't checked".
+- **GO says what it can't vouch for**: "278 m unmeasured" or "100 m not checked", inside the button.
+- **Navigation**: the map takes about a third of the screen, up from an eighth. This street and the next show; "Whole way" opens the rest. Bare turns name their street.
+- **Rides** carry a bus in the bar and "About every 15 min" on the board.
 - **Unmeasured ground never turns green**: with reduced motion on, every colour change started a tiny transition, so an unmeasured street could show green for a frame. Both designs fixed.
 - **Arrival times are always UK time**, in navigation and in what you share. Both designs.
 - **"Keep under 4%"** only when the way does; otherwise "Gentler", with its real steepest part. Both designs.

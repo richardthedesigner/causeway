@@ -106,7 +106,7 @@ for (const j of JOURNEYS) {
       if (!way.items.length) problems.push("no streets");
       const source = "( (Mapped|Council record|Surveyed|Reported|Seen in photos|From other map data)( \\d{4})?\\.| Surface not mapped\\.)?$";
       for (const item of way.items) {
-        const ok = /^Bus .+, \d+ stops?\.$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
+        const ok = /^Bus .+, \d+ stops?\.( About every \d+ min\.)?$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
         if (!ok) problems.push(`street reads "${item}"`);
       }
       if ((await page.getByRole("button", { name: /^GO\b/ }).count()) !== (j.go ? 1 : 0)) problems.push(j.go ? "no GO" : "GO with no way there");
@@ -193,6 +193,16 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
       if (!(await page.getByRole("button", { name: "End", exact: true }).boundingBox())) problems.push("End is not on screen");
     } else await axe(page, name);
     if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
+    // "Whole way" opens the rest of the ribbon, and shuts it again (FEAT-113).
+    const whole = page.getByRole("button", { name: "Whole way" });
+    const bands = () => page.locator("#v3-ahead > li").count();
+    const few = await bands();
+    await whole.press("Enter");
+    if ((await bands()) <= few || (await whole.getAttribute("aria-expanded")) !== "true") problems.push("Whole way doesn't open the rest");
+    if (options.zoom) for (const o of await offSide(page)) problems.push(`${o} runs off the side, opened`);
+    else await axe(page, `${name}, whole way`);
+    await whole.press("Enter");
+    if ((await bands()) > few) problems.push("Whole way doesn't shut again");
     report(name, problems, "fits, the band shows, End in reach");
     return page;
   };

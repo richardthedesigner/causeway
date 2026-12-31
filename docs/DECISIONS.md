@@ -1472,7 +1472,10 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **One v3.** The other directions, the moment and the unfolded way (D-088) are deleted. Phone and desktop share one component, so a fix lands in both.
 - **Source and date on each street.** The board shows the oldest source of the facts that decide a stretch, as that is the one to doubt. Nobody is named: reports are public but their authors aren't (D-009).
 - **Nothing fits still has a way on.** The closest reachable point takes GO's place. It isn't called GO, as it doesn't take you there.
-- **A route that ends more than 40 m from its pin says so,** and dots join them on the map from 20 m. The dots are ink and never hatched: they are not ground we have a view on.
+- **A way that starts or ends 20 m or more from its pin says so,** on the map, in the bar, in words and in GO. The dots are ink, not hatched: nobody has a view on that ground. A route that ends at a door or a gate has arrived, so it isn't a gap. The verdict still speaks only for the mapped way.
+- **GO names what we can't vouch for.** An Unsure way never gets the same button as one that fits.
+- **Navigation shows this street and the next.** Richard chose the ribbon (D-091); it is now the opened view, as the map had an eighth of the screen.
+- **The destination's pin is ink,** so saffron means unmeasured on the map and nothing else.
 - **A less steep way is named by what it does.** LiDAR readings just over a limit still pass (D-113), so "Keep under 4%" could lead to a way that reaches 4.3%. That is now "Gentler". A way that isn't at least half a point less steep isn't offered.
 - **Reduced motion means no transitions,** not very short ones.
 - **The stone moves once** and then stays still, so nothing on screen moves for longer than five seconds (WCAG 2.2.2).

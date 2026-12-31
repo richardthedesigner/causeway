@@ -211,7 +211,7 @@ export function RouteWay(p: Props) {
         <button type="button" onClick={p.onStart} className={styles.go}>
           GO
           {/* Never the same GO for a way we can't vouch for. */}
-          {unknownM ? <small>{formatDistance(unknownM, unit, { precise: true })} unmeasured</small> : null}
+          {unknownM ? <small>{formatDistance(unknownM, unit, { precise: true })} unmeasured</small> : start || end ? <small>{formatDistance((start?.m ?? 0) + (end?.m ?? 0), unit)} not checked</small> : null}
         </button>
       ) : p.onClosest ? (
         <button type="button" onClick={p.onClosest} className={cn(styles.go, styles.goWords)}>
@@ -291,7 +291,7 @@ export function RouteWay(p: Props) {
 
         {bands.length ? (
           <div className={styles.boardWrap}>
-            <Board bands={bands} unit={unit} stoneAt={at} lit={litAt} unknowns={route?.unknowns ?? []} onTell={p.onReportWhatsThere} onLight={light} onShowMap={p.onSheetHalf} />
+            <Board buses={route?.busLegs ?? []} bands={bands} unit={unit} stoneAt={at} lit={litAt} unknowns={route?.unknowns ?? []} onTell={p.onReportWhatsThere} onLight={light} onShowMap={p.onSheetHalf} />
             <PlacedStone state={verdict.stone} layoutKey={`${route?.id}:${at}:${bands.length}:${litAt}`} />
           </div>
         ) : null}
@@ -348,6 +348,13 @@ interface BoardProps {
   onTell?: (u: RouteUnknown) => void;
   onLight: (i: number | null) => void;
   onShowMap?: () => void;
+  buses: PlannedRoute["busLegs"];
+}
+
+/** "About every 10 min", from the timetable at the hour you go. Null when we don't know the bus. */
+function often(b: StreetBand, buses: PlannedRoute["busLegs"]): string | null {
+  const leg = b.state === "ride" ? buses.find((l) => b.name.startsWith(`Bus ${l.route} to `)) : undefined;
+  return leg && leg.perHour > 0 ? `About every ${Math.max(1, Math.round(60 / leg.perHour))} min` : null;
 }
 
 /** The way as a departure board: a row a street, and the row that decides it inverted. */
@@ -359,7 +366,7 @@ function Board(p: BoardProps) {
       {p.bands.map((b, i) => {
         const Icon = b.state === "ride" ? Bus : b.state === "blocked" ? CircleX : null;
         const on = p.lit === i;
-        const source = sourceShort(b);
+        const source = sourceShort(b) ?? often(b, p.buses);
         const recheck = on && wantsRecheck(b, new Date());
         const tell = p.onTell && (b.state === "unknown" || recheck) ? unknownFor(b, p.unknowns) : null;
         const more = on ? (b.names?.join(" / ") ?? sourceFull(b)) : null;
