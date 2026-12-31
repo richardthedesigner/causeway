@@ -96,7 +96,7 @@ for tid, cs in calls.items():
     cs.sort()
     route_id, direction, headsign, on = trips[tid]
     # A circle line's trip can run past a full lap: SPT's Subway trips are about 1.5 laps, so every station
-    # on the overlap was counted twice and the Subway showed 30 trains an hour where SPT runs 15 (DATA-59, D-124).
+    # on the overlap was counted twice and the Subway showed 30 trains an hour where SPT runs 15 (DATA-59, D-129).
     # Keep one lap: stop at the first return to the starting stop. Buses are left alone, since a bus can
     # pass the same stop twice on a real loop.
     if MODES.get(routes[route_id].get("route_type", "3")) != "bus":

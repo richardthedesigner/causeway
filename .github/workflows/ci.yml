@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # data-refresh starts it on its own branch (STAB-34)
 
 # Read the code, nothing more (SEC-03).
 permissions:

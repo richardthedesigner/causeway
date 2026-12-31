@@ -52,7 +52,7 @@ export interface City {
 
 const OSM = "Map data © OpenStreetMap contributors (ODbL). Base map: Protomaps. Extra places: Overture Maps Foundation (CDLA Permissive 2.0). Bus timetables: Bus Open Data Service, Open Government Licence v3.0. Toilets: Great British Public Toilet Map, Public Convenience Ltd (CC BY 4.0). Extra benches: OpenBenches contributors (CC BY-SA 4.0). Starting limits for kerbs and rest stops: Inclusive Mobility (Department for Transport, 2021), Open Government Licence v3.0. Weather and gusts: Open-Meteo (CC BY 4.0). Air quality, pollen and UV: Copernicus Atmosphere Monitoring Service, via Open-Meteo.";
 const UKHSA = "Heat and cold health alerts: UK Health Security Agency, Open Government Licence v3.0.";
-/** OS Code-Point Open postcodes in search (DATA-57, D-124): the attribution its licence asks for. */
+/** OS Code-Point Open postcodes in search (DATA-57, D-129): the attribution its licence asks for. */
 const CODEPOINT = "Postcodes: contains OS data © Crown copyright and database right; contains Royal Mail data © Royal Mail copyright and database right; contains National Statistics data © Crown copyright and database right.";
 
 export const CITIES: City[] = [

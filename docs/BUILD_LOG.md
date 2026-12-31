@@ -5,10 +5,18 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (Glasgow: every postcode, the right Subway frequency)
 
-DATA-57, DATA-59, PR #156. D-124.
+DATA-57, DATA-59, PR #156. D-129.
 - **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
 - **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
 - **Repeated bus runs counted once**: Glasgow's X19 had 156.
+
+## 2026-12-31 (green checks, and a refresh that checks itself)
+
+STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
+- **Two screenshots** had kept `main` red since 14 December. One still said "0.6 cm" where the app says "6 mm". The other showed toilet opening hours from the live data behind the dialog. New pictures from CI's browser; the limits are unchanged.
+- **Saved places** no longer slide under the sheet for half a second when the base map arrives.
+- **The weekly refresh** starts the full checks on its own pull request.
+- **Dependencies**: six open advisories cleared, one critical (certifi, used only by the data refresh). Dependabot now covers the Python packages.
 
 ## 2026-12-31 (the router starts before the page hydrates)
 
