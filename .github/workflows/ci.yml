@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # data-refresh starts it on its own branch (STAB-34)
 
 # Read the code, nothing more (SEC-03).
 permissions:
@@ -37,7 +38,7 @@ jobs:
       # Screenshots of the main screens, at phone size, 320 px and 200% text, against tests/screenshots/ (scripts/screenshots.mjs).
       # Run `pnpm screenshots --update` and commit the pictures when a screen is meant to change.
       - name: Screenshots
-        run: pnpm screenshots
+        run: PRINT_ACTUAL=route.light.phone,whats-there.light.phone,route.light.w320 pnpm screenshots
       - name: Screenshot differences
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

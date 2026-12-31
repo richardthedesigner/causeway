@@ -94,7 +94,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
   // SMALL-20: true while nothing else has framed the map, so saved places may.
   const homeRef = useRef(true);
   homeRef.current = !routes.length && !to && !pin && !me && !focus;
-  const fitSaved = useRef<() => void>(() => {});
+  const fitSaved = useRef<(instant?: boolean) => void>(() => {});
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -242,7 +242,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     });
     // SMALL-20: on a phone the half-open sheet covers the lower half, so a marker under it can't be tapped.
     // Bring them all above it. Zoom out at most two steps, never in, and no animation if motion is reduced.
-    fitSaved.current = () => {
+    fitSaved.current = (instant = false) => {
       if (!saved.length || !homeRef.current || window.innerWidth >= 768) return;
       const room = Math.round(window.innerHeight * 0.52);
       const hidden = saved.some((s) => {
@@ -252,7 +252,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       if (!hidden) return;
       const b = saved.reduce((bb, s) => bb.extend([s.lon, s.lat]), new maplibregl.LngLatBounds([saved[0].lon, saved[0].lat], [saved[0].lon, saved[0].lat]));
       const cam = m.cameraForBounds(b, { padding: { top: 80, bottom: room + 20, left: 40, right: 40 }, maxZoom: m.getZoom() });
-      if (cam?.center) m.easeTo({ center: cam.center, zoom: Math.max(cam.zoom ?? m.getZoom(), m.getZoom() - 2), duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
+      if (cam?.center) m.easeTo({ center: cam.center, zoom: Math.max(cam.zoom ?? m.getZoom(), m.getZoom() - 2), duration: instant || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 });
     };
     fitSaved.current();
     return () => markers.forEach((mk) => mk.remove());
@@ -492,7 +492,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
         for (const l of basemapLayers(dark, highContrast, document.documentElement.dataset.design === "v3")) if (l.type !== "background") m.addLayer(l, "network");
         if (shownKey.current !== basemap.key) {
           m.jumpTo({ center: basemap.center, zoom: 14 });
-          fitSaved.current();
+          // At once: a glide from here would put the places back under the sheet for half a second (STAB-29).
+          fitSaved.current(true);
         }
         shownKey.current = basemap.key;
         // Once the tiles in view have drawn, fetch the rest of the file for offline (D-079).
