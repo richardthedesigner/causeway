@@ -220,6 +220,7 @@ export function warmSearchWords(index: Index): () => void {
       for (; i < end; i++) void entries[i]!.joined, void entries[i]!.words;
     }
     if (i < entries.length) id = requestIdleCallback(step);
+    else id = requestIdleCallback(() => void bucketsFor(index));
   };
   id = requestIdleCallback(step);
   return () => cancelIdleCallback(id);
@@ -297,6 +298,56 @@ export interface Hit {
  * together (spaces don't count: "grass market" finds "Grassmarket"). Category questions list that category nearest first; with
  * an access word, only places mapped as wheelchair accessible.
  */
+/** Entry positions by the first one and two letters of each search word, and of each run-together name. */
+interface Buckets {
+  size: number;
+  words: Map<string, number[]>;
+  joined: Map<string, number[]>;
+}
+const buckets = new WeakMap<Index, Buckets>();
+
+function bucketsFor(index: Index): Buckets {
+  const had = buckets.get(index);
+  if (had && had.size === index.entries.length) return had;
+  const b: Buckets = { size: index.entries.length, words: new Map(), joined: new Map() };
+  const put = (m: Map<string, number[]>, k: string, i: number) => {
+    const list = m.get(k);
+    if (!list) m.set(k, [i]);
+    else if (list[list.length - 1] !== i) list.push(i);
+  };
+  index.entries.forEach((e, i) => {
+    for (const w of e.words) {
+      if (!w) continue;
+      put(b.words, w.slice(0, 1), i);
+      if (w.length > 1) put(b.words, w.slice(0, 2), i);
+    }
+    if (e.joined) {
+      put(b.joined, e.joined.slice(0, 1), i);
+      if (e.joined.length > 1) put(b.joined, e.joined.slice(0, 2), i);
+    }
+  });
+  buckets.set(index, b);
+  return b;
+}
+
+/**
+ * Every entry that could match a name search, in index order so ties sort as before: one with a word
+ * starting like the first term, or a run-together name starting like all the terms run together.
+ */
+function candidates(index: Index, first: string, joinedTerms: string): number[] {
+  const b = bucketsFor(index);
+  const a = b.words.get(first.slice(0, 2)) ?? [];
+  const c = b.joined.get(joinedTerms.slice(0, 2)) ?? [];
+  const out: number[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < c.length) {
+    const x = j >= c.length || (i < a.length && a[i]! <= c[j]!) ? a[i++]! : c[j++]!;
+    if (out[out.length - 1] !== x) out.push(x);
+  }
+  return out;
+}
+
 export function search(index: Index, q: string, near: { lon: number; lat: number }, limit = 25): { hits: Hit[]; query: Query; hiddenNotMapped: number } {
   const query = parseQuery(q);
   const hits: (Hit & { score: number })[] = [];
@@ -316,7 +367,11 @@ export function search(index: Index, q: string, near: { lon: number; lat: number
   const byName = !query.cats || query.terms.length > 0;
   const joinedTerms = nameTerms.join("");
   const rawJoined = raw.replace(/ /g, "");
-  for (const e of index.entries) {
+  // A name search only reads entries with a word, or a run-together name, that starts like the first term (SPEED-31).
+  const order = query.cats || !byName || !nameTerms.length ? null : candidates(index, nameTerms[0]!, joinedTerms);
+  const total = order ? order.length : index.entries.length;
+  for (let n = 0; n < total; n++) {
+    const e = index.entries[order ? order[n]! : n]!;
     if (query.cats && e.cat && query.cats.includes(e.cat)) {
       if (!e.cat || !query.cats.includes(e.cat)) continue;
       if (query.terms.length && !query.terms.every((t) => e.words.some((w) => w.startsWith(t)))) continue;
