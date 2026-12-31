@@ -179,7 +179,7 @@ function at(t: TagItem, side: Side): Box {
 const SIDES: Side[] = ["right", "left", "above", "below", "above-right", "below-right", "above-left", "below-left", "on"];
 
 /** From the stone's near edge to the stretch it points at. */
-const STAND_OFF = 22;
+const STAND_OFF = 16;
 const STANDS = [
   [1, -1],
   [-1, -1],
@@ -258,7 +258,12 @@ export function placeTags(
       .map((side) => {
         const b = at(t, side);
         const box = { ...b, x: slide(b.x, c.left + MARGIN, view.w - c.right - MARGIN - b.w), y: slide(b.y, c.top + MARGIN, view.h - c.bottom - MARGIN - b.h) };
-        return { side: box.x === b.x && box.y === b.y ? side : ("on" as Side), box, covered: taken.reduce((sum, k) => sum + shared(box, k), 0) };
+        return {
+          side: box.x === b.x && box.y === b.y ? side : ("on" as Side),
+          box,
+          // Over the box it sits beside (the stone) is the last resort.
+          covered: taken.reduce((sum, k) => sum + shared(box, k), 0) + (t.around ? shared(box, t.around) * 20 : 0),
+        };
       })
       .sort((a, b) => a.covered - b.covered)[0];
   };

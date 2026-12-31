@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { designV3 } from "@/lib/design-flag";
 import type { SetupChoice } from "@/lib/devices";
+import { useDesignV3 } from "@/lib/use-design-v3";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -55,8 +55,7 @@ export function DeviceSetup({ open, mode, onDone, onSkip }: Props) {
   // Limits changed on step 3, over the type's own (design v3, FEAT-119).
   const [limits, setLimits] = useState<Partial<Profile>>({});
   // Design v3 (FEAT-77): read after mount, as the export never knows it (design-flag.ts).
-  const [v3, setV3] = useState(false);
-  useEffect(() => setV3(designV3()), []);
+  const v3 = useDesignV3();
 
   // Each opening starts clean; a first device is a favourite by default, an added one isn't.
   useEffect(() => {

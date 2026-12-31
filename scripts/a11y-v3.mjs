@@ -103,7 +103,7 @@ for (const j of JOURNEYS) {
           said: [...document.querySelectorAll("[role=status]")].map((e) => e.textContent.trim()),
         };
       }, WAY);
-      if (way.order[0] !== `P:${j.word}` || !way.order[1]?.startsWith("H2:") || !way.order[1].includes(j.to) || !way.order[2]?.startsWith("P:") || !way.order[3]?.startsWith("OL:")) problems.push(`reads "${way.order.join(" | ")}"`);
+      if (!new RegExp(`^P:${j.word}(\\. (First|Last) .+ not checked)?$`).test(way.order[0]) || !way.order[1]?.startsWith("H2:") || !way.order[1].includes(j.to) || !way.order[2]?.startsWith("P:") || !way.order[3]?.startsWith("OL:")) problems.push(`reads "${way.order.join(" | ")}"`);
       if (!way.said.some((t) => t.startsWith(`${j.word}. `))) problems.push(`the answer is not announced (${way.said.join(" | ")})`);
       if (way.stones !== 1) problems.push(`${way.stones} streets hold the stone`);
       if (!way.items.length) problems.push("no streets");
@@ -305,7 +305,8 @@ const measure = (page) =>
     if (!layer) return null;
     const box = (e) => (({ x, y, width: w, height: h }) => ({ x, y, w, h }))(e.getBoundingClientRect());
     const shown = [...layer.children].filter((e) => e.dataset.shown !== undefined);
-    const stone = shown.find((e) => !e.dataset.state);
+    // The pointer from the stone to a short stretch is shown too: the stone is the one with the picture.
+    const stone = shown.find((e) => !e.dataset.state && e.querySelector("img"));
     return {
       hidden: layer.getAttribute("aria-hidden") === "true",
       map: box(layer.parentElement),

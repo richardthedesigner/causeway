@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { SearchBar } from "@/components/SearchBar";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import type { Place } from "@/lib/plan-types";
+import { placeKind } from "@/lib/place-kind";
+import { useDesignV3 } from "@/lib/use-design-v3";
 import { cn } from "@/lib/utils";
 import { formatPostcode, inZones, lookupPostcode, photon, search, type Hit, type Index } from "@/lib/search";
 
@@ -32,6 +34,9 @@ interface Props {
   /** The device's distance unit, for the distance beside each result (D-074). */
   unit: DistanceUnit;
 }
+
+/** The line under a place's name. Design v3 joins it with commas (place-kind.ts). */
+const Kind = ({ children }: { children: React.ReactNode }) => <span className="block truncate text-sm text-muted">{children}</span>;
 
 const SHORTCUTS = ["Accessible toilets", "Step-free cafés", "Stations", "Pharmacies"];
 
@@ -61,6 +66,8 @@ export { Icon as PlaceIcon };
 
 export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, cityName, excludeId, onPick, autoFocus, onUseLocation, trailing, emptyState, onFocus, onTyping, unit }: Props) {
   const [q, setQ] = useState("");
+  const v3 = useDesignV3();
+  const kind = (k: string, one = false) => (v3 ? placeKind(k, one) : k);
   const [live, setLive] = useState<{ q: string; places: Place[]; outside: number } | null>(null);
   const local = useMemo(() => (index && q.trim() ? search(index, q, near) : null), [index, q, near]);
   // Live results stay up while the query still extends the one they came from, so typing doesn't blank the list between lookups.
@@ -99,6 +106,8 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
   const hits: Hit[] = (local?.hits ?? []).filter((h) => h.place.id !== excludeId);
   const liveExtra = (shown?.places ?? []).filter((p) => !hits.some((h) => h.place.name === p.name && Math.abs(h.place.lat - p.lat) < 0.0005));
   const cat = local?.query.cats;
+  const what = (h: Hit) => h.place.kind.split(" / ")[0];
+  const oneKind = hits.length > 1 && hits.every((h) => what(h) === what(hits[0]!));
   const accessFilter = !!local?.query.accessible;
 
   return (
@@ -113,9 +122,9 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
         trailing={trailing}
       />
       {!q.trim() ? (
-        <div className="flex flex-wrap gap-2" aria-label="Quick searches">
+        <div className={v3 ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2" : "flex flex-wrap gap-2"} aria-label="Quick searches">
           {SHORTCUTS.map((s) => (
-            <button key={s} type="button" onClick={() => { setQ(s); onFocus?.(); }} className="min-h-11 rounded-full border border-line px-4 text-base hover:border-ink">
+            <button key={s} type="button" onClick={() => { setQ(s); onFocus?.(); }} className={cn("min-h-11 rounded-full border border-line px-4 text-base hover:border-ink", v3 && "justify-self-start text-left")}>
               {s}
             </button>
           ))}
@@ -146,7 +155,7 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
                   <Icon p={p} />
                   <span className="min-w-0">
                     <span className="block truncate">{p.name}</span>
-                    <span className="block truncate text-sm text-muted">{p.kind}</span>
+                    <Kind>{kind(p.kind)}</Kind>
                   </span>
                 </CommandItem>
               ))
@@ -154,11 +163,9 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
         {hits.map((h) => (
           <CommandItem key={h.place.id} value={h.place.id} onSelect={() => onPick(h.place)}>
             <Icon p={h.place} />
-            <span className="min-w-0">
+            <span className={cn("min-w-0", v3 && "flex-1")}>
               <span className="block truncate">{h.place.name}</span>
-              <span className="block truncate text-sm text-muted">
-                {h.place.kind} / {formatDistance(h.metres, unit)}
-              </span>
+              <Kind>{v3 ? kind(h.place.kind, oneKind) : `${h.place.kind} / ${formatDistance(h.metres, unit)}`}</Kind>
               {h.place.facts ? (
                 <span className={cn("flex items-start gap-1 text-sm", /\bnot wheelchair\b/i.test(h.place.facts[0]!) ? "font-bold text-ink" : "text-muted")}>
                   {/\bnot wheelchair\b/i.test(h.place.facts[0]!) ? <Ban aria-hidden className="mt-0.5 size-4 shrink-0" /> : <Accessibility aria-hidden className="mt-0.5 size-4 shrink-0" />}
@@ -166,6 +173,8 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
                 </span>
               ) : null}
             </span>
+            {/* Down the right, so distances compare at a glance. */}
+            {v3 ? <span className="v3-display tabular shrink-0 self-start font-bold">{formatDistance(h.metres, unit)}</span> : null}
           </CommandItem>
         ))}
         {liveExtra.length ? (
@@ -175,7 +184,7 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
                 <Icon p={p} />
                 <span className="min-w-0">
                   <span className="block truncate">{p.name}</span>
-                  <span className="block truncate text-sm text-muted">{p.kind}</span>
+                  <Kind>{kind(p.kind)}</Kind>
                 </span>
               </CommandItem>
             ))}

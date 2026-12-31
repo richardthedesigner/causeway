@@ -57,9 +57,13 @@ export interface OtherWay {
   id: string;
   title: string;
   minutes: number;
-  /** "1.2 km / max 5%", as today's rows say it. */
+  /** "1.2 km, max 5%". */
   meta: string;
   verdict: VerdictKind;
+  /** The way to scale, drawn small when it doesn't plainly fit. */
+  bands: StreetBand[];
+  /** Unknown metres by the router's count, for a way with no stretch that is mostly unknown. */
+  unknownM: number;
   /** Quicker or better known than the first, yet second: what counted against it, "is steeper" (FEAT-115). */
   behind: string | null;
 }
@@ -134,6 +138,11 @@ export function RouteWay(p: Props) {
   const { start, end } = p.gaps;
   const gapWords = start && end ? `${about(start.m)} at the start and ${about(end.m).toLowerCase()} at the end aren't checked.` : start ? `${about(start.m)} at the start isn't checked.` : end ? `${about(end.m)} at the end isn't checked.` : null;
 
+  // Fits is said of the way we know. Where it stops short of a pin, the plate beside it says so: the green word alone
+  // would vouch for ground nobody has checked (FEAT-120).
+  const m = (x: number) => formatDistance(x, unit);
+  const but = verdict.stone !== "fits" ? null : start && end ? `First ${m(start.m)} and last ${m(end.m)} not checked` : start ? `First ${m(start.m)} not checked` : end ? `Last ${m(end.m)} not checked` : null;
+
   // While a new journey is planned, the result on hand is the last journey's: never show it as this one's answer.
   const journey = journeyKey(p.fromId, p.toId);
   const [shown, setShown] = useState<string | null>(null);
@@ -178,7 +187,7 @@ export function RouteWay(p: Props) {
   }, [p.pinned, waiting]);
 
   // The answer, said when it arrives and again when it changes: set after mount, or screen readers miss it.
-  const answer = waiting ? "" : `${verdict.word}. ${momentLine(result, p.to, route)}.`;
+  const answer = waiting ? "" : `${verdict.word}. ${momentLine(result, p.to, route)}.${but ? ` ${but}.` : ""}`;
   const [said, setSaid] = useState("");
   useEffect(() => setSaid(answer), [answer]);
 
@@ -235,8 +244,16 @@ export function RouteWay(p: Props) {
     <>
       <section ref={section} id="v3-way" aria-labelledby="v3-way-h" data-vaul-no-drag className={styles.way}>
         <header className={styles.gutter}>
-          <p className={styles.word} data-verdict={verdict.stone}>
-            {verdict.word}
+          <p className={styles.answer}>
+            <span className={styles.word} data-verdict={verdict.stone}>
+              {verdict.word}
+            </span>
+            {but ? (
+              <>
+                <span className="sr-only">. </span>
+                <span className={styles.but}>{but}</span>
+              </>
+            ) : null}
           </p>
           <h2 id="v3-way-h" tabIndex={-1} className={styles.dest}>
             {p.to}
@@ -281,7 +298,7 @@ export function RouteWay(p: Props) {
         <p className={cn(styles.gutter, styles.sum)}>
           {say ? <b>{say}. </b> : null}
           {walk ? `${Math.round((known / walk) * 100)}% of ${gapWords ? "the mapped way" : rides ? "the ground" : "the way"} is measured.${rides ? " Rides aren't drawn to scale." : ""}` : null}
-          {gapWords ? ` ${gapWords}` : null}
+          {gapWords && !but ? ` ${gapWords}` : null}
         </p>
         {better ? (
           <button type="button" className={styles.better} onClick={() => p.onSelect(better.id)}>
@@ -312,20 +329,34 @@ export function RouteWay(p: Props) {
           {p.planning ? <p className="m-0 text-sm text-muted">Updating…</p> : null}
           {p.others.length ? (
             <ul aria-label="Other ways" className="m-0 list-none p-0">
-              {p.others.map((o) => (
+              {p.others.map((o) => {
+                const left = o.bands.filter((b) => b.state === "unknown").reduce((s, b) => s + b.m, 0) || Math.round(o.unknownM);
+                return (
                 <li key={o.id}>
                   <button type="button" onClick={() => p.onSelect(o.id)} className={styles.other}>
                     <span className="sr-only">Switch to </span>
                     <span className={cn(styles.otherMin, "tabular")}>{o.minutes} min</span>
                     <span className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
                       <span className="block font-bold">{o.title}</span>
-                      <span className="tabular block text-sm text-muted">{o.meta}</span>
+                      <span className="tabular block text-sm text-muted">
+                        {o.meta}
+                        {left ? `, ${formatDistance(left, unit, { precise: true })} unmeasured` : ""}
+                      </span>
                     </span>
-                    <VerdictPill variant="fill" v={o.verdict} />
+                    {/* The word only where it tells ways apart: most are Unsure, so how much and where says more. */}
+                    {o.verdict === "passable-with-unknowns" && o.bands.length ? (
+                      <>
+                        <span className="sr-only">Unsure. </span>
+                        <Mini bands={o.bands} />
+                      </>
+                    ) : (
+                      <VerdictPill variant="fill" v={o.verdict} />
+                    )}
                     {o.behind ? <span className="w-full text-sm">Not first because it {o.behind}.</span> : null}
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : null}
           {p.whatYouCanDo}
@@ -336,6 +367,18 @@ export function RouteWay(p: Props) {
         {said}
       </p>
     </>
+  );
+}
+
+/** A way to scale, small: the same ink, saffron and ride as the bar above. */
+function Mini({ bands }: { bands: StreetBand[] }) {
+  const walk = bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
+  return (
+    <span aria-hidden className={styles.mini}>
+      {bands.map((b, i) => (
+        <i key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} />
+      ))}
+    </span>
   );
 }
 
@@ -427,7 +470,7 @@ function Row({ i, most, ...p }: BoardProps & { i: number; most: number }) {
   const space = p.wheelchair && b.state === "ride" && b.name.startsWith("Bus ") ? "Ramp and one wheelchair space" : null;
   const recheck = on && wantsRecheck(b, new Date());
   const tell = p.onTell && (b.state === "unknown" || recheck) ? unknownFor(b, p.unknowns) : null;
-  const more = on ? (b.names?.join(" / ") ?? sourceFull(b)) : null;
+  const more = on ? (b.names?.join(", ") ?? sourceFull(b)) : null;
   const row = (
     <>
       <span className="sr-only">

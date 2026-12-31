@@ -988,7 +988,8 @@ export default function Home() {
           }}
         />
       ) : wide ? (
-        <aside aria-label={view === "route" ? "Directions" : "Search"} className="absolute top-4 bottom-4 left-4 z-10 flex w-[420px] flex-col rounded-[var(--radius)] border border-line bg-surface pt-4 shadow-[0_8px_40px_rgb(0_0_0/0.16)]">
+        // Design v3: the panel is as tall as what is in it, so a short list leaves the map showing.
+        <aside aria-label={view === "route" ? "Directions" : "Search"} className={cn("absolute top-4 left-4 z-10 flex w-[420px] flex-col rounded-[var(--radius)] border border-line bg-surface pt-4 shadow-[0_8px_40px_rgb(0_0_0/0.16)]", v3 ? "max-h-[calc(100%-2rem)]" : "bottom-4")}>
           <h1 className="sr-only">Causewayside: can I get there?</h1>
           {body}
         </aside>

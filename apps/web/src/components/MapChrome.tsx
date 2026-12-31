@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { City } from "@/lib/cities";
 import { useMenu } from "@/lib/use-menu";
+import { useDesignV3 } from "@/lib/use-design-v3";
 import { cn } from "@/lib/utils";
 
 export type Ground = "dry" | "wet" | "ice";
@@ -69,6 +70,8 @@ function Toggle({ on, onClick, children, indent = false }: { on: boolean; onClic
  */
 export function MapChrome(props: Props) {
   const menu = useRef<HTMLDivElement>(null);
+  // Ink is for the one thing to do next: over the map that is never the report button.
+  const v3 = useDesignV3();
   const { open, setOpen, toggle, root } = useMenu(menu);
   const [pickCategories, setPickCategories] = useState(false);
   const [about, setAbout] = useState(false);
@@ -239,7 +242,7 @@ export function MapChrome(props: Props) {
           ) : null}
         </div>
         {!props.minimal && props.onAddReport ? (
-          <button type="button" id="add-report" aria-label="Add a report" onClick={props.onAddReport} className={cn(fab, "bg-accent text-accent-ink")}>
+          <button type="button" id="add-report" aria-label="Add a report" onClick={props.onAddReport} className={cn(fab, !v3 && "bg-accent text-accent-ink")}>
             <MapPinPlus aria-hidden className="size-[24px]" />
           </button>
         ) : null}

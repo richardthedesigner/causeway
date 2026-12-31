@@ -153,15 +153,16 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     const line = lines.flatMap((l) => lineBoxes(l.map((q) => m.project(q)), view));
     let stoneBox: Box | null = null;
     if (stone) {
-      const w = view.w >= 768 ? 76 : 60;
+      const full = view.w >= 768 ? 76 : 60;
+      // A stretch shorter than the stone would vanish under it: a smaller stone stands beside it and points (FEAT-118).
+      const beside = stone.on !== null && pixels(stone.on) < full * 1.25;
+      const w = beside ? Math.round(full * 0.74) : full;
       const h = Math.round(w * RATIO);
       const p = m.project(stone.at);
       // The stone sits on its stretch, its base on the line, so the stretch still shows under it. Tags keep clear of where
       // it rests, so none moves while it walks there.
       const over = { x: p.x - w / 2, y: p.y - h * 0.94, w, h };
       let box = over;
-      // A stretch shorter than the stone would vanish under it: the stone stands beside it and points (FEAT-118).
-      const beside = stone.on !== null && pixels(stone.on) < w * 1.25;
       if (beside) {
         const stand = standBeside(p, { w, h }, line, keep, view, stone.side);
         stone.side = stand.side;

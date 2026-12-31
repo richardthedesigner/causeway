@@ -192,7 +192,7 @@ export function NavWay(p: NavWayProps) {
               {p.eta}
             </span>
             <span>
-              {p.minutes} min / {fmt(p.remaining)}
+              {p.minutes} min, {fmt(p.remaining)}
             </span>
             {ahead.length > 1 ? (
               <button type="button" className={styles.whole} aria-expanded={whole} aria-controls="v3-ahead" onClick={() => setWhole((v) => !v)}>

@@ -120,7 +120,7 @@ export type PlanResult = (
       status: "none";
       message: string;
       /** What stops you on the direct way, past the closest point you can reach. */
-      blockers: { name: string; attr: string; detail: string; lon: number; lat: number }[];
+      blockers: { name: string; attr: string; detail: string; lon: number; lat: number; lines?: [number, number][][] }[];
       /** As close as you can get, and how far short that is. */
       closest: (PlannedRoute & { name: string; leftM: number; end: [number, number] }) | null;
       /** A change to the limits, for this journey only, that finds a way. */

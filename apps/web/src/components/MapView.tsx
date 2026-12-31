@@ -29,7 +29,7 @@ interface Props {
   /** City basemap (Protomaps extract) and the bundled glyphs it labels with. */
   basemap?: { url: string; key: string; glyphs: string; center: [number, number] } | null;
   /** What's in the way when nothing fits, marked in red. */
-  blockers?: { lon: number; lat: number }[];
+  blockers?: { lon: number; lat: number; lines?: [number, number][][] }[];
   /** A route on offer but not chosen (as close as you can get), drawn faint. */
   /** The way ends at a door, so the pin past it isn't a gap. */
   reached?: boolean;
@@ -117,7 +117,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     for (const e of ["movestart", "dataloading"] as const) m.on(e, () => delete m.getContainer().dataset.mapIdle);
     m.on("load", () => {
       const empty = fc([]);
-      for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "gap", "markers", "entrances", "blockers", "me"]) m.addSource(id, { type: "geojson", data: empty });
+      for (const id of ["network", "route-alt", "band-lit", "route", "bands", "unknown", "rides", "ride-labels", "toilets", "gap", "markers", "entrances", "blockers", "blocked-way", "me"]) m.addSource(id, { type: "geojson", data: empty });
       m.addLayer({ id: "network", type: "line", source: "network", paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 17, 3.5], "line-opacity": 0.9 }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "network-steps", type: "line", source: "network", filter: ["==", ["get", "bin"], 5], paint: { "line-color": css("--muted"), "line-width": ["interpolate", ["linear"], ["zoom"], 12, 1.5, 17, 6], "line-dasharray": [0.25, 0.5], "line-opacity": 0.8 } });
       m.addLayer({ id: "route-alt", type: "line", source: "route-alt", paint: { "line-color": css("--route-alt"), "line-width": 7 }, layout: { "line-cap": "round", "line-join": "round" } });
@@ -152,6 +152,9 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
         paint: { "text-color": css("--surface"), "text-halo-color": css("--ink"), "text-halo-width": 5 },
       });
       m.addLayer({ id: "entrances", type: "circle", source: "entrances", paint: { "circle-radius": 7, "circle-color": ["get", "c"], "circle-stroke-color": css("--surface"), "circle-stroke-width": 2 } });
+      // Design v3 draws the stretch that stops you, not a dot in the middle of it (FEAT-120).
+      m.addLayer({ id: "blocked-way-casing", type: "line", source: "blocked-way", paint: { "line-color": css("--surface"), "line-width": 13 }, layout: { "line-cap": "round", "line-join": "round", visibility: "none" } });
+      m.addLayer({ id: "blocked-way", type: "line", source: "blocked-way", paint: { "line-color": css("--stop"), "line-width": 8 }, layout: { "line-cap": "round", "line-join": "round", visibility: "none" } });
       m.addLayer({ id: "blockers", type: "circle", source: "blockers", paint: { "circle-radius": 11, "circle-color": css("--stop"), "circle-stroke-color": css("--surface"), "circle-stroke-width": 3 } });
       // Design v3: from either end of the way to its pin, when they're apart. Dots, as it's no part of the route.
       m.addLayer({ id: "gap", type: "line", source: "gap", paint: { "line-color": css("--ink"), "line-width": 5, "line-dasharray": [0.01, 2] }, layout: { "line-cap": "round" } });
@@ -198,7 +201,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       const bandColour = (bin: number) => (bin >= 0 && bin < 5 ? ramp[bin]! : bin === 6 ? css("--accent") : css("--unknown"));
       (m.getSource("bands") as GeoJSONSource).setData(fc((sel ?? preview)?.bands.map((b) => line(b.coords, { bin: b.bin, c: bandColour(b.bin) })) ?? []));
       (m.getSource("route-alt") as GeoJSONSource).setData(fc(routes.filter((r) => r !== sel).map((r) => line(r.coords))));
-      (m.getSource("blockers") as GeoJSONSource).setData(fc(blockers.map((b) => point(b))));
+      (m.getSource("blockers") as GeoJSONSource).setData(fc(blockers.map((b) => point(b, { line: b.lines ? 1 : 0 }))));
+      (m.getSource("blocked-way") as GeoJSONSource).setData(fc(blockers.flatMap((b) => (b.lines ?? []).map((l) => line(l)))));
       (m.getSource("unknown") as GeoJSONSource).setData(fc(sel ? sel.unknownCoords.map((c) => line(c)) : []));
       (m.getSource("toilets") as GeoJSONSource).setData(fc(toilets.map((t) => point(t))));
       (m.getSource("rides") as GeoJSONSource).setData(fc((sel ?? preview)?.rides.map((r) => line(r.coords)) ?? []));
@@ -468,11 +472,17 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("markers", "circle-stroke-width", 4);
       m.setPaintProperty("blockers", "circle-color", css("--stop-fill"));
       m.setPaintProperty("blockers", "circle-stroke-color", css("--moment-ground"));
-      // The first is under the stone and its tag counts the rest, so these only mark where.
+      // A street that stops you is drawn red; a kerb or a gate has no length, so it stays a dot.
+      m.setPaintProperty("blocked-way", "line-color", css("--stop-fill"));
+      m.setPaintProperty("blocked-way-casing", "line-color", css("--moment-ground"));
+      for (const id of ["blocked-way-casing", "blocked-way"]) m.setLayoutProperty(id, "visibility", "visible");
+      m.setFilter("blockers", ["==", ["get", "line"], 0]);
       m.setPaintProperty("blockers", "circle-radius", 6);
       m.setPaintProperty("blockers", "circle-stroke-width", 2);
     } else {
       m.setPaintProperty("route-alt", "line-opacity", 1);
+      for (const id of ["blocked-way-casing", "blocked-way"]) m.setLayoutProperty(id, "visibility", "none");
+      m.setFilter("blockers", null);
       m.setPaintProperty("blockers", "circle-radius", 11);
       m.setPaintProperty("blockers", "circle-stroke-width", 3);
       m.setPaintProperty("route-alt", "line-width", 7);
