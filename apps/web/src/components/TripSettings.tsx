@@ -107,10 +107,10 @@ const SOON = [
  * With `onArrive`, also "Arrive by" a time (D-114): the route then says when to leave.
  */
 export function WhenPicker(p: { leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
-  return <Leaving row="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1" {...p} />;
+  return <Leaving bare row="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1" {...p} />;
 }
 
-function Leaving({ row, leaveAt, onLeave, arriveBy, onArrive }: { row: string; leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
+function Leaving({ bare = false, row, leaveAt, onLeave, arriveBy, onArrive }: { /** Opened from a line that already says when: no heading or summary of its own. */ bare?: boolean; row: string; leaveAt: Date | null; onLeave: (d: Date | null) => void; arriveBy: Date | null; onArrive?: (d: Date | null) => void }) {
   const arrive = arriveBy ? leaveLabel(arriveBy) : "now";
   const arriving = !!onArrive && arrive !== "now";
   const label = leaveLabel(leaveAt);
@@ -121,8 +121,8 @@ function Leaving({ row, leaveAt, onLeave, arriveBy, onArrive }: { row: string; l
   const timeChip = (on: boolean) => cn(chip, "max-w-full flex-wrap gap-x-2 rounded-[22px] px-[12px] font-normal", on ? "border-ink" : "border-line");
   return (
     <fieldset className={cn(row, "m-0 min-w-0 flex-wrap border-x-0 border-t-0 p-0 py-2")}>
-      <legend className="float-left">{onArrive ? "When" : "Leaving"}</legend>
-      <span className="font-bold" aria-live="polite">
+      <legend className={bare ? "sr-only" : "float-left"}>{onArrive ? "When" : "Leaving"}</legend>
+      <span className={bare ? "sr-only" : "font-bold"} aria-live="polite">
         {shown}
       </span>
       <div className="flex basis-full flex-wrap items-center gap-1.5">

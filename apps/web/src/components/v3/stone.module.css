@@ -1,0 +1,61 @@
+/* The stone. A box of its own size, so swapping state never moves the layout. */
+.stone {
+  position: relative;
+  display: block;
+  flex: none;
+  pointer-events: none;
+  user-select: none;
+}
+.stone img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* One bob: 3.2 s, 8 px, 1.5 degrees. Only when motion is allowed, and never on a loop (WCAG 2.2.2). */
+@media (prefers-reduced-motion: no-preference) {
+  .bob {
+    animation: stone-bob 3.2s ease-in-out 1;
+  }
+}
+@keyframes stone-bob {
+  50% {
+    transform: translateY(-8px) rotate(-1.5deg);
+  }
+}
+
+/*
+  Swapping state: the old stone fades out as the new one fades in, 200 ms.
+  The old one rests at opacity 0, so if animations are off it is simply gone.
+  Under reduced motion it still cross-fades (below).
+*/
+.in {
+  animation: stone-in 200ms linear;
+}
+.out {
+  opacity: 0;
+  animation: stone-out 200ms linear;
+}
+/*
+  Under reduced motion the app's global rule cuts every animation to nothing.
+  The handoff asks for a 200 ms cross-fade there (design v3, FEAT-68), so the
+  swap keeps it. More specific than the global rule, so it wins; nothing else changes.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .stone .in,
+  .stone .out {
+    animation-duration: 200ms !important;
+  }
+}
+@keyframes stone-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes stone-out {
+  from {
+    opacity: 1;
+  }
+}

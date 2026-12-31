@@ -1515,3 +1515,20 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 ## D-133 A name search reads only entries that start with the same letters
 
 2026-12-31, SPEED-31. The search index keeps lists of entry positions by the first one and two letters of each search word and of each run-together name, built once in idle time. A name search reads the union of the list for its first term and the list for all its terms run together, in index order, so results and tie order are unchanged (checked on 4,381 searches). Category searches still read every entry. To undo: loop over `index.entries` in `search` again.
+
+## D-134 Design v3 is one design, and every street says where its facts came from
+
+**Decided** by Claude on 2026-12-31, under FEAT-84, FEAT-95 and FEAT-99. Richard chose On the street on 2026-12-13 (D-093). Code: `apps/web/src/components/v3/RouteWay.tsx`, `lib/band-source.ts`, `lib/design-flag.ts`.
+
+- **One v3.** The other directions, the moment and the unfolded way (D-088) are deleted. Phone and desktop share one component, so a fix lands in both.
+- **Source and date on each street.** The board shows the oldest source of the facts that decide a stretch, as that is the one to doubt. Nobody is named: reports are public but their authors aren't (D-009).
+- **Nothing fits still has a way on.** The closest reachable point takes GO's place. It isn't called GO, as it doesn't take you there.
+- **A way that starts or ends 20 m or more from its pin says so,** on the map, in the bar, in words and in GO. The dots are ink, not hatched: nobody has a view on that ground. A route that ends at a door or a gate has arrived, so it isn't a gap. The verdict still speaks only for the mapped way.
+- **GO names what we can't vouch for.** An Unsure way never gets the same button as one that fits.
+- **Navigation shows this street and the next.** Richard chose the ribbon (D-091); it is now the opened view, as the map had an eighth of the screen.
+- **The destination's pin is ink,** so saffron means unmeasured on the map and nothing else.
+- **A less steep way is named by what it does.** LiDAR readings just over a limit still pass (D-113), so "Keep under 4%" could lead to a way that reaches 4.3%. That is now "Gentler". A way that isn't at least half a point less steep isn't offered.
+- **Reduced motion means no transitions,** not very short ones.
+- **The stone moves once** and then stays still, so nothing on screen moves for longer than five seconds (WCAG 2.2.2).
+- **The flag still defaults off.** Switching it on for everyone is Richard's.
+- **To reverse**: revert PR #154. `?v3=0` turns the design off for one browser.
