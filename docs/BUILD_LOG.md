@@ -12,6 +12,13 @@ UPD-07 to UPD-10, STAB-35 to STAB-37, PR #162.
 - **DuckDB 2** drops the old lambda syntax that the Overture places script used; updated before it could break a refresh.
 - **A lit street stays lit** on the map when the weather answers late and the route is worked out again (design v3).
 - **Screenshot baselines** redrawn on GitHub's own runner, after #155's were drawn in a cloud session that smooths type differently.
+
+## 2026-12-31 (the home panel 0.9 s sooner)
+
+SPEED-30, PR #167. D-132. [Numbers](perf/2026-12-31-speed-30.md).
+- On a repeat visit the "Where to?" panel paints 0.9 s sooner in Edinburgh (2.74 to 1.80 s): the map now gets the footpath network one frame after the panel has painted, instead of in the same step.
+- `pnpm perf:web --debug` lists long frames and the scripts in them; `PROFILE=file.cpuprofile` writes a main-thread CPU profile.
+
 ## 2026-12-31 (search words on first use)
 
 SPEED-29, PR #165. D-131. [Numbers](perf/2026-12-31-speed-29.md).

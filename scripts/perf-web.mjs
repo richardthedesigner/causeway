@@ -15,7 +15,9 @@
  *   --cpu 4             CPU slowdown on the page's main thread (default 4)
  *   --city edinburgh    only this city (repeat for more); edinburgh, newcastle, london
  *   --json out.json     also write every run as JSON
- *   --debug             print the draw-call frames the map-drawn time is read from, and when each file loaded
+ *   --debug             print the draw-call frames the map-drawn time is read from, when each file loaded,
+ *                       the largest-paint element, and frames over 100 ms with the scripts that ran in them
+ * PROFILE=file.cpuprofile writes a CPU profile of the page's main thread for the last run (SPEED-30)
  *   --warm              a repeat visit instead: the service worker is registered and the city loaded twice
  *                       (unthrottled) first, then the measured visit opens in the same browser profile
  *   --trace dir         record a Chrome trace of each run from choosing the destination to the route, into dir,
@@ -184,6 +186,12 @@ function pageHooks() {
     true,
   );
   perf.paint = {};
+  perf.loaf = [];
+  try {
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries()) if (e.duration > 100) perf.loaf.push({ t: e.startTime, d: e.duration, block: e.blockingDuration, render: e.renderStart ? e.startTime + e.duration - e.renderStart : 0, style: e.styleAndLayoutStart ? e.startTime + e.duration - e.styleAndLayoutStart : 0, scripts: e.scripts.map((x) => ({ d: Math.round(x.duration), fn: x.sourceFunctionName, inv: x.invoker, url: (x.sourceURL || "").split("/").pop() })).filter((x) => x.d > 20) });
+    }).observe({ type: "long-animation-frame", buffered: true });
+  } catch {}
   new PerformanceObserver((l) => {
     for (const e of l.getEntries()) if (e.name === "first-contentful-paint") perf.paint.fcp = e.startTime;
   }).observe({ type: "paint", buffered: true });
@@ -261,6 +269,7 @@ async function run(browser, server, city) {
   });
   await page.addInitScript(pageHooks);
   const t0 = Date.now();
+  if (process.env.PROFILE) await cdp.send("Profiler.enable"), await cdp.send("Profiler.setSamplingInterval", { interval: 200 }), await cdp.send("Profiler.start");
   await page.goto(server.url, { waitUntil: "commit" });
   const wait = (fn, label, timeout = 120_000) => page.waitForFunction(fn, null, { timeout, polling: 100 }).catch(() => {
     throw new Error(`${city.id}: ${label} never happened`);
@@ -283,6 +292,7 @@ async function run(browser, server, city) {
     const base = performance.getEntriesByType("resource").find((e) => e.name.endsWith(".pmtiles"));
     return { ...window.__perf, origin: performance.timeOrigin, baseEnd: base?.responseEnd ?? null, baseStart: base?.startTime ?? null };
   });
+  if (process.env.PROFILE) writeFileSync(process.env.PROFILE, JSON.stringify((await cdp.send("Profiler.stop")).profile));
   await Promise.all(sizing);
   await context.close();
   if (trace) {
@@ -294,6 +304,7 @@ async function run(browser, server, city) {
   const drawn = r.frames.find(([t, n]) => r.baseEnd !== null && t >= r.baseEnd && n >= DRAWN_CALLS);
   if (DEBUG) console.log(`  base map ${r.baseStart?.toFixed(0)} to ${r.baseEnd?.toFixed(0)} ms; ready ${r.ready?.toFixed(0)}; frames:`, r.frames.slice(0, 40).map(([t, n]) => `${t.toFixed(0)}:${n}`).join(" "));
   // Which files landed when, so the order of downloads before "ready" can be checked (SPEED-08).
+  if (DEBUG) for (const f of r.loaf ?? []) if (f.t < (r.paint?.lcp ?? 0) + 50) console.log(`  long frame ${f.t.toFixed(0)} +${f.d.toFixed(0)} ms (render ${f.render.toFixed(0)}, style ${f.style.toFixed(0)}):`, f.scripts.map((x) => `${x.inv} ${x.fn}@${x.url} ${x.d}`).join("; "));
   if (DEBUG) console.log("  largest paint:", r.paint?.lcp?.toFixed(0), "ms", r.paint?.lcpEl);
   if (DEBUG) console.log("  files:", finished.sort((a, b) => a.end - b.end).map((f) => `${(f.start - r.origin).toFixed(0)}-${(f.end - r.origin).toFixed(0)}:${f.path}`).join(" "));
   // The router worker's data: the graph and what joins it. After the last of it lands, the worker unzips,
