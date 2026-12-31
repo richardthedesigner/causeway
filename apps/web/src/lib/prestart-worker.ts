@@ -30,7 +30,7 @@ export function initRouter(w: Worker, city: City) {
 }
 
 /** The city the page will open, decided as `page.tsx` does: a shared link's city, else the saved one, else the first. */
-export function openingCity(): City {
+function openingCity(): City {
   const preview = cityPreview();
   const s = parseShare(location.search);
   if (s && (preview || !s.city.preview)) return s.city;
