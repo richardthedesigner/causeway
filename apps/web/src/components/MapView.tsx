@@ -185,11 +185,23 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       const ramp = ["--g0", "--g1", "--g2", "--g3", "--g4"].map(css);
       // Colour by a style rule on each line's slope band, so a theme or slopes change restyles without resending the lines.
       m.setPaintProperty("network", "line-color", showSlopes ? ["match", ["get", "bin"], 0, ramp[0]!, 1, ramp[1]!, 2, ramp[2]!, 3, ramp[3]!, 4, ramp[4]!, -1, css("--unknown"), neutral] : neutral);
-      // The lines go to MapLibre once per network: copying them takes about a second on a slow phone, so a theme or
-      // slopes change no longer sends them again (SPEED-32, D-137).
+      // The lines go to MapLibre once per network, so a theme or slopes change doesn't send them again (SPEED-32,
+      // D-137). Copying all 34,500 at once froze a slow phone for about a second, so they go in pieces of 4,000, one
+      // task each (SPEED-34, D-141).
       if (sentNetwork.current !== network) {
         sentNetwork.current = network;
-        (m.getSource("network") as GeoJSONSource).setData(fc((network ?? []).map((n) => line(n.coords, { bin: n.bin }))));
+        const src = m.getSource("network") as GeoJSONSource;
+        const all = network ?? [];
+        src.setData(fc([]));
+        let i = 0;
+        const feed = () => {
+          if (sentNetwork.current !== network || map.current !== m) return;
+          const add = [];
+          for (const end = Math.min(i + 4000, all.length); i < end; i++) add.push({ ...line(all[i]!.coords, { bin: all[i]!.bin }), id: i });
+          void src.updateData({ add });
+          if (i < all.length) setTimeout(feed, 0);
+        };
+        feed();
       }
       // Design v3 (FEAT-83): the footway network steps back further, so the route and its tags lead.
       m.setPaintProperty("network", "line-opacity", showSlopes ? 0.9 : highContrast ? 0.5 : document.documentElement.dataset.design === "v3" ? 0.1 : 0.22);

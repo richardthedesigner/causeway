@@ -1580,3 +1580,11 @@ To have a start at the tap, focusing "Where to?" asks for your position, but onl
 
 Reverse by removing `planNow` and `warmLocate` from `page.tsx`.
 
+## D-141 The footpath network goes to the map in pieces
+
+2026-12-31, SPEED-34. `setData` with all 34,500 lines copied them to MapLibre's worker in one main-thread task, about 0.94 s on a slow phone, so a tap in that second waited. The source is now emptied, then filled with `updateData` in pieces of 4,000 lines (each with an id), one task each. Each piece takes a few tens of milliseconds to send; MapLibre re-tiles after each, which adds about 0.2 s before the footpaths are all drawn. Larger pieces freeze longer, smaller ones re-tile more often.
+
+Kept over the alternatives: a blob URL (D-137) drew the map 1.5 to 2.5 s later, and vector tiles built with each city would need a new build step and file for the same gain. Revisit vector tiles if the network grows a lot or a real phone shows the re-tiling is costly (SPEED-36).
+
+Reverse by going back to one `setData` call in `MapView`.
+
