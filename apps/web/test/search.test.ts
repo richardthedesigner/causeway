@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { accessFacts, buildIndex, formatPostcode, parseQuery, search, type PlacesFile } from "../src/lib/search";
+import { accessFacts, buildIndex, formatPostcode, pageBuckets, parseQuery, search, workerBuckets, type PlacesFile } from "../src/lib/search";
 
 const file = JSON.parse(gunzipSync(readFileSync(new URL("../../../data/places/edinburgh-central.json.gz", import.meta.url))).toString()) as PlacesFile;
 const index = buildIndex(file, [
@@ -68,3 +68,17 @@ describe("gender-neutral toilets (DATA-34)", () => {
     expect(accessFacts({ unisex: "no" }, "amenity=toilets")).not.toContain("Gender-neutral");
   });
 });
+
+describe("letter lists built in the worker (SPEED-33)", () => {
+  it("match the ones the page builds, before and after words are worked out", () => {
+    const fresh = buildIndex(file, [{ id: "street:Grassmarket", name: "Grassmarket", kind: "Street", lon: -3.196, lat: 55.9476 }]);
+    fresh.entries.push({ place: { id: "x", name: "Café Ölé", kind: "Cafe", lon: 0, lat: 0 }, rank: 2, words: ["cafe", "ole"], joined: "cafeole" });
+    void fresh.entries[5]!.words;
+    const fromWorker = workerBuckets(fresh);
+    const page = pageBuckets(fresh);
+    const asArrays = (l: [string, Int32Array][]) => new Map(l.map(([k, v]) => [k, [...v]]));
+    expect(asArrays(fromWorker.words)).toEqual(page.words);
+    expect(asArrays(fromWorker.joined)).toEqual(page.joined);
+  });
+});
+

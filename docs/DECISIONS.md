@@ -1565,3 +1565,10 @@ Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line 
 - **Not chosen**: holding live news back until the journey ends, as notes and reports are. A lift going out ahead is what a wheelchair user most needs to hear about.
 - **To reverse**: use `picked` for `selectedRoute` in `page.tsx`, and a plain `new Navigator` in `NavView.tsx`.
 - **The stone walks once a journey.** News that changes the streets on the way redraws the map's names where they are; before, it cleared them and played the arrival again.
+
+## D-139 The search's letter lists are built in a worker
+
+2026-12-31, SPEED-33. Even in 30 ms slices (D-137) the warm-up had not finished when people typed, because the page is busy while the map draws. The lists only need each entry's name and extra words, so the page sends those to a small worker (`search-buckets.worker.ts`) once the index is ready, and gets back typed arrays that move without copying. The word rules live in `search-buckets.ts`, shared by the page and the worker, and a test checks both build identical lists. Words for each entry are now worked out only when a search looks at it. If someone types before the worker answers, the page builds the lists itself, as before.
+
+Reverse by restoring the sliced warm-up in `warmSearchWords`.
+

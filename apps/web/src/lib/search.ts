@@ -6,6 +6,7 @@
  */
 import { getJson, LiveHttpError } from "@causeway/live";
 import type { Place } from "./plan-types";
+import { bucketsFromSources, computeBuckets, joinedOf, norm, wordsOf, type BucketLists, type BucketSource, type PackedBuckets } from "./search-buckets";
 
 export interface PlacesFile {
   area: string;
@@ -35,15 +36,6 @@ export interface Index {
   postcodes: Map<string, Place>;
   zones: [number, number, number, number][];
 }
-
-// Plain ASCII has no accents to strip, so it skips the costly NFD step (SPEED-29). Same output either way.
-const ASCII = /^[\x00-\x7f]*$/;
-const norm = (s: string) =>
-  (ASCII.test(s) ? s : s.normalize("NFD").replace(/[̀-ͯ]/g, ""))
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 const LABELS: Record<string, string> = {
   "amenity=cafe": "Café",
@@ -195,10 +187,14 @@ class IndexEntry implements Entry {
     public access?: Record<string, string>,
   ) {}
   get words() {
-    return (this.#words ??= norm(`${this.place.name} ${this.extraWords}`).split(" "));
+    return (this.#words ??= wordsOf(this.place.name, this.extraWords));
   }
   get joined() {
-    return (this.#joined ??= norm(this.place.name).replace(/ /g, ""));
+    return (this.#joined ??= joinedOf(this.place.name));
+  }
+  /** What the letter-list worker needs, without working out the words here. */
+  get source(): BucketSource {
+    return this.#words && this.#joined !== undefined ? [this.#words, this.#joined] : [this.place.name, this.extraWords];
   }
 }
 
@@ -206,31 +202,34 @@ export const makeEntry = (place: Place, rank: number, extraWords = "", cat?: str
   new IndexEntry(place, rank, extraWords, cat, access);
 
 /**
- * Works out every entry's search words in small slices while the browser is idle, so the first
- * letter typed doesn't pay for them all at once (SPEED-29). Returns a function that stops it.
+ * Builds the first-letter lists in a worker as soon as the index is ready, so the first letter typed
+ * doesn't build them on the page: 0.5 to 0.8 s on a slow phone while the map draws, which left no idle
+ * time for the earlier warm-up (SPEED-29, SPEED-32). Each entry's words are then worked out only when
+ * a search looks at it (SPEED-33, D-139). Returns a function that stops it.
  */
 export function warmSearchWords(index: Index): () => void {
-  if (typeof requestIdleCallback !== "function") return () => {};
-  let i = 0;
-  let idle = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  // A map that is drawing leaves almost no idle moments, so waiting for them left the work undone and the first
-  // search did it all at once: 0.5 to 0.8 s on a slow phone. Now it starts at the first idle moment and carries on
-  // in 30 ms slices, short enough not to hold up a tap (SPEED-32, D-137).
-  const step = () => {
-    const { entries } = index;
-    const stop = performance.now() + 30;
-    while (i < entries.length && performance.now() < stop) {
-      const end = Math.min(i + 200, entries.length);
-      for (; i < end; i++) void entries[i]!.joined, void entries[i]!.words;
-    }
-    if (i < entries.length) timer = setTimeout(step, 0);
-    else timer = setTimeout(() => void bucketsFor(index), 0);
-  };
-  idle = requestIdleCallback(step, { timeout: 200 });
+  if (typeof Worker !== "function") return () => {};
+  let worker: Worker | null = null;
+  // One task to read the sources, after the current one, so the index's first paint isn't held up.
+  const timer = setTimeout(() => {
+    const size = index.entries.length;
+    const src = index.entries.map((e) => (e instanceof IndexEntry ? e.source : ([e.words, e.joined] as BucketSource)));
+    worker = new Worker(new URL("./search-buckets.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (m: MessageEvent<PackedBuckets>) => {
+      worker?.terminate();
+      worker = null;
+      if (index.entries.length !== size || buckets.get(index)?.size === size) return;
+      buckets.set(index, { size, words: new Map(m.data.words), joined: new Map(m.data.joined) });
+    };
+    worker.onerror = () => {
+      worker?.terminate();
+      worker = null;
+    };
+    worker.postMessage(src);
+  }, 0);
   return () => {
-    cancelIdleCallback(idle);
     clearTimeout(timer);
+    worker?.terminate();
   };
 }
 
@@ -306,37 +305,25 @@ export interface Hit {
  * together (spaces don't count: "grass market" finds "Grassmarket"). Category questions list that category nearest first; with
  * an access word, only places mapped as wheelchair accessible.
  */
-/** Entry positions by the first one and two letters of each search word, and of each run-together name. */
-interface Buckets {
+interface Buckets extends BucketLists {
   size: number;
-  words: Map<string, number[]>;
-  joined: Map<string, number[]>;
 }
 const buckets = new WeakMap<Index, Buckets>();
 
+/** The first-letter lists, built here if the worker hasn't sent them yet. */
 function bucketsFor(index: Index): Buckets {
   const had = buckets.get(index);
   if (had && had.size === index.entries.length) return had;
-  const b: Buckets = { size: index.entries.length, words: new Map(), joined: new Map() };
-  const put = (m: Map<string, number[]>, k: string, i: number) => {
-    const list = m.get(k);
-    if (!list) m.set(k, [i]);
-    else if (list[list.length - 1] !== i) list.push(i);
-  };
-  index.entries.forEach((e, i) => {
-    for (const w of e.words) {
-      if (!w) continue;
-      put(b.words, w.slice(0, 1), i);
-      if (w.length > 1) put(b.words, w.slice(0, 2), i);
-    }
-    if (e.joined) {
-      put(b.joined, e.joined.slice(0, 1), i);
-      if (e.joined.length > 1) put(b.joined, e.joined.slice(0, 2), i);
-    }
-  });
+  const { entries } = index;
+  const b: Buckets = { size: entries.length, ...computeBuckets(entries.length, (i) => entries[i]!.words, (i) => entries[i]!.joined) };
   buckets.set(index, b);
   return b;
 }
+
+/** For tests: the lists as the worker would build them. */
+export const workerBuckets = (index: Index) => bucketsFromSources(index.entries.map((e) => (e instanceof IndexEntry ? e.source : ([e.words, e.joined] as BucketSource))));
+/** For tests: the lists as the page builds them. */
+export const pageBuckets = (index: Index) => bucketsFor(index);
 
 /**
  * Every entry that could match a name search, in index order so ties sort as before: one with a word
@@ -344,8 +331,8 @@ function bucketsFor(index: Index): Buckets {
  */
 function candidates(index: Index, first: string, joinedTerms: string): number[] {
   const b = bucketsFor(index);
-  const a = b.words.get(first.slice(0, 2)) ?? [];
-  const c = b.joined.get(joinedTerms.slice(0, 2)) ?? [];
+  const a: ArrayLike<number> = b.words.get(first.slice(0, 2)) ?? [];
+  const c: ArrayLike<number> = b.joined.get(joinedTerms.slice(0, 2)) ?? [];
   const out: number[] = [];
   let i = 0;
   let j = 0;
