@@ -10,6 +10,18 @@ UPD-07 to UPD-10, STAB-35, PR #162.
 - **"Routes are for" row**: a newer axe-core found its spoken name didn't match its visible words, so voice control could miss it. The visible words are now the name.
 - **Data refresh**: retries a download, then carries on without that city. BBBike being down had stopped all four.
 - **DuckDB 2** drops the old lambda syntax that the Overture places script used; updated before it could break a refresh.
+## 2026-12-31 (the map sooner on a repeat visit)
+
+SPEED-26, PR #164. D-130. [Numbers](perf/2026-12-31-speed-26.md).
+- On a repeat visit the base map no longer waits for the graph and search index: Edinburgh's map draws 0.6 to 0.8 s sooner. The search index still waits; starting it early slowed everything by about 1 s.
+
+## 2026-12-31 (Glasgow: every postcode, the right Subway frequency)
+
+DATA-57, DATA-59, PR #156. D-129.
+- **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
+- **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
+- **Repeated bus runs counted once**: Glasgow's X19 had 156.
+
 
 ## 2026-12-31 (iOS: guidance with the screen locked; our own type)
 

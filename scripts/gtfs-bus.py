@@ -87,9 +87,32 @@ for st in rows("stop_times.txt"):
             calls[tid].append((int(st["stop_sequence"]), st["stop_id"], secs(t)))
 
 lines = {}
+# The same run listed twice for one day (two services both active, as SPT's Subway is in BODS) is one train,
+# not two: count each run once per day (DATA-59).
+seen = {k: set() for k in days}
+dropped = Counter()
+laps = Counter()
 for tid, cs in calls.items():
     cs.sort()
     route_id, direction, headsign, on = trips[tid]
+    # A circle line's trip can run past a full lap: SPT's Subway trips are about 1.5 laps, so every station
+    # on the overlap was counted twice and the Subway showed 30 trains an hour where SPT runs 15 (DATA-59, D-129).
+    # Keep one lap: stop at the first return to the starting stop. Buses are left alone, since a bus can
+    # pass the same stop twice on a real loop.
+    if MODES.get(routes[route_id].get("route_type", "3")) != "bus":
+        back = next((i for i in range(1, len(cs)) if cs[i][1] == cs[0][1]), None)
+        if back is not None and back < len(cs) - 1:
+            cs = cs[: back + 1]
+            laps[routes[route_id].get("route_short_name") or route_id] += 1
+    sig = (route_id, direction, tuple((sid, t) for _, sid, t in cs))
+    fresh = [k for k in on if sig not in seen[k]]
+    for k in on:
+        seen[k].add(sig)
+    if len(fresh) < len(on):
+        dropped[routes[route_id].get("route_short_name") or route_id] += 1
+    if not fresh:
+        continue
+    on = fresh
     key = f"{route_id}:{direction}"
     ln = lines.setdefault(key, {"route_id": route_id, "dir": direction, "headsigns": Counter(), "perHour": defaultdict(lambda: {k: [0] * 24 for k in days}), "runs": defaultdict(list), "trips": 0})
     ln["headsigns"][headsign] += 1
@@ -121,3 +144,7 @@ for key, ln in lines.items():
 used = {s for ln in out_lines for r in ln["rides"] for s in r[:2]}
 json.dump({"stops": {k: v for k, v in stops.items() if k in used}, "lines": out_lines}, open(cfg["out"], "w"), separators=(",", ":"))
 print(f"{len(used)} stops, {len(out_lines)} route directions")
+if dropped:
+    print("duplicate runs counted once: " + ", ".join(f"{r} {n}" for r, n in dropped.most_common(10)))
+if laps:
+    print("circle trips cut to one lap: " + ", ".join(f"{r} {n}" for r, n in laps.most_common(10)))
