@@ -3,6 +3,16 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (December's dependency updates)
+
+UPD-07 to UPD-10, STAB-35 to STAB-37, PR #162.
+- **29 packages and 5 GitHub Actions**, among them Next.js 16.5, MapLibre 6.23, Playwright 1.66 and TypeScript 7. The data refresh runs on Node 24, like everything else.
+- **"Routes are for" row**: a newer axe-core found its spoken name didn't match its visible words, so voice control could miss it. The visible words are now the name.
+- **Data refresh**: retries a download, then carries on without that city. BBBike being down had stopped all four.
+- **DuckDB 2** drops the old lambda syntax that the Overture places script used; updated before it could break a refresh.
+- **A lit street stays lit** on the map when the weather answers late and the route is worked out again (design v3).
+- **Screenshot baselines** redrawn on GitHub's own runner, after #155's were drawn in a cloud session that smooths type differently.
+
 ## 2026-12-31 (the home panel 0.9 s sooner)
 
 SPEED-30, PR #167. D-132. [Numbers](perf/2026-12-31-speed-30.md).
@@ -14,6 +24,7 @@ SPEED-30, PR #167. D-132. [Numbers](perf/2026-12-31-speed-30.md).
 SPEED-29, PR #165. D-131. [Numbers](perf/2026-12-31-speed-29.md).
 - The search index builds each entry's search words on first use, in idle time, instead of all at once: Edinburgh's index builds in about 50 ms instead of 190 ms. Search results are unchanged.
 - `pnpm perf:web --debug` now names the largest-paint element. It is the home panel, which waits for the route engine, so this did not move the largest paint (SPEED-30).
+
 
 ## 2026-12-31 (the map sooner on a repeat visit)
 
@@ -27,12 +38,14 @@ DATA-57, DATA-59, PR #156. D-129.
 - **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
 - **Repeated bus runs counted once**: Glasgow's X19 had 156.
 
+
 ## 2026-12-31 (iOS: guidance with the screen locked; our own type)
 
 FEAT-108, FEAT-109, PR #155. D-127, D-128.
 - **Lock screen**: in the iOS app a journey keeps following you with the screen locked, speaks through iOS (ducking music), and shows the next turn, its distance, a hazard coming up and the arrival time as a Live Activity and in the Dynamic Island.
 - **`Guidance` widget extension** and `GuidancePlugin`, registered in `AppBridgeViewController`. Minimum iOS 16.2.
 - **Type**: Atkinson Hyperlegible and its Mono are served from our own site, 96 KB in six subset files. Google Fonts is gone from the page, the service worker and the CSP.
+
 ## 2026-12-31 (green checks, and a refresh that checks itself)
 
 STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
