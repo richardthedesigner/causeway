@@ -5,11 +5,12 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (December's dependency updates)
 
-UPD-07 to UPD-10, STAB-35, STAB-36, PR #162.
+UPD-07 to UPD-10, STAB-35 to STAB-37, PR #162.
 - **29 packages and 5 GitHub Actions**, among them Next.js 16.5, MapLibre 6.23, Playwright 1.66 and TypeScript 7. The data refresh runs on Node 24, like everything else.
 - **"Routes are for" row**: a newer axe-core found its spoken name didn't match its visible words, so voice control could miss it. The visible words are now the name.
 - **Data refresh**: retries a download, then carries on without that city. BBBike being down had stopped all four.
 - **DuckDB 2** drops the old lambda syntax that the Overture places script used; updated before it could break a refresh.
+- **A lit street stays lit** on the map when the weather answers late and the route is worked out again (design v3).
 - **Screenshot baselines** redrawn on GitHub's own runner, after #155's were drawn in a cloud session that smooths type differently.
 ## 2026-12-31 (the map sooner on a repeat visit)
 
