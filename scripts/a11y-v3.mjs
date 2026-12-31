@@ -193,16 +193,18 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
       if (!(await page.getByRole("button", { name: "End", exact: true }).boundingBox())) problems.push("End is not on screen");
     } else await axe(page, name);
     if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
-    // "Whole way" opens the rest of the ribbon, and shuts it again (FEAT-114).
+    // "Whole way" opens the rest of the ribbon, and shuts it again (FEAT-114). The preview walks on meanwhile, so the rows
+    // change: folded is this street, the next, and at most a line for unmeasured ground further on (STAB-40).
     const whole = page.getByRole("button", { name: "Whole way" });
     const bands = () => page.locator("#v3-ahead > li").count();
-    const few = await bands();
+    const FOLDED = 3;
+    if ((await bands()) > FOLDED) problems.push("the ribbon starts open");
     await whole.press("Enter");
-    if ((await bands()) <= few || (await whole.getAttribute("aria-expanded")) !== "true") problems.push("Whole way doesn't open the rest");
+    if ((await bands()) <= FOLDED || (await whole.getAttribute("aria-expanded")) !== "true") problems.push("Whole way doesn't open the rest");
     if (options.zoom) for (const o of await offSide(page)) problems.push(`${o} runs off the side, opened`);
     else await axe(page, `${name}, whole way`);
     await whole.press("Enter");
-    if ((await bands()) > few) problems.push("Whole way doesn't shut again");
+    if ((await bands()) > FOLDED || (await whole.getAttribute("aria-expanded")) !== "false") problems.push("Whole way doesn't shut again");
     report(name, problems, "fits, the band shows, End in reach");
     return page;
   };

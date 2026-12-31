@@ -253,6 +253,10 @@ const ALIGHT_WARN_M = 350;
 const HAZARD_WARN_M = 60;
 const MANEUVER_WARN_M = 40;
 
+/** The same line on the ground, whatever its hazards say now. */
+export const sameWay = (a: NavPlan, b: NavPlan): boolean =>
+  a === b || (Math.abs(a.length - b.length) < 1 && a.coords.length === b.coords.length && a.coords.every((c, i) => c[0] === b.coords[i]![0] && c[1] === b.coords[i]![1]));
+
 /**
  * Tracks progress along a plan. Feed it position fixes; it snaps to the
  * route without jumping backwards, decides when you are off route (two fixes
@@ -264,6 +268,39 @@ export class Navigator {
   private offCount = 0;
   private said = new Set<string>();
   constructor(readonly plan: NavPlan) {}
+  /** Metres along the plan so far. */
+  get at(): number {
+    return this.along;
+  }
+
+  /**
+   * Carry on from another plan's place: the route was worked out again partway (new weather, a lift out). Without this a
+   * new plan starts at its first step, and someone 400 m in is told they've left it (STAB-40).
+   * On the same way, everything carries over, so nothing is said twice. Otherwise the nearest point of the new route, the
+   * one closest to how far they'd got when it passes the same place twice. A route that starts somewhere else (worked out
+   * again from where you are) starts at its beginning.
+   */
+  resume(from: Navigator, lon: number, lat: number, accuracyM = 10): this {
+    const { coords, cum } = this.plan;
+    const start = from.plan.coords[0], mine = coords[0];
+    if (!start || !mine || project(start, mine, mine).d > 5) return this;
+    if (sameWay(from.plan, this.plan)) {
+      this.along = from.along;
+      // Hazards are remembered by their place in the list, so only when the list is the same.
+      const kept = from.plan.hazards.length === this.plan.hazards.length && from.plan.hazards.every((h, i) => h.at === this.plan.hazards[i]!.at && hazardText(h) === hazardText(this.plan.hazards[i]!));
+      for (const k of from.said) if (kept || !k.startsWith("h:")) this.said.add(k);
+      return this;
+    }
+    let best = { score: Infinity, along: 0 };
+    for (let i = 0; i < coords.length - 1; i++) {
+      const proj = project([lon, lat], coords[i]!, coords[i + 1]!);
+      const along = cum[i]! + proj.t * (cum[i + 1]! - cum[i]!);
+      const score = proj.d + Math.abs(along - from.along) * 0.05;
+      if (proj.d <= Math.max(OFF_ROUTE_M, accuracyM) && score < best.score) best = { score, along };
+    }
+    this.along = best.along;
+    return this;
+  }
 
   update(lon: number, lat: number, accuracyM = 10): Progress {
     const { coords, cum } = this.plan;

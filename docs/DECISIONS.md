@@ -1536,3 +1536,12 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 ## D-135 The best route is sent before the alternatives and trade-offs
 
 2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.
+
+## D-136 On the way, you stay on the route you set off on
+
+**Decided.** 2026-12-31, STAB-40. The journey is worked out again when live news arrives: TfL's lifts every 5 minutes in London, a river level or health alert, a weather answer that comes late. Until now that took someone partway along back to the first step of the best route, whichever route they had chosen. More than 400 m in, they were told "You're off the route" while on it, and the way was worked out again from there.
+
+- **The route is found again by its line on the ground**, not by its place in the list (`lib/walked-route.ts`), and guidance carries on from the metre reached (`Navigator.resume`), without repeating what it has said.
+- **If that route is no longer offered**, for example because a lift on it has gone out, the best route takes over, as before.
+- **Not chosen**: holding live news back until the journey ends, as notes and reports are. A lift going out ahead is what a wheelchair user most needs to hear about.
+- **To reverse**: use `picked` for `selectedRoute` in `page.tsx`, and a plain `new Navigator` in `NavView.tsx`.
