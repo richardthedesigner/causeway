@@ -5,7 +5,7 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (design v3, ready to switch on)
 
-FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-133. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
+FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-134. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
 - **One design v3**: On the street, on phone and desktop. The Line, Signal, the moment and `/v3-lab` are deleted.
 - **Where each street's facts came from, and when**: "Mapped 2022" beside the slope, the full source on opening, a re-check offered when it's old.
 - **When nothing fits**: "Get as close as you can" sits where GO would be.
@@ -19,6 +19,11 @@ FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-133. Stills in
 - **No signal**: the first route after opening now draws. Its code used to load only then.
 - **Setup**: Next stays in sight, and walking aids and prams are in the list. **Search**: results have the sheet to themselves.
 - **Checks**: `scripts/a11y-v3.mjs`, and `DESIGN_V3=1` runs the end-to-end journeys, the older accessibility checks and the screenshots in the new design. `scripts/v3-tour.mjs` takes a still of every screen.
+
+## 2026-12-31 (quicker search as you type)
+
+SPEED-31, PR #168. D-133. [Numbers](perf/2026-12-31-speed-31.md).
+- A name search now reads only the places whose words start with the same letters as what was typed: on average 4.5 to 1.0 ms a search, with identical results.
 
 ## 2026-12-31 (December's dependency updates)
 

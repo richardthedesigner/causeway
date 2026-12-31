@@ -1512,7 +1512,11 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 
 2026-12-31, SPEED-30. Handing the footpath network to MapLibre takes about a second of a slow phone's main thread, and it ran in the same task that put the "Where to?" panel on the page, so the panel waited. `page.tsx` now passes the network through `useAfterPaint`, which hands it over after the next painted frame. The panel paints 0.9 s sooner on a repeat visit; the map and routes are unchanged. To undo: pass `planner.ready?.network` to the map directly again.
 
-## D-133 Design v3 is one design, and every street says where its facts came from
+## D-133 A name search reads only entries that start with the same letters
+
+2026-12-31, SPEED-31. The search index keeps lists of entry positions by the first one and two letters of each search word and of each run-together name, built once in idle time. A name search reads the union of the list for its first term and the list for all its terms run together, in index order, so results and tie order are unchanged (checked on 4,381 searches). Category searches still read every entry. To undo: loop over `index.entries` in `search` again.
+
+## D-134 Design v3 is one design, and every street says where its facts came from
 
 **Decided** by Claude on 2026-12-31, under FEAT-84, FEAT-95 and FEAT-99. Richard chose On the street on 2026-12-13 (D-093). Code: `apps/web/src/components/v3/RouteWay.tsx`, `lib/band-source.ts`, `lib/design-flag.ts`.
 
