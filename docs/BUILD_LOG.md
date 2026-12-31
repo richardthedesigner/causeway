@@ -3,6 +3,12 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (the home panel 0.9 s sooner)
+
+SPEED-30, PR #167. D-132. [Numbers](perf/2026-12-31-speed-30.md).
+- On a repeat visit the "Where to?" panel paints 0.9 s sooner in Edinburgh (2.74 to 1.80 s): the map now gets the footpath network one frame after the panel has painted, instead of in the same step.
+- `pnpm perf:web --debug` lists long frames and the scripts in them; `PROFILE=file.cpuprofile` writes a main-thread CPU profile.
+
 ## 2026-12-31 (search words on first use)
 
 SPEED-29, PR #165. D-131. [Numbers](perf/2026-12-31-speed-29.md).

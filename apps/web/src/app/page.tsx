@@ -1,4 +1,5 @@
 "use client";
+import { useAfterPaint } from "@/lib/after-paint";
 import { distanceUnit, learnPace, type Profile } from "@causeway/profile";
 import { conditionsFromOpenMeteo, forecastConditions, getJson, openMeteoUrl, riverHigh, type OpenMeteoResponse } from "@causeway/live";
 import { categoryInfo, evidence, haversine, LEVEL_LABEL, reportLevel } from "@causeway/graph";
@@ -139,6 +140,7 @@ export default function Home() {
   // It stays on once released for a city; a failed graph releases it too, so the map still draws.
   // Right after a city switch, index and error still belong to the old city, so that run is skipped.
   const [mapCity, setMapCity] = useState<string | null>(null);
+  const mapNetwork = useAfterPaint(planner.ready?.network ?? null);
   const indexCity = useRef(city.id);
   useEffect(() => {
     const switched = indexCity.current !== city.id;
@@ -928,7 +930,7 @@ export default function Home() {
   return (
     <main className="fixed inset-0">
       <MapView
-        network={planner.ready?.network ?? null}
+        network={mapNetwork}
         routes={mapRoutes}
         selectedId={selected}
         from={startKnown ? from : null}
