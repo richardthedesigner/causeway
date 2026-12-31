@@ -1572,3 +1572,11 @@ Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line 
 
 Reverse by restoring the sliced warm-up in `warmSearchWords`.
 
+## D-140 The route request goes from the tap, with your position asked while you type
+
+2026-12-31, SPEED-35. On a repeat visit the request reached the route engine about 0.5 s after the tap on a destination: the page re-rendered (about 0.4 s on a slow phone), then asked the phone where you are, rendered again, and only then sent it from an effect. Now the tap sends it, and the effect skips a request whose inputs match the one already sent.
+
+To have a start at the tap, focusing "Where to?" asks for your position, but only when the browser says location is already allowed, so there is never a prompt there: FEAT-20's rule that the phone is asked only once a destination is picked still holds for anyone who hasn't allowed it. The position stays on the phone (D-009). It is used if under 30 s old, the same age the journey's own ask accepts. Otherwise, or with a chosen start, the old path runs. Breaks the letter of "asked only now" on purpose: the ask is silent and the answer is what the tap would have got anyway.
+
+Reverse by removing `planNow` and `warmLocate` from `page.tsx`.
+

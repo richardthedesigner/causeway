@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (the route in under a second)
+
+SPEED-35, PR #175. D-140. [Numbers](perf/2026-12-31-speed-35.md).
+- Picking a destination sends the route request straight away, so the route engine works while the page re-renders. If you've already let Causeway use your location, it asks for your position quietly when you start typing, so the request needn't wait for it. Edinburgh repeat visit, destination to route: 1.23 to 0.61 s (classic), 1.46 to 0.82 s (design v3).
+
 ## 2026-12-31 (typing never builds the letter lists)
 
 SPEED-33, PR #174. D-139. [Numbers](perf/2026-12-31-speed-33.md).

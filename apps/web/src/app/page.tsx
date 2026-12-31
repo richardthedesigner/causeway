@@ -315,11 +315,45 @@ export default function Home() {
   const planNotes = useHeld(cityNotes, navigating);
   const planReports = useHeld(community.reports, navigating);
   // Re-plan whenever the journey, the person or the ground changes.
+  const planInputs = [planner.ready, startKnown, from, to, routeProfile, conditions, planner.lifts, alertKey, riverKey, planNotes, planReports] as const;
+  /** The inputs of a plan already sent when the destination was picked, so the effect doesn't send it again. */
+  const sentEarly = useRef<readonly unknown[] | null>(null);
   useEffect(() => {
     if (!planner.ready || !to || !startKnown) return;
-    planner.plan(from, to, routeProfile, conditions, planNotes, planReports);
+    const early = sentEarly.current;
+    sentEarly.current = null;
+    if (!early || early.some((v, i) => !Object.is(v, planInputs[i]))) planner.plan(from, to, routeProfile, conditions, planNotes, planReports);
     setSelected(null);
-  }, [planner.ready, startKnown, from, to, routeProfile, conditions, planner.lifts, alertKey, riverKey, planNotes, planReports]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, planInputs); // eslint-disable-line react-hooks/exhaustive-deps
+  /**
+   * Picking a destination re-renders much of the page, about 0.4 s on a slow phone, before the effect above
+   * runs. Sending the plan from the tap itself lets the worker search while that happens (SPEED-35, D-140).
+   */
+  const planNow = (p: Place, here?: Place) => {
+    if (!planner.ready || !(here || startKnown) || once) return;
+    planner.plan(here ?? from, p, routeProfile, conditions, planNotes, planReports);
+    sentEarly.current = planInputs.map((v, i) => (i === 1 && here ? true : i === 2 && here ? here : i === 3 ? p : v));
+  };
+  /**
+   * Where you are, asked quietly when you start typing a destination, but only if you've already let Causeway use
+   * your location: no prompt, and the position stays on this phone (D-009). Picking the destination then plans at
+   * once, as a fresh ask would return the same position (it accepts one up to 30 s old).
+   */
+  const warmPos = useRef<{ lon: number; lat: number; at: number } | null>(null);
+  const warmLocate = () => {
+    if (start === "chosen" || !canLocate() || !navigator.permissions) return;
+    navigator.permissions
+      .query({ name: "geolocation" })
+      .then((s) => {
+        if (s.state !== "granted") return;
+        getPosition(
+          (pos) => void (warmPos.current = { lon: pos.coords.longitude, lat: pos.coords.latitude, at: Date.now() }),
+          () => undefined,
+          { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+        );
+      })
+      .catch(() => undefined);
+  };
 
   // Nothing fits for this device: would another saved device get there?
   const others = devices.devices.filter((d) => d.id !== routeDevice.id);
@@ -342,12 +376,18 @@ export default function Home() {
 
   // Destination first (FEAT-20): the start is where you are, unless you've picked one. The phone is asked only now.
   const goTo = (p: Place) => {
+    const w = warmPos.current;
+    const here = start !== "chosen" && w && Date.now() - w.at < 30_000 && inArea(w.lon, w.lat) ? ({ id: "me", name: "Your location", kind: "Current location", lon: w.lon, lat: w.lat } satisfies Place) : null;
+    planNow(p, here ?? undefined);
     setTo(p);
     setOnce(null);
     setRecents(addRecent(city.id, p));
     setView("route");
     open(SNAP.half);
-    if (start !== "chosen") locate(true);
+    if (here) {
+      setFrom(here);
+      setStart("here");
+    } else if (start !== "chosen") locate(true);
     setFocusFrom((n) => n + 1);
   };
 
@@ -729,7 +769,10 @@ export default function Home() {
             onPick={pick}
             trailing={profileChip}
             emptyState={recentItems}
-            onFocus={() => open(SNAP.full)}
+            onFocus={() => {
+              open(SNAP.full);
+              warmLocate();
+            }}
             onTyping={v3 ? setSearching : undefined}
           />
           {v3 && searching ? null : v3 ? (
