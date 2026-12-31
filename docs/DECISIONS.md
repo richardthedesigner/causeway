@@ -1494,3 +1494,13 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **The Glasgow Subway showed 30 trains an hour at peak where SPT says every 4 minutes.** Not duplicate trips: each trip in the timetable runs about one and a half laps, so every station on the overlap was counted twice. On lines that aren't buses, a trip now stops at its first return to its starting stop: 15 an hour at peak, 10 midday, matching SPT's 4 and 6 to 8 minutes. Buses are left alone, because a bus can pass a stop twice on a real loop.
 - **Identical runs are counted once a day.** Two active services can list the same run; X19 had 156 such runs in Glasgow, which made its buses look twice as frequent.
 - **To reverse**: drop the Code-Point step in `build-places.ts` and the lap cut and run check in `gtfs-bus.py`, then rebuild.
+
+## D-130 On a repeat visit the base map starts at once; the search index still waits for the graph
+
+**Decided** by Claude on 2026-12-31, under SPEED-26. Amends D-077 for repeat visits. Code: the `mapCity` effect in `apps/web/src/app/page.tsx`. [Numbers](perf/2026-12-31-speed-26.md).
+
+- **D-077's order** (graph, then search index, then base map) gives the graph the network to itself on a first visit. On a repeat visit the service worker answers from its cache, so there is no network to share.
+- **The map no longer waits** when a service worker controls the page: it draws 0.6 to 0.8 s sooner on Edinburgh, and "Where to?" doesn't move beyond the noise.
+- **The search index still waits.** Reading it alongside the graph made everything about 1 s slower: unpacking it on the page competes with building the graph in the worker. So the order still matters on a repeat visit, for the processor rather than the network.
+- **To reverse**: drop the service-worker condition from the effect.
+
