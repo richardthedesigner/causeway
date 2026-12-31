@@ -86,6 +86,14 @@ for st in rows("stop_times.txt"):
         if t:
             calls[tid].append((int(st["stop_sequence"]), st["stop_id"], secs(t)))
 
+# TEMP DATA-59 diagnostic
+_dbg = [(tid, cs) for tid, cs in calls.items() if (routes[trips[tid][0]].get("route_short_name") == "SUB") and "wd" in trips[tid][3]]
+_svc = {t["trip_id"]: t["service_id"] for t in rows("trips.txt") if t["trip_id"] in dict(_dbg)}
+for tid, cs in sorted(_dbg, key=lambda x: min(c[2] for c in x[1])):
+    cs2 = sorted(cs)
+    at = [t for _, sid, t in cs2 if sid.startswith("9400ZZGLIBX")]
+    if any(8 * 3600 <= t < 8 * 3600 + 1800 for t in at):
+        print("SUBDBG", tid, _svc.get(tid), trips[tid][1], len(cs2), cs2[0][1], cs2[0][2], cs2[-1][1], cs2[-1][2], [t for t in at])
 lines = {}
 # The same run listed twice for one day (two services both active, as SPT's Subway is in BODS) is one train,
 # not two: count each run once per day (DATA-59).

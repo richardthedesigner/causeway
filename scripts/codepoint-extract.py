@@ -17,10 +17,12 @@ import zipfile
 cfg = json.loads(sys.argv[1])
 boxes = cfg["boxes"]
 out = []
+files = 0
 z = zipfile.ZipFile(cfg["zip"])
 for name in z.namelist():
-    if not (name.lower().endswith(".csv") and "/data/csv/" in name.lower()):
+    if not (name.lower().endswith(".csv") and "data/csv/" in name.lower()):
         continue
+    files += 1
     for r in csv.reader(io.TextIOWrapper(z.open(name), "utf-8-sig")):
         if len(r) < 4 or r[1].strip() == "90":
             continue
@@ -33,4 +35,6 @@ for name in z.namelist():
             # Stored as outward code padded to four characters plus inward code: "G2  1DY" becomes "G2 1DY".
             out.append([pc, e, n])
 json.dump(out, open(cfg["out"], "w"))
-print(f"{len(out)} Code-Point Open postcodes")
+print(f"{len(out)} Code-Point Open postcodes from {files} files ({len(z.namelist())} in the zip)")
+if not files:
+    print("zip holds: " + ", ".join(z.namelist()[:20]))
