@@ -46,8 +46,10 @@ jobs:
         run: |
           mkdir -p .data-cache
           rm -f .data-cache/gtfs-*.zip .data-cache/*.overture-*.json .data-cache/*-[0-9].osm .data-cache/*.bus-stop-facts.json
-          curl -sSfL -o .data-cache/Edinburgh.osm.pbf https://download.bbbike.org/osm/bbbike/Edinburgh/Edinburgh.osm.pbf
-          curl -sSfL -o .data-cache/Glasgow.osm.pbf https://download.bbbike.org/osm/bbbike/Glasgow/Glasgow.osm.pbf || echo "::warning::Glasgow PBF failed"
+          # BBBike is sometimes unreachable. Try for a few minutes, then carry on: that city keeps its last graph (STAB-35).
+          for c in Edinburgh Glasgow; do
+            curl -sSfL --connect-timeout 30 --retry 5 --retry-delay 30 --retry-all-errors -o ".data-cache/$c.osm.pbf" "https://download.bbbike.org/osm/bbbike/$c/$c.osm.pbf" || { rm -f ".data-cache/$c.osm.pbf"; echo "::warning::$c PBF failed"; }
+          done
 
       # Each step fails softly: one source being down shouldn't block the others.
       # Places first: it downloads the OSM tiles that the bus stop facts also read.
@@ -71,7 +73,7 @@ jobs:
       # Street graphs (DATA-11): about a minute each. They reuse the OSM the search index fetched.
       - name: Street graphs
         run: |
-          python3 scripts/osm-extract.py .data-cache/Edinburgh.osm.pbf .data-cache/edinburgh-central.osm -3.25 55.92 -3.15 55.975
+          python3 scripts/osm-extract.py .data-cache/Edinburgh.osm.pbf .data-cache/edinburgh-central.osm -3.25 55.92 -3.15 55.975 || echo "::warning::Edinburgh OSM failed"
           pnpm prepare:osm glasgow-central || echo "::warning::Glasgow OSM failed"
           for a in edinburgh-central glasgow-central newcastle-gateshead london-jubilee; do pnpm build:area "$a" || echo "::warning::graph failed for $a"; done
         continue-on-error: true
