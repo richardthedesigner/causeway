@@ -193,7 +193,7 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
       if (!(await page.getByRole("button", { name: "End", exact: true }).boundingBox())) problems.push("End is not on screen");
     } else await axe(page, name);
     if (!(await page.locator('[aria-label="The way ahead, street by street"]').count())) problems.push("no street band");
-    // "Whole way" opens the rest of the ribbon, and shuts it again (FEAT-113).
+    // "Whole way" opens the rest of the ribbon, and shuts it again (FEAT-114).
     const whole = page.getByRole("button", { name: "Whole way" });
     const bands = () => page.locator("#v3-ahead > li").count();
     const few = await bands();

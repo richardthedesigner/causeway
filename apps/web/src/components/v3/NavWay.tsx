@@ -87,7 +87,7 @@ export function NavWay(p: NavWayProps) {
   const { route, unit } = p;
   const fmt = (m: number) => formatDistance(Math.max(0, m), unit);
   const [asking, setAsking] = useState(false);
-  // The street you're on and the next one, so the map keeps its room; the rest of the ribbon opens on a tap (FEAT-113).
+  // The street you're on and the next one, so the map keeps its room; the rest of the ribbon opens on a tap (FEAT-114).
   const [whole, setWhole] = useState(false);
   const [noted, setNoted] = useState<{ where: string; undo: () => void } | null>(null);
   const [undone, setUndone] = useState(false);

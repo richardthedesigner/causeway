@@ -141,7 +141,8 @@ export default function Home() {
   useEffect(() => {
     const switched = indexCity.current !== city.id;
     indexCity.current = city.id;
-    if (!switched && (index || planner.error)) setMapCity(city.id);
+    // On a repeat visit the tiles come from the cache, so the map starts at once (SPEED-26, D-130). The search index still waits: measured, reading it alongside the graph cost about 1 s.
+    if (!switched && (index || planner.error || !!navigator.serviceWorker?.controller)) setMapCity(city.id);
   }, [index, planner.error, city.id]);
   // Venues with an accessible toilet go to the router, so "Past more toilets" can use them (public ones are in the graph).
   useEffect(() => {

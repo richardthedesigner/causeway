@@ -130,3 +130,79 @@ export async function share(text: string, url?: string): Promise<void> {
     throw e;
   }
 }
+
+/**
+ * Guidance with the screen locked (FEAT-109, D-127): the app's own GuidancePlugin (apps/ios). Positions keep
+ * coming while the phone is locked, speech goes through iOS so it carries on there too, and the next turn
+ * shows on the lock screen and in the Dynamic Island as a Live Activity. Only inside the app.
+ */
+interface GuidancePluginApi {
+  start(o: { destination: string }): Promise<void>;
+  update(o: LockScreen): Promise<void>;
+  say(o: { text: string }): Promise<void>;
+  stop(o: { arrived: boolean }): Promise<void>;
+  addListener(event: "position", fn: (p: { lon: number; lat: number; accuracy: number; heading?: number }) => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(event: "error", fn: (e: { code: number }) => void): Promise<{ remove: () => Promise<void> }>;
+}
+
+/** What the lock screen shows: already worded and formatted by the app. */
+export interface LockScreen {
+  instruction: string;
+  distance: string;
+  /** An SF Symbol name (see turnSymbol). */
+  symbol: string;
+  hazard?: string;
+  remaining: string;
+  eta: string;
+  arrived: boolean;
+}
+
+let guidance: Promise<GuidancePluginApi> | null = null;
+function plugin(): Promise<GuidancePluginApi> {
+  guidance ??= import("@capacitor/core").then(({ registerPlugin }) => registerPlugin<GuidancePluginApi>("Guidance"));
+  return guidance;
+}
+
+/** The SF Symbol for a manoeuvre, from its type and short wording. */
+export function turnSymbol(next: { type: string; short: string } | null): string {
+  if (!next || next.type === "arrive") return "flag.checkered";
+  if (next.type === "board" || next.type === "alight" || next.type === "change") return "tram.fill";
+  if (/left/i.test(next.short)) return "arrow.turn.up.left";
+  if (/right/i.test(next.short)) return "arrow.turn.up.right";
+  return "arrow.up";
+}
+
+/**
+ * Follow the position for a journey, as watchPosition does, but on into the background inside the app.
+ * Returns a function that stops it, given whether the person arrived (the lock screen then says so for a while).
+ */
+export function startGuidance(destination: string, ok: GeoOk, fail: GeoFail): (arrived: boolean) => void {
+  let stopped = false;
+  const subs: Promise<{ remove: () => Promise<void> }>[] = [];
+  void plugin().then((G) => {
+    if (stopped) return;
+    subs.push(
+      G.addListener("position", (p) => !stopped && ok({ coords: { longitude: p.lon, latitude: p.lat, accuracy: p.accuracy, heading: p.heading ?? null } })),
+      G.addListener("error", (e) => !stopped && fail({ code: e.code, PERMISSION_DENIED: 1 })),
+    );
+    return G.start({ destination });
+  }).catch((e) => !stopped && fail(toGeoError(e)));
+  return (arrived) => {
+    stopped = true;
+    for (const s of subs) void s.then((h) => h.remove());
+    void plugin().then((G) => G.stop({ arrived })).catch(() => {});
+  };
+}
+
+/** Show the journey on the lock screen. Does nothing outside the app. */
+export function showOnLockScreen(v: LockScreen): void {
+  if (!isNative()) return;
+  void plugin().then((G) => G.update(v)).catch(() => {});
+}
+
+/** Say an instruction through iOS, so it carries on with the screen locked. False outside the app: use the browser's voice. */
+export function sayNatively(text: string): boolean {
+  if (!isNative()) return false;
+  void plugin().then((G) => G.say({ text })).catch(() => {});
+  return true;
+}

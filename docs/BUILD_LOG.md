@@ -5,7 +5,7 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (design v3, ready to switch on)
 
-FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-127. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
+FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-131. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
 - **One design v3**: On the street, on phone and desktop. The Line, Signal, the moment and `/v3-lab` are deleted.
 - **Where each street's facts came from, and when**: "Mapped 2022" beside the slope, the full source on opening, a re-check offered when it's old.
 - **When nothing fits**: "Get as close as you can" sits where GO would be.
@@ -20,6 +20,24 @@ FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-127. Stills in
 - **Setup**: Next stays in sight, and walking aids and prams are in the list. **Search**: results have the sheet to themselves.
 - **Checks**: `scripts/a11y-v3.mjs`, and `DESIGN_V3=1` runs the end-to-end journeys, the older accessibility checks and the screenshots in the new design. `scripts/v3-tour.mjs` takes a still of every screen.
 
+## 2026-12-31 (the map sooner on a repeat visit)
+
+SPEED-26, PR #164. D-130. [Numbers](perf/2026-12-31-speed-26.md).
+- On a repeat visit the base map no longer waits for the graph and search index: Edinburgh's map draws 0.6 to 0.8 s sooner. The search index still waits; starting it early slowed everything by about 1 s.
+
+## 2026-12-31 (Glasgow: every postcode, the right Subway frequency)
+
+DATA-57, DATA-59, PR #156. D-129.
+- **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
+- **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
+- **Repeated bus runs counted once**: Glasgow's X19 had 156.
+
+## 2026-12-31 (iOS: guidance with the screen locked; our own type)
+
+FEAT-108, FEAT-109, PR #155. D-127, D-128.
+- **Lock screen**: in the iOS app a journey keeps following you with the screen locked, speaks through iOS (ducking music), and shows the next turn, its distance, a hazard coming up and the arrival time as a Live Activity and in the Dynamic Island.
+- **`Guidance` widget extension** and `GuidancePlugin`, registered in `AppBridgeViewController`. Minimum iOS 16.2.
+- **Type**: Atkinson Hyperlegible and its Mono are served from our own site, 96 KB in six subset files. Google Fonts is gone from the page, the service worker and the CSP.
 ## 2026-12-31 (green checks, and a refresh that checks itself)
 
 STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
