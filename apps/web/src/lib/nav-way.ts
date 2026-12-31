@@ -116,9 +116,26 @@ export function bandsAhead(placed: readonly PlacedBand[], maneuvers: readonly Ma
   const w = wayAt(placed, along);
   if (!w) return [];
   const k = placed.indexOf(w.now);
-  return placed.slice(k + 1, k + 1 + count).map((pl) => {
-    const join = maneuvers.find((m) => m.type !== "start" && m.type !== "arrive" && m.at > along && Math.abs(m.at - pl.from) <= JOIN_M) ?? null;
+  const next = placed.slice(k + 1, k + 1 + count);
+  // Each turn joins one band, the one that starts nearest to it: two short bands in a row never share a turn.
+  const joins = new Map<PlacedBand, Maneuver>();
+  for (const m of maneuvers) {
+    if (m.type === "start" || m.type === "arrive" || m.at <= along) continue;
+    const near = next.reduce<PlacedBand | null>((b, pl) => (!b || Math.abs(m.at - pl.from) < Math.abs(m.at - b.from) ? pl : b), null);
+    if (near && Math.abs(m.at - near.from) <= JOIN_M && !joins.has(near)) joins.set(near, m);
+  }
+  return next.map((pl) => {
+    const join = joins.get(pl) ?? null;
     // With a turn, its distance is the router's: the same figure as the turn card above, never one a few metres off it.
     return { placed: pl, inM: Math.max(0, (join ? join.at : pl.from) - along), join };
   });
+}
+
+/**
+ * What to do at the next turn, with the street named. Paths often have no name of their own, so the router's words can
+ * be a bare "Bear right.": then the street band you turn into, or are still on, says where.
+ */
+export function turnWords(text: string, now: { now: PlacedBand } | null, into: PlacedBand | null): string {
+  if (!into || into.band.state === "ride" || into.band.names?.length || !/^(Bear|Turn|Keep|Go|Sharp)[^.]*(left|right)\.$/.test(text) || /\b(onto|on|into)\b/.test(text)) return text;
+  return `${text.slice(0, -1)}${now?.now === into ? ", still on" : " onto"} ${into.band.name}.`;
 }

@@ -12,11 +12,12 @@
  * The layer is hidden from screen readers: the panel lists every band, and the
  * map's label says so. The stone is decorative and never alone (D-088).
  */
+import { stoneImage } from "./stone-image";
 import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
 import { halfway, lineBoxes, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
 import type { StreetBand } from "@/lib/street-bands";
-import { easeOut, stoneTarget } from "./route-moment";
+import { easeOut, stoneTarget } from "./stone-place";
 import styles from "./route-tags.module.css";
 
 export interface RouteTagsInput {
@@ -43,6 +44,9 @@ const MIN_ZOOM = 12.5;
 const END_R = 10;
 /** The docked panel on a wide screen covers the map's left. */
 const PANEL_PX = 450;
+/** The pin's own size, half across: its name sits beside it, never over it. */
+const PIN = 11;
+
 /** At most this many band tags at once, besides the destination's: the stone's stretch and what's in the way first. */
 const BUDGET = { phone: 3, wide: 5 };
 /** A stretch shorter than this gets no tag unless the stone sits on it: the list has it. */
@@ -132,6 +136,12 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const r = e.getBoundingClientRect();
       if (r.width && r.height) keep.push({ x: r.left - origin.left - 4, y: r.top - origin.top - 4, w: r.width + 8, h: r.height + 8 });
     }
+    // Nor under a phone's sheet. Pulled up it hides most of the map, so then count from where it rests: half way.
+    const sheet = view.w < 768 ? document.querySelector("[data-vaul-drawer]")?.getBoundingClientRect() : undefined;
+    if (sheet?.height) {
+      const top = Math.max(sheet.top - origin.top, view.h * 0.5) - 6;
+      keep.push({ x: 0, y: top, w: view.w, h: Math.max(0, view.h - top) });
+    }
     // The route itself: a tag beside the line points at it, never covers it (FEAT-98).
     const line = lines.flatMap((l) => lineBoxes(l.map((q) => m.project(q)), view));
     let stoneBox: Box | null = null;
@@ -165,7 +175,7 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       ? tags.filter((t) => !t.minor || t.key === lit).map((t) => {
           const p = m.project(t.at);
           // The stone's own stretch: its tag sits beside the stone, which sits on the stretch.
-          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : {}) };
+          return { key: t.key, x: p.x, y: p.y, w: t.w, h: t.h, priority: t.key === lit ? 5000 : t.priority, ...(stoneBox && stone?.band === t.key ? { around: stoneBox } : t.key === "end" ? { around: { x: p.x - PIN, y: p.y - PIN, w: PIN * 2, h: PIN * 2 } } : {}) };
         })
       : [];
     // Ordinary streets keep off the line; the destination, what's in the way, unmeasured ground and the lit band may
@@ -266,13 +276,11 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const el = document.createElement("div");
       el.className = styles.stone!;
       const img = document.createElement("img");
-      const src = (x: 2 | 3) => `stone/stone-${verdict}@${x}x.webp`;
       img.alt = "";
       img.decoding = "async";
       img.draggable = false;
-      img.src = src(2);
-      img.srcset = `${src(2)} 451w, ${src(3)} 676w`;
-      img.sizes = "76px";
+      const file = stoneImage(verdict, 76);
+      Object.assign(img, { sizes: file.sizes, srcset: file.srcSet, src: file.src });
       el.append(img);
       stone = { el, at: stoneAt, band: verdict === "fits" ? "end" : `band-${target}` };
       layer.append(el);

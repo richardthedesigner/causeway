@@ -3,7 +3,7 @@ import type { RouteSummary } from "@causeway/router";
 import type { PlannedRoute, PlanResult } from "../src/lib/plan-types";
 import { momentLine, readAloud } from "../src/lib/route-verdict";
 import type { StreetBand } from "../src/lib/street-bands";
-import { bandDelayMs, createSeen, cubicBezier, easeHop, easeOut, journeyKey, openingView, stoneTarget } from "../src/components/v3/route-moment";
+import { cubicBezier, easeOut, journeyKey, stoneTarget } from "../src/components/v3/stone-place";
 
 const summary: RouteSummary = { minutes: 33.6, distanceM: 1440, ascentM: 12, descentM: 4, worstInclinePct: -6.1, worstInclineAt: "Middle Meadow Walk", surfaceMix: {}, kerbs: { lowered: 3, flush: 0, raised: 0, unknown: 0 }, steps: 0, lifts: 0, unknownM: 0, confidence: 0.8, walkM: 1440, rides: [], movableBridges: [], verdict: "passable" };
 const band = (name: string, state: StreetBand["state"], m = 100, condition = state === "unknown" ? "Nobody has measured" : "Level"): StreetBand => ({ name, m, state, steepestPct: null, condition, edgeIds: [] });
@@ -27,30 +27,6 @@ describe("which journey a result belongs to", () => {
     expect(journeyKey("me", "place:2")).toBe("me>place:2");
     expect(journeyKey("me:1700000000000", "place:2")).toBe("me>place:2");
     expect(journeyKey("meadows", "place:2")).toBe("meadows>place:2");
-  });
-});
-
-describe("what the route screen opens on", () => {
-  it("a new journey: loading until its own result is in, then the moment", () => {
-    const seen = createSeen();
-    expect(openingView("a>b", seen, false, true)).toBe("loading");
-    // The last journey's result is still on screen while this one is planned.
-    expect(openingView("a>b", seen, true, true)).toBe("loading");
-    expect(openingView("a>b", seen, true, false)).toBe("moment");
-  });
-
-  it("a journey this visit has shown opens unfolded, with no moment", () => {
-    const seen = createSeen();
-    seen.add("a>b");
-    expect(openingView("a>b", seen, true, false)).toBe("open");
-    expect(openingView("a>b", seen, true, true)).toBe("open");
-    expect(openingView("a>c", seen, true, false)).toBe("moment");
-  });
-
-  it("a visit's memory is its own", () => {
-    const one = createSeen();
-    one.add("a>b");
-    expect(createSeen().has("a>b")).toBe(false);
   });
 });
 
@@ -79,15 +55,9 @@ describe("where the stone lands", () => {
   });
 });
 
-describe("the band stagger", () => {
-  it("180 ms, then 60 ms a band, and only the first eight bands stagger", () => {
-    expect([0, 1, 7, 8, 9, 20].map(bandDelayMs)).toEqual([180, 240, 600, 660, 660, 660]);
-  });
-});
-
 describe("the easing curves", () => {
   it("start at 0 and end at 1", () => {
-    for (const f of [easeOut, easeHop]) expect([f(0), f(1)]).toEqual([0, 1]);
+    expect([easeOut(0), easeOut(1)]).toEqual([0, 1]);
   });
 
   it("a straight line is a straight line", () => {
@@ -95,12 +65,7 @@ describe("the easing curves", () => {
     for (const x of [0.1, 0.25, 0.5, 0.9]) expect(linear(x)).toBeCloseTo(x, 3);
   });
 
-  it("ease-out is ahead early; the hop overshoots, then settles", () => {
-    expect(easeOut(0.3)).toBeGreaterThan(0.6);
-    const peak = Math.max(...Array.from({ length: 99 }, (_, i) => easeHop((i + 1) / 100)));
-    expect(peak).toBeGreaterThan(1.05);
-    expect(easeHop(0.99)).toBeCloseTo(1, 1);
-  });
+  it("ease-out is ahead early", () => expect(easeOut(0.3)).toBeGreaterThan(0.6));
 });
 
 describe("the line above the stone", () => {

@@ -190,11 +190,11 @@ describe("who the route is for (FEAT-21, FEAT-22)", () => {
   });
 
   it("says the limits that shape a route in one line", () => {
-    expect(limitsLine(PRESETS["manual-wheelchair"])).toMatch(/^(No kerbs|Kerbs up to \d+(\.\d+)? (cm|mm)) · slopes up to \d+(\.\d+)?% · no steps$/);
+    expect(limitsLine(PRESETS["manual-wheelchair"])).toMatch(/^(No kerbs|Kerbs up to \d+(\.\d+)? (cm|mm)) \/ slopes up to \d+(\.\d+)?% \/ no steps$/);
     // Under 1 cm reads in millimetres (D-054, SMALL-29).
-    expect(limitsLine({ ...PRESETS["manual-wheelchair"], maxKerbCm: 0.6 })).toMatch(/^Kerbs up to 6 mm · /);
-    expect(limitsLine(PRESETS.walking)).toMatch(/· steps fine$/);
-    expect(limitsLine(PRESETS.rollator)).toMatch(/· up to 2 steps$/);
+    expect(limitsLine({ ...PRESETS["manual-wheelchair"], maxKerbCm: 0.6 })).toMatch(/^Kerbs up to 6 mm \/ /);
+    expect(limitsLine(PRESETS.walking)).toMatch(/\/ steps fine$/);
+    expect(limitsLine(PRESETS.rollator)).toMatch(/\/ up to 2 steps$/);
   });
 
   it("switching profile changes only which one routes, and keeps every profile and its limits", () => {

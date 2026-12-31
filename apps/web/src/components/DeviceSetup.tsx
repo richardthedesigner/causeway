@@ -124,10 +124,37 @@ export function DeviceSetup({ open, mode, onDone, onSkip }: Props) {
     );
   };
 
+  // In design v3 the buttons stay in sight under the list: Next was below the fold on a phone.
+  const nav = (
+    <div className={cn("flex flex-wrap items-center gap-2", !v3 && "mt-6")}>
+      {step > 1 ? (
+        <Button variant="ghost" className="min-h-12 px-3" onClick={() => setStep((s) => (s - 1) as 1 | 2)}>
+          Back
+        </Button>
+      ) : null}
+      <span className="flex-1" />
+      {step === 3 ? (
+        <Button variant="primary" className="min-h-12 px-6" onClick={done}>
+          Save {label}
+        </Button>
+      ) : (
+        <>
+          <Button variant="ghost" className="min-h-12 px-3" onClick={step === 1 ? onSkip : () => { setName(""); setStep(3); }}>
+            {step === 1 ? (mode === "first" ? "Skip for now" : "Cancel") : "Skip"}
+          </Button>
+          <Button variant="primary" className="min-h-12 px-6" disabled={step === 1 && !preset} onClick={() => setStep((s) => (s + 1) as 2 | 3)}>
+            Next
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onSkip()}>
       <SheetContent
         title={titles[step]}
+        footer={v3 ? nav : undefined}
         description={`Step ${step} of 3. ${step === 1 ? "You can add more devices later." : step === 2 ? "Optional. Lots of people name their chair; it's how you'll switch between devices." : `Starting figures for ${PRESETS[chosen].label.toLowerCase()}. Change any you know are different from Edit, any time.`}`}
         className="max-md:inset-0 max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:pt-[env(safe-area-inset-top,0px)]"
       >
@@ -141,9 +168,9 @@ export function DeviceSetup({ open, mode, onDone, onSkip }: Props) {
           <div className="grid gap-4">
             <div role="radiogroup" aria-label="What do you use?" className="grid gap-2">
               {MAIN.map((m) => option(m.preset, m.hint))}
-              {more ? MORE.map((k) => option(k)) : null}
+              {more || v3 ? MORE.map((k) => option(k)) : null}
             </div>
-            {!more ? (
+            {!more && !v3 ? (
               <Button variant="ghost" className="min-h-12 justify-self-start px-3" onClick={() => setMore(true)}>
                 Something else: walking aids, pram, other needs
               </Button>
@@ -184,28 +211,7 @@ export function DeviceSetup({ open, mode, onDone, onSkip }: Props) {
           </dl>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          {step > 1 ? (
-            <Button variant="ghost" className="min-h-12 px-3" onClick={() => setStep((s) => (s - 1) as 1 | 2)}>
-              Back
-            </Button>
-          ) : null}
-          <span className="flex-1" />
-          {step === 3 ? (
-            <Button variant="primary" className="min-h-12 px-6" onClick={done}>
-              Save {label}
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" className="min-h-12 px-3" onClick={step === 1 ? onSkip : () => { setName(""); setStep(3); }}>
-                {step === 1 ? (mode === "first" ? "Skip for now" : "Cancel") : "Skip"}
-              </Button>
-              <Button variant="primary" className="min-h-12 px-6" disabled={step === 1 && !preset} onClick={() => setStep((s) => (s + 1) as 2 | 3)}>
-                Next
-              </Button>
-            </>
-          )}
-        </div>
+        {v3 ? null : nav}
       </SheetContent>
     </Sheet>
   );

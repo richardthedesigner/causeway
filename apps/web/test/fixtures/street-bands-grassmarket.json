@@ -16,16 +16,16 @@
   "now": "2026-10-05T12:00:00.000Z"
  },
  "summary": {
-  "minutes": 41.1,
-  "distanceM": 2441,
+  "minutes": 41.2,
+  "distanceM": 2443,
   "ascentM": 5.3,
-  "descentM": 5,
+  "descentM": 5.1,
   "worstInclinePct": 7.1,
   "worstInclineAt": "West Bow",
   "surfaceMix": {
    "tarmac": 308,
-   "paving slabs": 175,
-   "setts": 57
+   "paving slabs": 174,
+   "setts": 60
   },
   "kerbs": {
    "lowered": 0,
@@ -36,9 +36,9 @@
   "steps": 0,
   "lifts": 0,
   "unknownM": 175,
-  "confidence": 0.47,
+  "confidence": 0.52,
   "movableBridges": [],
-  "walkM": 540,
+  "walkM": 542,
   "rides": [
    {
     "line": "23 bus towards Lennox Row",
@@ -58,7 +58,7 @@
  "steps": [
   {
    "edge": {
-    "id": 6245,
+    "id": 6256,
     "name": "Whitehouse Loan",
     "kind": "footway",
     "lengthM": 6.410285260357459,
@@ -93,7 +93,7 @@
   },
   {
    "edge": {
-    "id": 1502,
+    "id": 1504,
     "name": "Eric Liddell Way",
     "kind": "footway",
     "lengthM": 160.54867525897532,
@@ -114,7 +114,7 @@
       "value": "asphalt",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2024-04-29T10:50:11Z"
+      "observedAt": "2026-10-08T19:02:11Z"
      }
     }
    },
@@ -128,7 +128,7 @@
   },
   {
    "edge": {
-    "id": 1501,
+    "id": 1503,
     "name": "Eric Liddell Way",
     "kind": "footway",
     "lengthM": 5.13668690925353,
@@ -149,7 +149,7 @@
       "value": "asphalt",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2024-04-29T10:50:11Z"
+      "observedAt": "2026-10-08T19:02:11Z"
      }
     }
    },
@@ -163,7 +163,7 @@
   },
   {
    "edge": {
-    "id": 1500,
+    "id": 1502,
     "name": "Eric Liddell Way",
     "kind": "footway",
     "lengthM": 11.910155372498872,
@@ -184,7 +184,7 @@
       "value": "asphalt",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2024-04-29T10:50:11Z"
+      "observedAt": "2026-10-08T19:02:11Z"
      }
     }
    },
@@ -219,7 +219,7 @@
       "value": "asphalt",
       "state": "inferred",
       "source": "council",
-      "observedAt": "2026-10-01"
+      "observedAt": "2026-12-03"
      }
     }
    },
@@ -254,7 +254,7 @@
       "value": "asphalt",
       "state": "inferred",
       "source": "council",
-      "observedAt": "2026-10-01"
+      "observedAt": "2026-12-03"
      }
     }
    },
@@ -289,7 +289,7 @@
       "value": "paving_stones",
       "state": "inferred",
       "source": "council",
-      "observedAt": "2026-10-01"
+      "observedAt": "2026-12-03"
      }
     }
    },
@@ -303,7 +303,7 @@
   },
   {
    "edge": {
-    "id": 34999,
+    "id": 35115,
     "name": "Viewforth",
     "kind": "station_link",
     "lengthM": 19.17059892980187,
@@ -338,7 +338,7 @@
   },
   {
    "edge": {
-    "id": 38139,
+    "id": 39532,
     "name": "Viewforth, 23 bus towards Lennox Row",
     "kind": "board",
     "lengthM": 0,
@@ -379,7 +379,7 @@
   },
   {
    "edge": {
-    "id": 38142,
+    "id": 39535,
     "name": "23 bus towards Lennox Row",
     "kind": "transit",
     "lengthM": 343.685275738124,
@@ -420,7 +420,7 @@
   },
   {
    "edge": {
-    "id": 38144,
+    "id": 39537,
     "name": "23 bus towards Lennox Row",
     "kind": "transit",
     "lengthM": 352.5644741795715,
@@ -461,7 +461,7 @@
   },
   {
    "edge": {
-    "id": 38146,
+    "id": 39539,
     "name": "23 bus towards Lennox Row",
     "kind": "transit",
     "lengthM": 181.8731971482005,
@@ -502,7 +502,7 @@
   },
   {
    "edge": {
-    "id": 38148,
+    "id": 39541,
     "name": "23 bus towards Lennox Row",
     "kind": "transit",
     "lengthM": 371.7376868841915,
@@ -543,7 +543,7 @@
   },
   {
    "edge": {
-    "id": 38150,
+    "id": 39543,
     "name": "23 bus towards Lennox Row",
     "kind": "transit",
     "lengthM": 364.2406099196007,
@@ -584,7 +584,7 @@
   },
   {
    "edge": {
-    "id": 38149,
+    "id": 39542,
     "name": "Forrest Road, 23 bus towards Lennox Row",
     "kind": "board",
     "lengthM": 0,
@@ -625,7 +625,7 @@
   },
   {
    "edge": {
-    "id": 38417,
+    "id": 36382,
     "name": "Forrest Road, 2 bus towards Hermiston Gait Retail Park",
     "kind": "board",
     "lengthM": 0,
@@ -666,7 +666,7 @@
   },
   {
    "edge": {
-    "id": 38420,
+    "id": 36385,
     "name": "2 bus towards Hermiston Gait Retail Park",
     "kind": "transit",
     "lengthM": 287.01601562035563,
@@ -707,7 +707,7 @@
   },
   {
    "edge": {
-    "id": 38419,
+    "id": 36384,
     "name": "Grassmarket, 2 bus towards Hermiston Gait Retail Park",
     "kind": "board",
     "lengthM": 0,
@@ -748,7 +748,7 @@
   },
   {
    "edge": {
-    "id": 35025,
+    "id": 35141,
     "name": "Grassmarket",
     "kind": "station_link",
     "lengthM": 3,
@@ -783,7 +783,7 @@
   },
   {
    "edge": {
-    "id": 11700,
+    "id": 11712,
     "name": "Gilmour's Close",
     "kind": "footway",
     "lengthM": 10.349001134022151,
@@ -839,7 +839,7 @@
       "value": "paving_stones",
       "state": "inferred",
       "source": "council",
-      "observedAt": "2026-10-01"
+      "observedAt": "2026-12-03"
      }
     }
    },
@@ -874,7 +874,7 @@
       "value": "paving_stones",
       "state": "inferred",
       "source": "council",
-      "observedAt": "2026-10-01"
+      "observedAt": "2026-12-03"
      }
     }
    },
@@ -888,7 +888,7 @@
   },
   {
    "edge": {
-    "id": 27254,
+    "id": 27259,
     "name": "West Bow",
     "kind": "pedestrian",
     "lengthM": 4.429463804958229,
@@ -923,7 +923,7 @@
   },
   {
    "edge": {
-    "id": 27255,
+    "id": 27260,
     "name": "West Bow",
     "kind": "pedestrian",
     "lengthM": 8.237217876732265,
@@ -1014,7 +1014,7 @@
       "value": "sett",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2025-08-10T22:09:34Z"
+      "observedAt": "2026-11-09T08:39:34Z"
      }
     }
    },
@@ -1049,7 +1049,7 @@
       "value": "sett",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2025-08-10T22:09:34Z"
+      "observedAt": "2026-11-09T08:39:34Z"
      }
     }
    },
@@ -1066,16 +1066,16 @@
     "id": 53,
     "name": "Grassmarket",
     "kind": "pedestrian",
-    "lengthM": 21.241657849612547,
+    "lengthM": 24.247462236078988,
     "attrs": {
      "incline": {
-      "value": -3.8,
+      "value": -3.6,
       "state": "inferred",
       "source": "lidar-scotland",
       "observedAt": "2022-07-06T00:00:00Z"
      },
      "inclineMax": {
-      "value": -4.4,
+      "value": -4.3,
       "state": "inferred",
       "source": "lidar-scotland",
       "observedAt": "2022-07-06T00:00:00Z"
@@ -1084,7 +1084,7 @@
       "value": "sett",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2025-08-10T22:09:34Z"
+      "observedAt": "2026-11-09T08:39:34Z"
      }
     }
    },
@@ -1098,19 +1098,19 @@
   },
   {
    "edge": {
-    "id": 16459,
+    "id": 16477,
     "name": "Currie's Close",
     "kind": "footway",
-    "lengthM": 7.95680924191784,
+    "lengthM": 6.519497072789049,
     "attrs": {
      "incline": {
-      "value": -0.4,
+      "value": 0.7,
       "state": "inferred",
       "source": "lidar-scotland",
       "observedAt": "2022-07-06T00:00:00Z"
      },
      "inclineMax": {
-      "value": -0.4,
+      "value": 0.7,
       "state": "inferred",
       "source": "lidar-scotland",
       "observedAt": "2022-07-06T00:00:00Z"
@@ -1133,7 +1133,7 @@
   },
   {
    "edge": {
-    "id": 13714,
+    "id": 13729,
     "name": "Grassmarket",
     "kind": "pedestrian",
     "lengthM": 38.57110103226775,
@@ -1154,7 +1154,7 @@
       "value": "paving_stones",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2026-07-25T18:35:28Z"
+      "observedAt": "2026-11-09T08:39:34Z"
      }
     }
    },
@@ -1168,7 +1168,7 @@
   },
   {
    "edge": {
-    "id": 13713,
+    "id": 13728,
     "name": "Grassmarket",
     "kind": "pedestrian",
     "lengthM": 45.84789787150599,
@@ -1189,7 +1189,7 @@
       "value": "paving_stones",
       "state": "reported",
       "source": "osm",
-      "observedAt": "2026-07-25T18:35:28Z"
+      "observedAt": "2026-11-09T08:39:34Z"
      }
     }
    },
@@ -1209,8 +1209,18 @@
    "steepestPct": -2.3,
    "condition": "Level",
    "edgeIds": [
-    6245
+    6256
    ],
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2021-10-29T20:34:27Z"
+    }
+   },
    "m": 6
   },
   {
@@ -1219,10 +1229,20 @@
    "steepestPct": 3.1,
    "condition": "About 3% up",
    "edgeIds": [
-    1502,
-    1501,
-    1500
+    1504,
+    1503,
+    1502
    ],
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2026-10-08T19:02:11Z"
+    }
+   },
    "m": 178
   },
   {
@@ -1234,7 +1254,7 @@
     445,
     446,
     447,
-    34999
+    35115
    ],
    "m": 133
   },
@@ -1244,13 +1264,13 @@
    "steepestPct": null,
    "condition": "5 stops",
    "edgeIds": [
-    38139,
-    38142,
-    38144,
-    38146,
-    38148,
-    38150,
-    38149
+    39532,
+    39535,
+    39537,
+    39539,
+    39541,
+    39543,
+    39542
    ],
    "m": 1614
   },
@@ -1260,9 +1280,9 @@
    "steepestPct": null,
    "condition": "1 stop",
    "edgeIds": [
-    38417,
-    38420,
-    38419
+    36382,
+    36385,
+    36384
    ],
    "m": 287
   },
@@ -1272,9 +1292,19 @@
    "steepestPct": -0.6,
    "condition": "Level",
    "edgeIds": [
-    35025,
-    11700
+    35141,
+    11712
    ],
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2024-06-30T14:02:56Z"
+    }
+   },
    "m": 13
   },
   {
@@ -1294,33 +1324,63 @@
    "steepestPct": 7.1,
    "condition": "Setts, about 7% up",
    "edgeIds": [
-    27254,
-    27255,
+    27259,
+    27260,
     175
    ],
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2024-11-04T19:44:51Z"
+    }
+   },
    "m": 19
   },
   {
    "name": "Grassmarket",
    "state": "measured",
-   "steepestPct": -4.4,
+   "steepestPct": -4.3,
    "condition": "Setts, about 4% down",
    "edgeIds": [
     51,
     52,
     53
    ],
-   "m": 38
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2026-11-09T08:39:34Z"
+    }
+   },
+   "m": 41
   },
   {
    "name": "Currie's Close",
    "state": "measured",
-   "steepestPct": -0.4,
+   "steepestPct": 0.7,
    "condition": "Level",
    "edgeIds": [
-    16459
+    16477
    ],
-   "m": 8
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2021-11-04T19:38:20Z"
+    }
+   },
+   "m": 6
   },
   {
    "name": "Grassmarket",
@@ -1328,10 +1388,20 @@
    "steepestPct": -4.6,
    "condition": "About 5% down",
    "edgeIds": [
-    13714,
-    13713
+    13729,
+    13728
    ],
-   "m": 84
+   "from": {
+    "slope": {
+     "source": "lidar-scotland",
+     "at": "2022-07-06T00:00:00Z"
+    },
+    "surface": {
+     "source": "osm",
+     "at": "2026-11-09T08:39:34Z"
+    }
+   },
+   "m": 85
   }
  ]
 }

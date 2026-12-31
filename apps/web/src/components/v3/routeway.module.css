@@ -1,0 +1,116 @@
+/*
+  The route result in design v3: On the street (D-093). One rule: the action colour is ink, never a verdict colour, so a
+  verdict colour means one thing only. Colours come from the v3 tokens in globals.css, light and dark.
+*/
+
+/* The sheet's own gutters: rows and rules run to its edges. */
+.way { margin: -0.25rem -1rem 0; padding: 0.5rem 0 1.25rem; }
+/* In px: at 200% text, rem gutters would leave a long name no room. */
+.gutter { margin-inline: 20px; }
+
+/* A signage plate: the verdict word on its colour, like the band on a Legible London sign. */
+.word, .plate { font-family: var(--font-display); font-weight: 800; line-height: 1; color: var(--fill-ink); }
+.word { display: inline-block; margin: 0; padding: 0.15rem 0.75rem 0.25rem; border-radius: 14px; font-size: 3rem; font-stretch: 80%; }
+.plate { flex: none; padding: 0.25rem 0.5rem 0.3rem; border-radius: 8px; font-size: 1rem; }
+.word[data-verdict="fits"], .plate[data-verdict="fits"] { background: var(--ok-fill); }
+.word[data-verdict="unsure"], .plate[data-verdict="unsure"] { background: var(--caution-fill); }
+.word[data-verdict="nope"], .plate[data-verdict="nope"] { background: var(--stop-fill); }
+.plate[data-verdict="none"] { background: var(--surface-2); color: var(--ink); font-weight: 400; }
+
+.dest { margin: 0.5rem 0 0; font-size: 1.375rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.dest:focus { outline: none; }
+
+/* The arrival line opens "when you're going" (D-114): ink, as every action is, and a full touch target. */
+.when { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 3rem; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 4px; }
+.whenPanel { padding-bottom: 0.75rem; }
+
+/* The route to scale, as one bar: the line on the map, opened out. */
+.barWrap { margin-top: 0.75rem; }
+.scale { display: flex; gap: 3px; height: 22px; }
+.seg { min-width: 6px; flex-basis: 0; background: var(--ink); cursor: pointer; transition: transform 160ms var(--ease-out); }
+.seg:first-child { border-radius: 11px 0 0 11px; }
+.seg:last-child { border-radius: 0 11px 11px 0; }
+.seg:only-child { border-radius: 11px; }
+.seg[data-state="unknown"] { min-width: 28px; background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, var(--map-hatch) 6px 10px); }
+.seg[data-state="blocked"] { min-width: 22px; background: var(--stop-fill); }
+/* As on the map: ink with paper dashes, and the bus itself. You are carried. */
+.seg[data-state="ride"] { display: grid; place-items: center; min-width: 40px; background: linear-gradient(var(--ink), var(--ink)) center / 24px 100% no-repeat, repeating-linear-gradient(90deg, transparent 0 4px, var(--surface) 4px 8px) center / 100% 3px no-repeat, var(--ink); color: var(--surface); }
+/* Between a pin and the nearest path we know: the map's dots. */
+.gap { min-width: 24px; max-width: 30%; flex-basis: 0; background: radial-gradient(circle, var(--ink) 2.5px, transparent 3px) center / 9px 100% repeat-x; }
+.seg[data-lit] { transform: scaleY(1.45); }
+.ends { display: flex; justify-content: space-between; gap: 1rem; margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--muted); }
+.sum { margin-block: 0.75rem 0; line-height: 1.4; }
+
+/* The way that fits, offered under an answer that doesn't quite. */
+.better {
+  display: flex; align-items: center; gap: 0.75rem; box-sizing: border-box; width: calc(100% - 40px); min-height: 3.5rem;
+  margin: 0.875rem 20px 0; padding: 0.5rem 0.875rem; border: 2px solid var(--ink); border-radius: 14px; text-align: left;
+}
+
+/* The board: a row a street. The rows that decide it are inverted, in light and dark alike. */
+.boardWrap { position: relative; margin-top: 1.25rem; }
+.board { margin: 0; padding: 0; list-style: none; border-top: 3px solid var(--ink); }
+.row { display: grid; border-bottom: 1px solid var(--line); }
+.rowBtn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; width: 100%; min-height: 3.5rem; padding: 0.5rem 20px; text-align: left; }
+.name { display: grid; flex: 1 1 8rem; min-width: 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; line-height: 1.05; overflow-wrap: anywhere; }
+.name small { margin-top: 0.2rem; font-family: var(--font-sans); font-size: 0.9375rem; font-weight: 400; font-stretch: 100%; line-height: 1.25; color: var(--muted); }
+/* How long the street is, against the longest one. */
+.name i { display: block; height: 4px; margin-top: 0.35rem; background: currentColor; }
+.row[data-state="unknown"] .name i { height: 8px; background: repeating-linear-gradient(135deg, var(--caution-fill) 0 6px, var(--map-hatch) 6px 10px); }
+.right { display: flex; flex: none; align-items: center; gap: 0.5rem; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; }
+.dist { white-space: nowrap; }
+.dist small { margin-left: 0.1em; font-size: 0.55em; }
+.row[data-state="unknown"], .row[data-state="blocked"] { background: #111110; color: var(--caution-fill); border-bottom-color: #111110; --focus: var(--caution-fill); }
+.row[data-state="blocked"] { color: #ff6a4f; }
+.row[data-state="unknown"] small, .row[data-state="blocked"] small, .row[data-state="unknown"] .more { color: #f5efe4; }
+.slot { width: 64px; height: 52px; }
+/* The stretch lit on the map: a bar down its edge, and its piece of the scale raised. */
+.row[data-lit] { box-shadow: inset 6px 0 0 currentColor; }
+.more { margin: -0.125rem 20px 0.625rem; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
+.tell, .recheck { justify-self: start; min-height: 3rem; margin: 0 20px 0.75rem; font-weight: 700; text-align: left; }
+.tell { padding: 0.25rem 1rem; border-radius: 1.5rem; background: var(--caution-fill); color: var(--fill-ink); }
+.recheck { text-decoration: underline; text-underline-offset: 4px; }
+.placed { position: absolute; z-index: 1; pointer-events: none; }
+
+/* Under the board: notes, and the other ways as rows, not boxes. */
+.rest { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.other { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; box-sizing: border-box; width: 100%; min-height: 3.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+.otherMin { font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; font-stretch: 80%; }
+
+/* Back, Read aloud and GO: at the bottom of a phone's screen, or under the answer beside the map. */
+.bar, .actions { display: flex; align-items: center; gap: 0.75rem; color: var(--ink); }
+.actions { margin: 1rem 20px 0; }
+.bar {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 30; box-sizing: border-box; max-width: 520px; margin-inline: auto;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--ink); background: var(--surface);
+}
+.iconBtn, .go { box-sizing: border-box; min-height: 56px; border: 2px solid transparent; border-radius: var(--go-radius); transition: transform 160ms var(--ease-out); }
+.iconBtn:active, .go:active { transform: scale(0.97); }
+/* 56 px, and more as the icon grows with the text, so it never spills over the edge. */
+.iconBtn { display: grid; flex: none; place-items: center; min-width: 56px; padding: 0.25rem; background: var(--surface-2); }
+.iconBtn[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.go { flex: 1; min-width: 0; background: var(--ink); color: var(--surface); font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; }
+.go small { display: block; font-family: var(--font-sans); font-size: 0.875rem; font-weight: 700; line-height: 1.2; }
+.goWords { padding: 0.25rem 1rem; font-size: 1.25rem; line-height: 1.1; }
+
+.way :global(button):focus-visible, .bar :global(button):focus-visible, .actions :global(button):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* A row runs edge to edge, so its ring goes inside. */
+.way .rowBtn:focus-visible { outline-offset: -5px; }
+/* The target is 48 px tall but the ring hugs the words, so it never crosses the line above. */
+.way .when:focus-visible { outline-offset: -5px; padding-inline: 0.5rem; margin-inline: -0.5rem; }
+
+/* A place on the home sheet: the verdict first, as on the route. At large text it wraps rather than running off the side. */
+.place { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; width: 100%; min-width: 0; }
+.placeWords { display: grid; flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.placeTitle { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; }
+.placeSub { font-size: 0.875rem; color: var(--muted); }
+.placeMin { flex: none; font-family: var(--font-display); font-size: 1.375rem; font-weight: 800; }
+.placeMin small { font-size: 0.65em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .seg { transition: none; }
+  .iconBtn:active, .go:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .iconBtn, .go, .tell { border: 2px solid ButtonText; }
+}

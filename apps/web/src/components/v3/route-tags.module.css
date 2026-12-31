@@ -176,13 +176,14 @@
   filter: drop-shadow(0 6px 4px rgb(20 18 16 / 0.28));
 }
 
-/* Arriving: each tag rises as the stone walks past its stretch (route-tags.ts moves the stone); the stone bobs once it rests. */
+/* Arriving: each tag rises as the stone walks past its stretch (route-tags.ts moves the stone); the stone bobs once when it rests, under
+   the five seconds after which moving content needs a way to stop it (WCAG 2.2.2). */
 @media (prefers-reduced-motion: no-preference) {
   .enter .tag[data-shown] {
-    animation: tag-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: tag-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .stone[data-shown] img {
-    animation: stone-bob 3.2s ease-in-out 3s infinite;
+    animation: stone-bob 3.2s ease-in-out 3s 1;
   }
 }
 @keyframes tag-in {
