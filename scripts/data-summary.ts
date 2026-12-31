@@ -32,6 +32,7 @@ const ROWS: Row[] = [
   ["Places with an access tag", (d) => d.places.filter((p: any) => p.a).length, "data/places/{a}.json.gz", 0.1],
   ["Addresses", (d) => d.addresses.length, "data/places/{a}.json.gz", 0.1],
   ["Bus, tram and Metro stops", (d) => Object.keys(d.stops).length, "data/transit/{a}/bus.json", 0.2],
+  ["Stops with shelter, seat or kerb facts", (d) => Object.values(d.stops).filter((s: any) => s.facts).length, "data/transit/{a}/bus.json", 0.2],
   ["Route directions", (d) => d.lines.length, "data/transit/{a}/bus.json", 0.2],
   ["Pavement works", (d) => d.works.length, "data/live/{a}.works.json", null],
   ["Street graph edges", (d) => d.edges.length, "data/snapshots/{a}.graph.json.gz", 0.05],
