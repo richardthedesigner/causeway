@@ -1464,3 +1464,13 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Not done: merging by itself.** A feed outage can pass every test and still lose real data, so somebody looks at the counts first.
 - **Not chosen: a personal access token**, which would start checks without this step but is a long-lived secret with wider reach.
 - **To reverse**: remove the step, the `actions: write` line and `workflow_dispatch` in `ci.yml`.
+
+## D-127 On a repeat visit the base map starts at once; the search index still waits for the graph
+
+**Decided** by Claude on 2026-12-31, under SPEED-26. Amends D-077 for repeat visits. Code: the `mapCity` effect in `apps/web/src/app/page.tsx`. [Numbers](perf/2026-12-31-speed-26.md).
+
+- **D-077's order** (graph, then search index, then base map) gives the graph the network to itself on a first visit. On a repeat visit the service worker answers from its cache, so there is no network to share.
+- **The map no longer waits** when a service worker controls the page: it draws 0.6 to 0.8 s sooner on Edinburgh, and "Where to?" doesn't move beyond the noise.
+- **The search index still waits.** Reading it alongside the graph made everything about 1 s slower: unpacking it on the page competes with building the graph in the worker. So the order still matters on a repeat visit, for the processor rather than the network.
+- **To reverse**: drop the service-worker condition from the effect.
+
