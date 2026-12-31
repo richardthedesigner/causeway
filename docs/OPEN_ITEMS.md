@@ -60,6 +60,7 @@ These numbers shape routes but are our estimates, not evidence.
 
 ## Known gaps
 
+- Design v3's map on an Android phone with an in-between pixel density (2.625, say): on one route the test browser left a blank strip across the top until the next redraw, though the map had drawn it. We think it is that browser, not the map. Look once on a real phone.
 - SPT's reuse terms for the Glasgow Subway station facts we keep (in our words): to confirm ([D-123](DECISIONS.md#d-123-the-glasgow-subway-from-the-bus-timetable-with-spts-station-access)).
 - The Subway's lifts at Govan and St Enoch are "to assist those with mobility issues": whether that means staff help is needed is to confirm (D-123).
 - Lamp reach of 25 m and the 80% rule are our calibration from BS 5489-1; check on the ground (D-122).
