@@ -1555,3 +1555,10 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 The footpath network is now coloured by a `match` style rule on each line's slope band instead of a colour stored on every line, and handed to MapLibre only when the network itself changes, so a theme or slopes change restyles without resending it. Handing it over as a blob URL was tried and dropped: it avoided the 1 s main-thread copy but drew the map 1.5 to 2.5 s later. That copy is SPEED-34.
 
 Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line colour in `MapView`.
+
+## D-139 The search's letter lists are built in a worker
+
+2026-12-31, SPEED-33. Even in 30 ms slices (D-137) the warm-up had not finished when people typed, because the page is busy while the map draws. The lists only need each entry's name and extra words, so the page sends those to a small worker (`search-buckets.worker.ts`) once the index is ready, and gets back typed arrays that move without copying. The word rules live in `search-buckets.ts`, shared by the page and the worker, and a test checks both build identical lists. Words for each entry are now worked out only when a search looks at it. If someone types before the worker answers, the page builds the lists itself, as before.
+
+Reverse by restoring the sliced warm-up in `warmSearchWords`.
+

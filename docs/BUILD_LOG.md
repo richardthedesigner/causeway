@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (typing never builds the letter lists)
+
+SPEED-33, PR #174. D-139. [Numbers](perf/2026-12-31-speed-33.md).
+- The search's first-letter lists are built in a worker as soon as the index is ready. Words are worked out only for the entries a search looks at. The freeze when typing a destination on an Edinburgh repeat visit: about 480 to 140 ms in both designs.
+
 ## 2026-12-31 (typing a destination freezes less)
 
 SPEED-32, PR #172. D-137. [Numbers](perf/2026-12-31-speed-32.md).
