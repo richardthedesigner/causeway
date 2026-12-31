@@ -1504,3 +1504,6 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **The search index still waits.** Reading it alongside the graph made everything about 1 s slower: unpacking it on the page competes with building the graph in the worker. So the order still matters on a repeat visit, for the processor rather than the network.
 - **To reverse**: drop the service-worker condition from the effect.
 
+## D-131 Search words are built on first use, not when the index loads
+
+2026-12-31, SPEED-29. Each search entry works out its words and run-together name the first time a search reads them, then keeps them; the browser works through the rest in idle time. Plain ASCII skips the accent-stripping step. Building every entry's words up front took about 190 ms of the page's main thread in Edinburgh (about 0.75 s on a slow phone), and nothing on the first screen needs them. Output is identical for all 93,586 entries in the four cities. To undo: make `makeEntry` return a plain object again.

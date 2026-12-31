@@ -3,6 +3,12 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (search words on first use)
+
+SPEED-29, PR #165. D-131. [Numbers](perf/2026-12-31-speed-29.md).
+- The search index builds each entry's search words on first use, in idle time, instead of all at once: Edinburgh's index builds in about 50 ms instead of 190 ms. Search results are unchanged.
+- `pnpm perf:web --debug` now names the largest-paint element. It is the home panel, which waits for the route engine, so this did not move the largest paint (SPEED-30).
+
 ## 2026-12-31 (the map sooner on a repeat visit)
 
 SPEED-26, PR #164. D-130. [Numbers](perf/2026-12-31-speed-26.md).
