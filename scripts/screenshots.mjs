@@ -203,6 +203,8 @@ for (const size of SIZES) {
     page = await open(scheme, size);
     await page.getByRole("button", { name: "Set up how you get around" }).first().click();
     await page.getByRole("dialog", { name: SETUP }).waitFor();
+    // The pointer is still where it clicked, over an option: move it off, so the shot isn't of a hover that may or may not have landed.
+    await page.mouse.move(0, 0);
     await shoot(page, "setup", scheme, size);
     await page.getByRole("radio", { name: /Powerchair, lightweight/ }).click();
     await page.getByRole("button", { name: "Next" }).click();

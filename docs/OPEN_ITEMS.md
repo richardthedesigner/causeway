@@ -14,7 +14,7 @@ Last updated: 2026-12-31.
 | Recruit testers to check the proof's worst streets: five wheelchair and scooter users, three blind and partially sighted users, in Edinburgh (WIN-02) | The proof's numbers rest on our data and estimated limits. Without testers we can't say we beat anyone | About 20 hours and about £840, approved 2026-12-13. Next for Richard: make the sign-up form in Google Forms from the draft, add organisations' addresses, then send the emails | [plan](plans/TESTERS.md), [materials](plans/TESTER-MATERIALS.md) |
 | Look at Glasgow (open the site with `?preview`, then pick Glasgow), and later say when it opens to everyone (WIN-11) | Glasgow is built from open data but stays out of the city picker until testers back the depth (D-116). Its OSM kerbs, surfaces and lighting are thinner than Edinburgh's | 10 minutes now; a decision after WIN-02 | [GLASGOW.md](plans/GLASGOW.md) |
 | Say yes or no to a public page for the proof, once testers have checked it (WIN-10) | It would be the evidence behind "better than Google" | A decision, later | [D-092](DECISIONS.md) |
-| Say when design v3 switches on for everyone (FEAT-84). The critique is done and its faults are fixed; stills are in `docs/ux/v3/review/launch/`, or open the site with `?v3` | Until then only people who open `?v3` see it. One line turns it on, and the same line turns it off | One word | [D-131](DECISIONS.md) |
+| Say when design v3 switches on for everyone (FEAT-84). The critique is done and its faults are fixed; stills are in `docs/ux/v3/review/launch/`, or open the site with `?v3` | Until then only people who open `?v3` see it. One line turns it on, and the same line turns it off | One word | [D-133](DECISIONS.md) |
 | Try design v3 with VoiceOver (iPhone, Safari) and TalkBack (Android, Chrome): the home sheet, then a route that fits, one that's unsure and one that doesn't fit, then GO (STAB-27) | Only Chromium's accessibility tree and axe were checked (FEAT-69). A real screen reader is the test that counts, and it needs a phone | About 20 minutes | [ROADMAP](ROADMAP.md) STAB-27 |
 | Enable more sign-in methods in Supabase Auth: email with our own sender, passkeys, then Apple and Google (FEAT-60 to FEAT-62) | Accounts (FEAT-27, FEAT-28, FEAT-33) need them. Not before the go-ahead on accounts (FEAT-26) | About 15 minutes each, Apple needs a developer account | [ROADMAP](ROADMAP.md) FEAT-60 |
 | Name who checks flagged community reports and photos each week (SEC-11) | Photos stay hidden and flagged reports stay down until someone looks | A decision | [BACKEND.md](BACKEND.md) |
@@ -84,7 +84,7 @@ Not now, on purpose: a phone app, whole cities, app accounts. The reports backen
 
 ## Done
 
-- 2026-12-31: the early design v3 defaults (D-088) no longer need a say: Richard chose On the street on 2026-12-13, which replaced them (D-093, D-131).
+- 2026-12-31: the early design v3 defaults (D-088) no longer need a say: Richard chose On the street on 2026-12-13, which replaced them (D-093, D-133).
 - 2026-12-15: no Defra account needed for England's terrain. The EA's 5 km LiDAR DTM tiles download openly, so the refresh uses those (DATA-54, D-117).
 - 2026-12-15: Richard let GitHub Actions open pull requests. The weekly data refresh opened #133, which is merged (DATA-51, #14).
 - 2026-12-14: Richard said OK to using the GLA's Cool Spaces with no stated licence, credited to the Greater London Authority (D-099, DATA-45).

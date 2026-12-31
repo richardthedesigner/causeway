@@ -1504,7 +1504,15 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **The search index still waits.** Reading it alongside the graph made everything about 1 s slower: unpacking it on the page competes with building the graph in the worker. So the order still matters on a repeat visit, for the processor rather than the network.
 - **To reverse**: drop the service-worker condition from the effect.
 
-## D-131 Design v3 is one design, and every street says where its facts came from
+## D-131 Search words are built on first use, not when the index loads
+
+2026-12-31, SPEED-29. Each search entry works out its words and run-together name the first time a search reads them, then keeps them; the browser works through the rest in idle time. Plain ASCII skips the accent-stripping step. Building every entry's words up front took about 190 ms of the page's main thread in Edinburgh (about 0.75 s on a slow phone), and nothing on the first screen needs them. Output is identical for all 93,586 entries in the four cities. To undo: make `makeEntry` return a plain object again.
+
+## D-132 The map gets the footpath network one frame after the home panel paints
+
+2026-12-31, SPEED-30. Handing the footpath network to MapLibre takes about a second of a slow phone's main thread, and it ran in the same task that put the "Where to?" panel on the page, so the panel waited. `page.tsx` now passes the network through `useAfterPaint`, which hands it over after the next painted frame. The panel paints 0.9 s sooner on a repeat visit; the map and routes are unchanged. To undo: pass `planner.ready?.network` to the map directly again.
+
+## D-133 Design v3 is one design, and every street says where its facts came from
 
 **Decided** by Claude on 2026-12-31, under FEAT-84, FEAT-95 and FEAT-99. Richard chose On the street on 2026-12-13 (D-093). Code: `apps/web/src/components/v3/RouteWay.tsx`, `lib/band-source.ts`, `lib/design-flag.ts`.
 

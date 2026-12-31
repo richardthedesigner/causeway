@@ -1,0 +1,60 @@
+ WARN  Unsupported engine: wanted: {"node":">=24"} (current: {"node":"v22.23.5","pnpm":"10.28.0"})
+
+> causewayside@ perf:web /home/claude/causeway
+> node scripts/perf-web.mjs --warm --runs 7 --json
+
+perf:web: 7 warm (repeat visit, service worker) runs per city, 412x914 at 1.75x, CPU 4x slower, network fast4g
+  edinburgh run 1: graph ready 1.72 s, route 1.50 s
+  edinburgh run 2: graph ready 1.81 s, route 1.46 s
+  edinburgh run 3: graph ready 1.81 s, route 1.72 s
+  edinburgh run 4: graph ready 1.99 s, route 1.85 s
+  edinburgh run 5: graph ready 1.88 s, route 1.63 s
+  edinburgh run 6: graph ready 1.73 s, route 1.71 s
+  edinburgh run 7: graph ready 1.72 s, route 1.44 s
+
+edinburgh (median, with the range of 7 runs)
+  first contentful paint   0.18 s (0.15 to 0.24)
+  largest contentful paint 2.88 s (2.67 to 3.07)
+  map drawn                5.59 s (5.35 to 5.80)
+  city graph loaded        1.81 s (1.72 to 1.99)
+  destination to route     1.63 s (1.44 to 1.85)
+  worker setup after download 0.44 s (0.41 to 0.66) (the part of graph loaded that ran in the unslowed worker)
+  before the map drew      -40 KB, of which base map -1 KB
+  transferred              0 KB: js 0 KB, graph 0 KB, tiles 0 KB, search index 0 KB, other city data 0 KB, page and other 0 KB
+
+  newcastle run 1: graph ready 0.95 s, route 1.02 s
+  newcastle run 2: graph ready 0.90 s, route 1.10 s
+  newcastle run 3: graph ready 0.83 s, route 1.04 s
+  newcastle run 4: graph ready 1.05 s, route 1.04 s
+  newcastle run 5: graph ready 0.74 s, route 0.98 s
+  newcastle run 6: graph ready 0.91 s, route 0.91 s
+  newcastle run 7: graph ready 1.04 s, route 0.93 s
+
+newcastle (median, with the range of 7 runs)
+  first contentful paint   0.17 s (0.12 to 0.22)
+  largest contentful paint 1.13 s (0.98 to 5.61)
+  map drawn                3.88 s (3.62 to 4.03)
+  city graph loaded        0.91 s (0.74 to 1.05)
+  destination to route     1.02 s (0.91 to 1.10)
+  worker setup after download 0.31 s (0.19 to 0.36) (the part of graph loaded that ran in the unslowed worker)
+  before the map drew      -41 KB, of which base map -1 KB
+  transferred              0 KB: js 0 KB, graph 0 KB, tiles 0 KB, search index 0 KB, other city data 0 KB, page and other 0 KB
+
+  london run 1: graph ready 1.09 s, route 0.95 s
+  london run 2: graph ready 1.05 s, route 1.14 s
+  london run 3: graph ready 0.68 s, route 0.67 s
+  london run 4: graph ready 0.81 s, route 0.95 s
+  london run 5: graph ready 0.97 s, route 1.00 s
+  london run 6: graph ready 0.78 s, route 1.00 s
+  london run 7: graph ready 0.90 s, route 0.90 s
+
+london (median, with the range of 7 runs)
+  first contentful paint   0.21 s (0.10 to 0.28)
+  largest contentful paint 4.74 s (1.00 to 5.62)
+  map drawn                3.86 s (3.37 to 4.13)
+  city graph loaded        0.90 s (0.68 to 1.09)
+  destination to route     0.95 s (0.67 to 1.14)
+  worker setup after download 0.01 s (-0.00 to 0.01) (the part of graph loaded that ran in the unslowed worker)
+  before the map drew      -44 KB, of which base map -1 KB
+  transferred              0 KB: js 0 KB, graph 0 KB, tiles 0 KB, search index 0 KB, other city data 0 KB, page and other 0 KB
+

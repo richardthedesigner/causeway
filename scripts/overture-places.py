@@ -47,7 +47,7 @@ rows = con.sql(
     SELECT id, names.primary AS name, coalesce(taxonomy.primary, basic_category) AS category,
            (bbox.xmin + bbox.xmax) / 2 AS lon, (bbox.ymin + bbox.ymax) / 2 AS lat,
            addresses[1].freeform AS street, addresses[1].postcode AS postcode,
-           confidence, list_transform(sources, s -> s.dataset) AS sources, list_transform(sources, s -> s.license) AS licences, taxonomy.hierarchy AS hierarchy
+           confidence, list_transform(sources, lambda s: s.dataset) AS sources, list_transform(sources, lambda s: s.license) AS licences, taxonomy.hierarchy AS hierarchy
     FROM read_parquet({files!r})
     WHERE ({where}) AND names.primary IS NOT NULL AND coalesce(operating_status, 'open') = 'open'
     """

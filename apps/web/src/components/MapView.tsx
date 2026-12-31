@@ -365,10 +365,14 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
   }, [routes, selectedId, preview, blockers, toiletKey, to, from, me, unit, mapReady, highContrast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // FEAT-74: a band focused, pressed or pointed at in the list lights its stretch, its tag comes first, and the map
-  // brings the stretch into view if it is out of it. A new route puts the light out.
+  // brings the stretch into view if it is out of it. A new route puts the light out, unless it still has the stretch: the
+  // same route is worked out again when the weather answers, and whoever is on the band hasn't left it (STAB-37).
   const [litIds, setLitIds] = useState<readonly number[] | null>(null);
   useEffect(() => onLightBand(setLitIds), []);
-  useEffect(() => setLitIds(null), [routes, selectedId, preview]);
+  useEffect(() => {
+    const r = routes.find((x) => x.id === selectedId) ?? routes[0] ?? preview;
+    setLitIds((ids) => (ids?.length && r?.streetBands?.some((b) => b.edgeIds[0] === ids[0]) ? [...ids] : null)); // a copy, so the tag is found again in the new list
+  }, [routes, selectedId, preview]);
   useEffect(() => {
     const m = map.current;
     if (!m || !mapReady) return;

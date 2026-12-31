@@ -219,7 +219,7 @@ export function DeviceMenu({ devices, activeId, onPick, onEdit, onAdd, onSetup, 
 /**
  * The route screen's line for who the routes are for (FEAT-21): the name, the
  * type and the limits that shape a route, with "Change" to switch or edit.
- * The visible words start the button's name, so voice control finds it.
+ * No aria-label: the visible words are the button's name, so voice control finds it and the two can't drift apart (UPD-08).
  */
 function RowButton({ active, trip, open, onClick, setup }: { active: SavedDevice; trip: boolean; open: boolean; onClick: () => void; setup?: boolean }) {
   const who = routingFor(active);
@@ -230,7 +230,6 @@ function RowButton({ active, trip, open, onClick, setup }: { active: SavedDevice
       aria-haspopup={setup ? "dialog" : "menu"}
       aria-expanded={setup ? undefined : open}
       onClick={onClick}
-      aria-label={`Routes are for ${who.name}${who.type ? `, ${who.type}` : ""}${trip ? ", this trip only" : ""}. ${limitsLine(active.profile)}. ${setup ? "Set up how you get around" : "Change"}`}
       className="flex min-h-14 w-full min-w-0 items-center gap-3 rounded-2xl border-2 border-line bg-surface-2 px-3 py-2 text-left hover:border-ink v3:rounded-none v3:border-0 v3:border-y v3:bg-transparent v3:px-1"
     >
       <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-ink">
@@ -242,11 +241,16 @@ function RowButton({ active, trip, open, onClick, setup }: { active: SavedDevice
           <span className="font-bold">{who.name}</span>
           {who.type ? <span className="text-muted"> / {who.type}</span> : null}
           {trip ? <span className="text-muted"> / this trip only</span> : null}
+          <span className="sr-only">. </span>
         </span>
-        <span className="text-sm text-muted">{limitsLine(active.profile)}</span>
+        <span className="text-sm text-muted">
+          {limitsLine(active.profile)}
+          <span className="sr-only">. </span>
+        </span>
       </span>
       <span className="flex shrink-0 items-center gap-1 text-sm font-bold text-accent">
         {setup ? "Set up" : "Change"}
+        {setup ? <span className="sr-only"> how you get around</span> : null}
         {setup ? null : <ChevronUp aria-hidden className={cn("size-4 transition-transform", !open && "rotate-180")} strokeWidth={2.6} />}
       </span>
     </button>
