@@ -53,10 +53,9 @@ The next five things to pick up, in order.
 
 0. **FEAT-84**: Richard looks at design v3 across the app, Jonny critiques it; then the flag defaults on.
 1. **SPEED-14**: draw Edinburgh's map sooner after the search index, now that the base map's download is small.
-2. **SPEED-31**: make each letter typed in "Where to?" cheaper, for a repeat-visit route under 1 s.
-3. **SPEED-23**: cheaper edge costs in route searches, after a line-level profile.
-4. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
-5. **SPEED-12**: measure on a real mid-range Android and a real CDN.
+2. **SPEED-23**: cheaper edge costs in route searches, after a line-level profile. "Destination to route" is about 1.5 s on a repeat visit and is now mostly the route search.
+3. **SPEED-11**: trim JavaScript, and load later what the first screen doesn't need.
+4. **SPEED-12**: measure on a real mid-range Android and a real CDN.
 
 The rest of the pilot-city data (DATA-12 to DATA-20) is blocked on access, licences or keys. Research (RES) needs Richard and testers.
 
@@ -412,7 +411,7 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | SPEED-26 | Don't make the largest paint wait for the place list under "Where to?": on a warm visit it lands at 2.7 to 3.9 s, and the base map only starts at 3.1 s, after the route | S | now | done (2026-12-31) | Claude | PR #164, D-130, [numbers](perf/2026-12-31-speed-26.md). On a repeat visit the base map starts at once: drawn 0.6 to 0.8 s sooner, "Where to?" unchanged. Starting the search index early too made everything about 1 s slower (it competes with the graph build), so it still waits. The largest paint is still the place list: SPEED-29 |
 | SPEED-29 | Make the search index cheaper to read on the page: it is unpacked on the main thread after the graph | M | now | done (2026-12-31) | Claude | PR #165, D-131. Search words built on first use and in idle time: index build 190 to 50 ms, identical words. Largest paint unchanged: it is the home panel, not the place list (SPEED-30). [Numbers](perf/2026-12-31-speed-29.md) |
 | SPEED-30 | Paint the home panel sooner after the route engine is ready: about 1 s passed between them on a repeat visit, and the panel is the largest paint | M | now | done (2026-12-31) | Claude | PR #167, D-132. The map now gets the footpath network one frame after the panel paints: largest paint 2.74 to 1.80 s, map and routes unchanged. [Numbers](perf/2026-12-31-speed-30.md) |
-| SPEED-31 | Make each letter typed in "Where to?" cheaper: every letter scans all 68,721 Edinburgh entries, about 200 ms on a slow phone. Try narrowing from the previous letter's matches, or a prefix index, with the same results and order | M | now | todo | Claude | Found doing SPEED-30. [Numbers](perf/2026-12-31-speed-30.md) |
+| SPEED-31 | Make each letter typed in "Where to?" cheaper: every letter scanned all 68,721 Edinburgh entries | M | now | done (2026-12-31) | Claude | PR #168, D-133. Name searches read only entries starting with the same letters: 4.5 to 1.0 ms a search on average, identical results on 4,381 searches. [Numbers](perf/2026-12-31-speed-31.md) |
 | SPEED-21 | `pnpm e2e` covers a reload with the network cut, under the service worker (it registers only on https, so the check registers it itself) | S | next | todo | Claude | Found doing SPEED-19; STAB-08 said it wasn't covered. Checked by hand in PR #117 |
 | SPEED-16 | The route request waits about 1 s after choosing a destination, for the phone's position on a main thread busy repainting the map | S | later | todo | Claude | SPEED-10. Check whether the position callback or the map frames are the cost on a real phone (SPEED-12) first |
 | SPEED-17 | Trim the v3 display face: Bricolage ships with all three axes (132 KB Latin, 54 KB Latin Extended). Weight and width only is 78 KB; a cut to the weights and glyphs v3 uses would be less | S | later | todo | Claude | Found doing FEAT-65. Only fetched on a v3 surface. Decide once FEAT-68 shows which weights, widths and optical sizes are used |
@@ -491,6 +490,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-31: SPEED-31 done in PR #168 (D-133): name searches read only entries that start with the same letters, 4.5 to 1.0 ms a search, identical results.
 - 2026-12-31: STAB-35, STAB-36, STAB-37 and UPD-07 to UPD-10 done in PR #162: screenshot baselines redrawn on GitHub after the type change; added SMALL-34; one unreachable download no longer stops the data refresh; December's dependency updates in one go, TypeScript 7, DuckDB 2, and the refresh on Node 24. A newer axe-core found the "Routes are for" row spoken differently from what it shows; fixed.
 - 2026-12-31: SPEED-30 done in PR #167 (D-132): the map gets the footpath network one frame after the home panel paints. Largest paint on a repeat visit 2.74 to 1.80 s. SPEED-31 added.
 - 2026-12-31: SPEED-29 done in PR #165 (D-131): search words built on first use, index build 190 to 50 ms. The largest paint is the home panel, which waits for the route engine, so it did not move; SPEED-30 added.

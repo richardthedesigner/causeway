@@ -3,6 +3,11 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (quicker search as you type)
+
+SPEED-31, PR #168. D-133. [Numbers](perf/2026-12-31-speed-31.md).
+- A name search now reads only the places whose words start with the same letters as what was typed: on average 4.5 to 1.0 ms a search, with identical results.
+
 ## 2026-12-31 (December's dependency updates)
 
 UPD-07 to UPD-10, STAB-35 to STAB-37, PR #162.
