@@ -271,10 +271,12 @@ export function placeTags(
     if (out.size >= max) break;
     // Beside a box, the tag never goes over it.
     const sides = t.fixed ? (["on"] as Side[]) : t.around ? SIDES.slice(0, -1) : SIDES;
-    const find = (strict: boolean) => sides.map((side) => ({ side, box: at(t, side) })).find(({ box }) => inside(box) && !taken.some((k) => overlaps(box, k)) && !(strict && soft.boxes.some((k) => overlaps(box, k))));
+    const free = sides.map((side) => ({ side, box: at(t, side) })).filter(({ box }) => inside(box) && !taken.some((k) => overlaps(box, k)));
+    const over = ({ box }: { box: Box }) => soft.boxes.filter((k) => overlaps(box, k)).length;
     // `soft` (the route line) is kept clear too, except that a tag that matters at least `yieldFrom` may cross it
-    // rather than be left out.
-    const spot = find(true) ?? (t.priority >= soft.yieldFrom ? find(false) : undefined) ?? (t.must ? leastCovering(t, sides) : undefined);
+    // rather than be left out, where it hides least of it.
+    const least = free.reduce<{ side: Side; box: Box; n: number } | null>((best, f) => (best?.n === 0 ? best : ((n) => (!best || n < best.n ? { ...f, n } : best))(over(f))), null);
+    const spot = (least && (least.n === 0 || t.priority >= soft.yieldFrom) ? { side: least.side, box: least.box } : undefined) ?? (t.must ? leastCovering(t, sides) : undefined);
     if (!spot) continue;
     taken.push(spot.box);
     out.set(t.key, spot);

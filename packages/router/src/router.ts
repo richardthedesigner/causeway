@@ -409,10 +409,10 @@ export class Router {
    * the edges of earlier routes made more expensive, keep results that share
    * less than 70% of their length with every route already accepted.
    */
-  alternatives(from: GraphNode, to: GraphNode, p: Profile, c: Conditions = DRY, k = 3): Route[] {
+  alternatives(from: GraphNode, to: GraphNode, p: Profile, c: Conditions = DRY, k = 3, memo: CostMemo = { edges: new Map(), nodes: new Map() }, first?: Route): Route[] {
     // Every search here has the same person and conditions, so each edge and node is costed once, not once per search (SPEED-10).
-    const memo: CostMemo = { edges: new Map(), nodes: new Map() };
-    const best = this.route(from, to, p, c, undefined, memo);
+    // `memo` and `first` let a caller that already has the best route (from a call with k = 1) carry on from it (SPEED-23).
+    const best = first ?? this.route(from, to, p, c, undefined, memo);
     if (!best) return [];
     const routes = [best];
     const penalty = new Map<number, number>();

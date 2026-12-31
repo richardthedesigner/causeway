@@ -3,6 +3,18 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (the best route first)
+
+SPEED-23, PR #169. D-135. [Numbers](perf/2026-12-31-speed-23.md).
+- The route worker sends the best route as soon as it has it; the other routes and the trade-offs follow. Destination to route on an Edinburgh repeat visit: 1.57 to 1.34 s. The routes found are the same.
+
+## 2026-12-31 (a refresh that can't half-build the buses)
+
+STAB-38, PR #170.
+- With BBBike down, the data refresh wrote Edinburgh's bus file without any stop's shelter, seat or kerb facts. The pull request was caught before it merged.
+- The bus file is now written once, when it is whole. Without this week's OpenStreetMap file, stops keep the facts they had, and one city failing no longer stops the rest.
+- The table on each refresh counts stops with facts, and the refresh fails if they drop by more than 20%.
+
 ## 2026-12-31 (design v3, ready to switch on)
 
 FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-134. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).

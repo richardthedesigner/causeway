@@ -235,6 +235,7 @@ export function RouteWay(p: Props) {
       ) : p.onClosest ? (
         <button type="button" onClick={p.onClosest} className={cn(styles.go, styles.goWords)}>
           Get as close as you can
+          {unknownM ? <small>{formatDistance(unknownM, unit, { precise: true })} unmeasured</small> : null}
         </button>
       ) : null}
     </div>

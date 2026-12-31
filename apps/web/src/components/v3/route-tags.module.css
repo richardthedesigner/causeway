@@ -154,6 +154,10 @@
   border-right-color: transparent;
 }
 /* At a corner the tag's corner points at the line; over the line it needs no point. */
+.tag[data-side="above-right"] { border-bottom-left-radius: 0; }
+.tag[data-side="above-left"] { border-bottom-right-radius: 0; }
+.tag[data-side="below-right"] { border-top-left-radius: 0; }
+.tag[data-side="below-left"] { border-top-right-radius: 0; }
 .tag[data-side="on"]::after,
 .tag[data-side*="-"]::after {
   display: none;
