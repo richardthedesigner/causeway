@@ -1537,7 +1537,18 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 
 2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.
 
-## D-136 The search warm-up runs in short slices, and the footpath network is sent to the map once
+## D-136 Design v3 puts the doubt beside the verdict
+
+2026-12-31. FEAT-115 to FEAT-120, PR #171.
+- **"Fits" never stands alone over unchecked ground.** Where the mapped way stops 20 m or more short of a pin, a saffron plate beside the word says how much isn't checked. The verdict itself doesn't change: it speaks for the way we know.
+- **Another way that is quicker or better measured says why it isn't first**, using the largest difference in the router's own costs. Under 10 seconds of difference we say nothing rather than guess.
+- **Other ways that are Unsure show a bar and their unmeasured metres, not the word**, since most ways are Unsure and the word told them apart from nothing. Screen readers still hear "Unsure".
+- **Short, easy streets fold into one row**: under 100 m each and no steeper than 5% (1 in 20, as Inclusive Mobility has it), or the person's own easy slope if that is less. The row that decides it never folds.
+- **No access data is said out loud in search**: "Access not mapped". Silence would read as fine.
+- **Commas between facts in design v3**, not slashes. The current design keeps its slashes.
+- **Known gap**: a way can look fully measured and still have crossings with unmapped kerbs (FEAT-121).
+
+## D-137 The search warm-up runs in short slices, and the footpath network is sent to the map once
 
 2026-12-31, SPEED-32. Profiling the repeat-visit journey showed most of the page's busy time between choosing a destination and the route was the first search, not drawing: 0.5 to 0.8 s building every entry's words and the letter lists. The idle-time warm-up (D-131, D-133) should have done that already, but while MapLibre draws tiles there are almost no idle moments, so it had barely started. It now begins at the first idle moment (or after 200 ms) and carries on with ordinary 30 ms tasks, short enough not to hold up a tap. Tested against waiting for idle with a timeout, which still left the work undone.
 

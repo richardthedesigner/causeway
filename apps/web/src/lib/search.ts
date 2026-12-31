@@ -216,7 +216,7 @@ export function warmSearchWords(index: Index): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // A map that is drawing leaves almost no idle moments, so waiting for them left the work undone and the first
   // search did it all at once: 0.5 to 0.8 s on a slow phone. Now it starts at the first idle moment and carries on
-  // in 30 ms slices, short enough not to hold up a tap (SPEED-32, D-136).
+  // in 30 ms slices, short enough not to hold up a tap (SPEED-32, D-137).
   const step = () => {
     const { entries } = index;
     const stop = performance.now() + 30;

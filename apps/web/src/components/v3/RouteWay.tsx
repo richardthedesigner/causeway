@@ -2,9 +2,11 @@
 import type { DistanceUnit } from "@causeway/profile";
 import { formatDistance } from "@causeway/profile";
 import { Bus, ChevronDown, ChevronLeft, CircleX, Volume2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { VerdictPill, type VerdictKind } from "@/components/RouteStrip";
+import type { NextBuses } from "@/components/BusDepartures";
+import { boardRows, foldedRow, rideTimes } from "@/lib/board-rows";
 import { lightBand } from "@/lib/band-focus";
 import { sourceFull, sourceShort, wantsRecheck } from "@/lib/band-source";
 import type { PlannedRoute, PlanResult, RouteUnknown } from "@/lib/plan-types";
@@ -55,9 +57,15 @@ export interface OtherWay {
   id: string;
   title: string;
   minutes: number;
-  /** "1.2 km / max 5%", as today's rows say it. */
+  /** "1.2 km, max 5%". */
   meta: string;
   verdict: VerdictKind;
+  /** The way to scale, drawn small when it doesn't plainly fit. */
+  bands: StreetBand[];
+  /** Unknown metres by the router's count, for a way with no stretch that is mostly unknown. */
+  unknownM: number;
+  /** Quicker or better known than the first, yet second: what counted against it, "is steeper" (FEAT-115). */
+  behind: string | null;
 }
 
 interface Props {
@@ -88,6 +96,12 @@ interface Props {
   arrive?: string | null;
   /** When you're going, opened from the arrival line (D-114). */
   when?: ReactNode;
+  /** Live departures, where there are any (FEAT-116). */
+  nextBuses: NextBuses;
+  /** This person rides in the bus's wheelchair space. */
+  wheelchair: boolean;
+  /** The slope this person finds easy: short streets under it share a row (FEAT-117). */
+  comfortPct: number;
   /** Opens the report on a stretch: one nobody has measured, or one last checked a while ago. */
   onReportWhatsThere?: (u: RouteUnknown) => void;
   /** Where the mapped way stops short of either pin. */
@@ -123,6 +137,11 @@ export function RouteWay(p: Props) {
   const about = (m: number) => `About ${formatDistance(m, unit)}`;
   const { start, end } = p.gaps;
   const gapWords = start && end ? `${about(start.m)} at the start and ${about(end.m).toLowerCase()} at the end aren't checked.` : start ? `${about(start.m)} at the start isn't checked.` : end ? `${about(end.m)} at the end isn't checked.` : null;
+
+  // Fits is said of the way we know. Where it stops short of a pin, the plate beside it says so: the green word alone
+  // would vouch for ground nobody has checked (FEAT-120).
+  const m = (x: number) => formatDistance(x, unit);
+  const but = verdict.stone !== "fits" ? null : start && end ? `First ${m(start.m)} and last ${m(end.m)} not checked` : start ? `First ${m(start.m)} not checked` : end ? `Last ${m(end.m)} not checked` : null;
 
   // While a new journey is planned, the result on hand is the last journey's: never show it as this one's answer.
   const journey = journeyKey(p.fromId, p.toId);
@@ -168,7 +187,7 @@ export function RouteWay(p: Props) {
   }, [p.pinned, waiting]);
 
   // The answer, said when it arrives and again when it changes: set after mount, or screen readers miss it.
-  const answer = waiting ? "" : `${verdict.word}. ${momentLine(result, p.to, route)}.`;
+  const answer = waiting ? "" : `${verdict.word}. ${momentLine(result, p.to, route)}.${but ? ` ${but}.` : ""}`;
   const [said, setSaid] = useState("");
   useEffect(() => setSaid(answer), [answer]);
 
@@ -216,6 +235,7 @@ export function RouteWay(p: Props) {
       ) : p.onClosest ? (
         <button type="button" onClick={p.onClosest} className={cn(styles.go, styles.goWords)}>
           Get as close as you can
+          {unknownM ? <small>{formatDistance(unknownM, unit, { precise: true })} unmeasured</small> : null}
         </button>
       ) : null}
     </div>
@@ -225,8 +245,16 @@ export function RouteWay(p: Props) {
     <>
       <section ref={section} id="v3-way" aria-labelledby="v3-way-h" data-vaul-no-drag className={styles.way}>
         <header className={styles.gutter}>
-          <p className={styles.word} data-verdict={verdict.stone}>
-            {verdict.word}
+          <p className={styles.answer}>
+            <span className={styles.word} data-verdict={verdict.stone}>
+              {verdict.word}
+            </span>
+            {but ? (
+              <>
+                <span className="sr-only">. </span>
+                <span className={styles.but}>{but}</span>
+              </>
+            ) : null}
           </p>
           <h2 id="v3-way-h" tabIndex={-1} className={styles.dest}>
             {p.to}
@@ -271,7 +299,7 @@ export function RouteWay(p: Props) {
         <p className={cn(styles.gutter, styles.sum)}>
           {say ? <b>{say}. </b> : null}
           {walk ? `${Math.round((known / walk) * 100)}% of ${gapWords ? "the mapped way" : rides ? "the ground" : "the way"} is measured.${rides ? " Rides aren't drawn to scale." : ""}` : null}
-          {gapWords ? ` ${gapWords}` : null}
+          {gapWords && !but ? ` ${gapWords}` : null}
         </p>
         {better ? (
           <button type="button" className={styles.better} onClick={() => p.onSelect(better.id)}>
@@ -291,7 +319,7 @@ export function RouteWay(p: Props) {
 
         {bands.length ? (
           <div className={styles.boardWrap}>
-            <Board buses={route?.busLegs ?? []} bands={bands} unit={unit} stoneAt={at} lit={litAt} unknowns={route?.unknowns ?? []} onTell={p.onReportWhatsThere} onLight={light} onShowMap={p.onSheetHalf} />
+            <Board key={route?.id} buses={route?.busLegs ?? []} nextBuses={p.nextBuses} wheelchair={p.wheelchair} comfortPct={p.comfortPct} bands={bands} unit={unit} stoneAt={at} lit={litAt} unknowns={route?.unknowns ?? []} onTell={p.onReportWhatsThere} onLight={light} onShowMap={p.onSheetHalf} />
             <PlacedStone state={verdict.stone} layoutKey={`${route?.id}:${at}:${bands.length}:${litAt}`} />
           </div>
         ) : null}
@@ -302,19 +330,34 @@ export function RouteWay(p: Props) {
           {p.planning ? <p className="m-0 text-sm text-muted">Updating…</p> : null}
           {p.others.length ? (
             <ul aria-label="Other ways" className="m-0 list-none p-0">
-              {p.others.map((o) => (
+              {p.others.map((o) => {
+                const left = o.bands.filter((b) => b.state === "unknown").reduce((s, b) => s + b.m, 0) || Math.round(o.unknownM);
+                return (
                 <li key={o.id}>
                   <button type="button" onClick={() => p.onSelect(o.id)} className={styles.other}>
                     <span className="sr-only">Switch to </span>
                     <span className={cn(styles.otherMin, "tabular")}>{o.minutes} min</span>
                     <span className="min-w-0 flex-[1_1_9rem] [overflow-wrap:anywhere]">
                       <span className="block font-bold">{o.title}</span>
-                      <span className="tabular block text-sm text-muted">{o.meta}</span>
+                      <span className="tabular block text-sm text-muted">
+                        {o.meta}
+                        {left ? `, ${formatDistance(left, unit, { precise: true })} unmeasured` : ""}
+                      </span>
                     </span>
-                    <VerdictPill variant="fill" v={o.verdict} />
+                    {/* The word only where it tells ways apart: most are Unsure, so how much and where says more. */}
+                    {o.verdict === "passable-with-unknowns" && o.bands.length ? (
+                      <>
+                        <span className="sr-only">Unsure. </span>
+                        <Mini bands={o.bands} />
+                      </>
+                    ) : (
+                      <VerdictPill variant="fill" v={o.verdict} />
+                    )}
+                    {o.behind ? <span className="w-full text-sm">Not first because it {o.behind}.</span> : null}
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           ) : null}
           {p.whatYouCanDo}
@@ -325,6 +368,18 @@ export function RouteWay(p: Props) {
         {said}
       </p>
     </>
+  );
+}
+
+/** A way to scale, small: the same ink, saffron and ride as the bar above. */
+function Mini({ bands }: { bands: StreetBand[] }) {
+  const walk = bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
+  return (
+    <span aria-hidden className={styles.mini}>
+      {bands.map((b, i) => (
+        <i key={i} data-state={b.state} style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }} />
+      ))}
+    </span>
   );
 }
 
@@ -349,82 +404,128 @@ interface BoardProps {
   onLight: (i: number | null) => void;
   onShowMap?: () => void;
   buses: PlannedRoute["busLegs"];
+  nextBuses: NextBuses;
+  wheelchair: boolean;
+  comfortPct: number;
 }
 
-/** "About every 10 min", from the timetable at the hour you go. Null when we don't know the bus. */
-function often(b: StreetBand, buses: PlannedRoute["busLegs"]): string | null {
-  const leg = b.state === "ride" ? buses.find((l) => b.name.startsWith(`Bus ${l.route} to `)) : undefined;
-  return leg && leg.perHour > 0 ? `About every ${Math.max(1, Math.round(60 / leg.perHour))} min` : null;
-}
-
-/** The way as a departure board: a row a street, and the row that decides it inverted. */
+/** The way as a departure board: a row a street, and the row that decides it inverted. Runs of short, level streets share a row. */
 function Board(p: BoardProps) {
   const most = Math.max(1, ...p.bands.filter((b) => b.state !== "ride").map((b) => b.m));
+  const rows = boardRows(p.bands, p.stoneAt, p.comfortPct);
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   return (
     // role="list": Safari drops list semantics from a list with no markers.
     <ol role="list" aria-label="The way, street by street. Choose a street to see it on the map." className={styles.board}>
-      {p.bands.map((b, i) => {
-        const Icon = b.state === "ride" ? Bus : b.state === "blocked" ? CircleX : null;
-        const on = p.lit === i;
-        const source = sourceShort(b) ?? often(b, p.buses);
-        const recheck = on && wantsRecheck(b, new Date());
-        const tell = p.onTell && (b.state === "unknown" || recheck) ? unknownFor(b, p.unknowns) : null;
-        const more = on ? (b.names?.join(" / ") ?? sourceFull(b)) : null;
-        const row = (
-          <>
-            <span className="sr-only">
-              {bandLabel(b, p.unit)}
-              {source ? ` ${source}.` : ""}
-            </span>
-            <span aria-hidden className={styles.name}>
-              <span>
-                {Icon ? <Icon className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
-                {b.name}
-              </span>
-              <small>
-                {b.condition}
-                {source ? `. ${source}` : ""}
-              </small>
-              {b.state === "measured" || b.state === "unknown" ? <i style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
-            </span>
-            <span aria-hidden className={styles.right}>
-              {i === p.stoneAt ? <span data-stone-target className={styles.slot} /> : null}
-              {b.state === "ride" ? "Ride" : b.state === "blocked" ? "Blocked" : <Dist m={b.m} unit={p.unit} />}
-            </span>
-          </>
-        );
+      {rows.map((r) => {
+        if (r.length === 1) return <Row key={r[0]} i={r[0]!} most={most} {...p} />;
+        const first = r[0]!;
+        // A street lit from the bar is never left folded away.
+        const isOpen = open.has(first) || (p.lit !== null && r.includes(p.lit));
+        const f = foldedRow(r.map((i) => p.bands[i]!));
         return (
-          <li key={i} data-state={b.state} data-lit={on ? "" : undefined} className={styles.row}>
-            {b.edgeIds.length ? (
+          <Fragment key={first}>
+            <li data-state="folded" className={styles.row}>
               <button
                 type="button"
-                aria-pressed={on}
+                aria-expanded={isOpen}
                 className={styles.rowBtn}
-                onFocus={(e) => e.currentTarget.matches(":focus-visible") && p.onLight(i)}
-                onClick={(e) => {
-                  // A tap lowers the sheet first, and lights the street once it has settled, so the map's own response to
-                  // the sheet doesn't cut short the move to the street. From the keyboard the sheet stays open.
-                  if (e.detail > 0 && p.onShowMap) {
-                    p.onShowMap();
-                    window.setTimeout(() => p.onLight(i), 450);
-                  } else p.onLight(i);
+                onClick={() => {
+                  if (isOpen && p.lit !== null && r.includes(p.lit)) p.onLight(null);
+                  setOpen((o) => {
+                    const next = new Set(o);
+                    if (isOpen) next.delete(first);
+                    else next.add(first);
+                    return next;
+                  });
                 }}
               >
-                {row}
+                <span className="sr-only">
+                  {f.name}, {f.slope.toLowerCase()}, {formatDistance(f.m, p.unit, { long: true, precise: true })}: {f.streets}.
+                </span>
+                <span aria-hidden className={styles.name}>
+                  <span>{f.name}</span>
+                  <small>
+                    {f.slope}. {f.streets}
+                  </small>
+                </span>
+                <span aria-hidden className={styles.right}>
+                  <Dist m={f.m} unit={p.unit} />
+                  <ChevronDown aria-hidden className={cn("size-5 shrink-0", isOpen && "rotate-180")} />
+                </span>
               </button>
-            ) : (
-              <div className={styles.rowBtn}>{row}</div>
-            )}
-            {more ? <p className={styles.more}>{more}</p> : null}
-            {tell ? (
-              <button type="button" className={b.state === "unknown" ? styles.tell : styles.recheck} onClick={() => p.onTell!(tell)}>
-                {b.state === "unknown" ? `Tell us what ${b.names?.length ? "they're" : "it's"} like` : "Been here lately? Tell us what it's like"}
-                <span className="sr-only">: {b.name}</span>
-              </button>
-            ) : null}
-          </li>
+            </li>
+            {isOpen ? r.map((i) => <Row key={i} i={i} most={most} {...p} />) : null}
+          </Fragment>
         );
       })}
     </ol>
+  );
+}
+
+function Row({ i, most, ...p }: BoardProps & { i: number; most: number }) {
+  const b = p.bands[i]!;
+  const Icon = b.state === "ride" ? Bus : b.state === "blocked" ? CircleX : null;
+  const on = p.lit === i;
+  const source = sourceShort(b) ?? rideTimes(b, p.buses, p.nextBuses);
+  const space = p.wheelchair && b.state === "ride" && b.name.startsWith("Bus ") ? "Ramp and one wheelchair space" : null;
+  const recheck = on && wantsRecheck(b, new Date());
+  const tell = p.onTell && (b.state === "unknown" || recheck) ? unknownFor(b, p.unknowns) : null;
+  const more = on ? (b.names?.join(", ") ?? sourceFull(b)) : null;
+  const row = (
+    <>
+      <span className="sr-only">
+        {bandLabel(b, p.unit)}
+        {source ? ` ${source}.` : ""}
+        {space ? ` ${space}.` : ""}
+      </span>
+      <span aria-hidden className={styles.name}>
+        <span>
+          {Icon ? <Icon className="mr-1.5 inline size-5 align-[-3px]" strokeWidth={2.6} /> : null}
+          {b.name}
+        </span>
+        <small>
+          {b.condition}
+          {source ? `. ${source}` : ""}
+          {space ? <span className="block">{space}</span> : null}
+        </small>
+        {b.state === "measured" || b.state === "unknown" ? <i style={{ width: `${Math.max(3, (b.m / most) * 100)}%` }} /> : null}
+      </span>
+      <span aria-hidden className={styles.right}>
+        {i === p.stoneAt ? <span data-stone-target className={styles.slot} /> : null}
+        {b.state === "ride" ? "Ride" : b.state === "blocked" ? "Blocked" : <Dist m={b.m} unit={p.unit} />}
+      </span>
+    </>
+  );
+  return (
+    <li data-state={b.state} data-lit={on ? "" : undefined} className={styles.row}>
+      {b.edgeIds.length ? (
+        <button
+          type="button"
+          aria-pressed={on}
+          className={styles.rowBtn}
+          onFocus={(e) => e.currentTarget.matches(":focus-visible") && p.onLight(i)}
+          onClick={(e) => {
+            // A tap lowers the sheet first, and lights the street once it has settled, so the map's own response to
+            // the sheet doesn't cut short the move to the street. From the keyboard the sheet stays open.
+            if (e.detail > 0 && p.onShowMap) {
+              p.onShowMap();
+              window.setTimeout(() => p.onLight(i), 450);
+            } else p.onLight(i);
+          }}
+        >
+          {row}
+        </button>
+      ) : (
+        <div className={styles.rowBtn}>{row}</div>
+      )}
+      {more ? <p className={styles.more}>{more}</p> : null}
+      {tell ? (
+        <button type="button" className={b.state === "unknown" ? styles.tell : styles.recheck} onClick={() => p.onTell!(tell)}>
+          {b.state === "unknown" ? `Tell us what ${b.names?.length ? "they're" : "it's"} like` : "Been here lately? Tell us what it's like"}
+          <span className="sr-only">: {b.name}</span>
+        </button>
+      ) : null}
+    </li>
   );
 }
