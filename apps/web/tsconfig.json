@@ -14,9 +14,8 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"],
+      "@/*": ["./src/*"],
       "@causeway/graph": ["../../packages/graph/src/index.ts"],
       "@causeway/profile": ["../../packages/profile/src/index.ts"],
       "@causeway/router": ["../../packages/router/src/index.ts"],

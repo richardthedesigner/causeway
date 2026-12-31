@@ -3,6 +3,12 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (December's dependency updates)
+
+UPD-07, UPD-08, UPD-09.
+- **29 packages and 5 GitHub Actions**, among them Next.js 16.5, MapLibre 6.23, Playwright 1.66 and TypeScript 7. The data refresh runs on Node 24, like everything else.
+- **"Routes are for" row**: a newer axe-core found its spoken name didn't match its visible words, so voice control could miss it. The visible words are now the name.
+
 ## 2026-12-31 (green checks, and a refresh that checks itself)
 
 STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.

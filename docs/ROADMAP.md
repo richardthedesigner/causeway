@@ -430,7 +430,9 @@ Routes are shaped by numbers we estimated. These need disabled testers in each c
 | UPD-04 | Keep Node in CI on the current LTS | S | later | done (2026-10-05) | Claude | PR #54: CI and `engines` on Node 24 (D-071). Node 26 becomes LTS late October 2026 |
 | UPD-05 | Build with Turbopack | M | later | todo | Claude | Next 16's default. Needs the workspace packages' `.js` import specifiers to resolve to `.ts` (D-071) |
 | UPD-06 | Re-baseline the speed budget under Node 24 | S | next | todo | Claude | Routing is 15% to 25% slower against the yardstick on Node 24, so the local check fails there. Re-baseline on a quiet machine (D-071) |
-| UPD-07 | Data refresh workflow on Node 24 | S | later | todo | Claude | `.github/workflows/data-refresh.yml` still pins 22 |
+| UPD-07 | Data refresh workflow on Node 24 | S | later | done (2026-12-31) | Claude | `.github/workflows/data-refresh.yml` moved from 22 to 24 |
+| UPD-08 | The December grouped updates: 28 npm packages (#153) and the GitHub Actions (#92), and the fault a newer axe-core found: the "Routes are for" row's spoken name didn't match its visible words | S | now | done (2026-12-31) | Claude | The row's visible words are now its name (WCAG 2.5.3) |
+| UPD-09 | TypeScript 7 (#151) | S | now | done (2026-12-31) | Claude | Dropped `baseUrl`, which 7 removes. The type check takes under a second. `next build` and knip work with it |
 
 ## Deployment and release
 
@@ -480,6 +482,7 @@ Not now, on purpose, until Richard says otherwise. Each needs a decision from hi
 ## Log
 
 Newest first. One line per change: date, ID, what happened, link.
+- 2026-12-31: UPD-07, UPD-08 and UPD-09 done: December's dependency updates in one go, TypeScript 7, and the refresh on Node 24. A newer axe-core found the "Routes are for" row spoken differently from what it shows; fixed.
 - 2026-12-31: STAB-29, STAB-32, STAB-33, STAB-34 and SEC-29 done in PR #157 (D-126): `main` had been red since 14 December on two screenshots, one out of date and one showing live opening hours. The weekly refresh now starts its own checks. All open dependency advisories cleared.
 - 2026-12-31: SPEED-27 done in PR #158: the router worker starts as the page's script runs, before hydration, and the planner adopts it. Edinburgh repeat visit "Where to?" 1.70 to 1.34 s ([numbers](perf/2026-12-31-speed-27.md)). SPEED-28 promoted to Now.
 - 2026-12-17: DATA-55, DATA-33, DATA-34 and DATA-56 done in PR #145 (D-121 to D-123). Changes of level now also read from the full LiDAR profile at build. Street lamps light a stretch (Edinburgh: lighting known on 25,912 edges, up from 15,324). Police, taxi ranks and gender-neutral toilets in search. The Glasgow Subway was routing as a step-free tram; it now carries SPT's station access, so stairs-only stations are out for step-free routes and Govan and St Enoch's lifts are used but not certain. Added DATA-58 to DATA-60.
