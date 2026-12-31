@@ -8,6 +8,14 @@ A running record of what was built, newest first. Each entry links the decision 
 SPEED-33, PR #174. D-139. [Numbers](perf/2026-12-31-speed-33.md).
 - The search's first-letter lists are built in a worker as soon as the index is ready. Words are worked out only for the entries a search looks at. The freeze when typing a destination on an Edinburgh repeat visit: about 480 to 140 ms in both designs.
 
+## 2026-12-31 (live news doesn't take you off your route)
+
+STAB-40. D-138.
+- In London the route is worked out again every 5 minutes with TfL's lift status. Anyone more than 400 m into a journey was then told "You're off the route" while on it, and anyone on a second route was moved to the first. Late weather did the same in every city.
+- You now stay on the route you chose, at the point you've reached, with nothing said twice. If your route is no longer possible, the best one takes over.
+- The end-to-end check walks 600 m of a second route in London and brings new lift news.
+- On the design v3 map, late weather no longer clears the street names and walks the stone again.
+
 ## 2026-12-31 (typing a destination freezes less)
 
 SPEED-32, PR #172. D-137. [Numbers](perf/2026-12-31-speed-32.md).

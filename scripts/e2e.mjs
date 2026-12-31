@@ -877,6 +877,68 @@ for (const j of JOURNEYS) {
   for (const p of problems) failures.push(`${name}: ${p}`), console.log(`  FAIL ${p}`);
   await context.close();
 }
+// TfL's lift status is asked for again every 5 minutes, and the route is worked out again with it. Someone 500 m into the
+// second route must stay on that route, at the place they've reached: not told they're off it, not moved to the first (STAB-40).
+{
+  const name = "london: live lift news on the way keeps you on your route";
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...hereIn("london") });
+  const page = await context.newPage();
+  const problems = [];
+  watchCsp(page, problems);
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  await page.route(/open-meteo\.com|environment\.data\.gov\.uk|ukhsa-dashboard\.data\.gov\.uk/, (r) => r.abort());
+  await page.route(/api\.tfl\.gov\.uk/, (r) => r.fulfill({ contentType: "application/json", body: "[]" }));
+  await page.addInitScript(() => {
+    localStorage.setItem("causewayside.city.v1", "london");
+    // Every plan the router sends, and its lift refresh when the test asks for one.
+    window.__plans = [];
+    window.__refresh = [];
+    const W = window.Worker;
+    window.Worker = class extends W {
+      constructor(...a) {
+        super(...a);
+        this.addEventListener("message", (e) => e.data.type === "plan" && window.__plans.push(e.data));
+      }
+    };
+    const si = window.setInterval.bind(window);
+    window.setInterval = (fn, ms, ...a) => (ms === 300_000 && window.__refresh.push(fn), si(fn, ms, ...a));
+  });
+  console.log(name);
+  try {
+    await page.goto(server.url);
+    await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
+    await page.getByPlaceholder("Where to?").fill("Trafalgar Square");
+    await page.getByRole("option").first().click();
+    await page.waitForFunction(() => window.__plans.some((p) => !p.early && p.result.status === "ok"), null, { timeout: 60_000 });
+    const routes = await page.evaluate(() => window.__plans.at(-1).result.routes.map((r) => ({ label: r.label, coords: r.nav.coords, cum: r.nav.cum })));
+    if (routes.length < 2) throw new Error("the journey has only one way there");
+    const { label, coords, cum } = routes[1];
+    await page.getByRole("button", { name: new RegExp(label) }).first().click();
+    await page.getByRole("button", { name: START, exact: true }).click();
+    await page.getByRole("region", { name: "Next instruction" }).waitFor();
+    const standAt = async (m) => {
+      const i = Math.max(0, cum.findIndex((c) => c >= m) - 1);
+      const t = (m - cum[i]) / (cum[i + 1] - cum[i]);
+      await context.setGeolocation({ longitude: coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t, latitude: coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t, accuracy: 5 });
+      await page.waitForTimeout(250);
+    };
+    for (let m = 0; m <= 600; m += 50) await standAt(m);
+    const plans = await page.evaluate(() => (window.__refresh.forEach((f) => f()), window.__plans.length));
+    await page.waitForFunction((n) => window.__plans.slice(n).some((p) => !p.early), plans, { timeout: 30_000 });
+    const asked = await page.evaluate(() => window.__plans.length);
+    for (let m = 605; m <= 620; m += 5) await standAt(m);
+    const left = Math.round((cum.at(-1) - 620) / 10) * 10;
+    if (!(await page.getByRole("region", { name: "Journey progress" }).getByText(`${left} m`).count())) throw new Error(`doesn't say ${left} m left`);
+    if (await page.getByText("Off the route").count()) throw new Error("told they're off the route while on it");
+    if ((await page.evaluate(() => window.__plans.length)) !== asked) throw new Error("the way was worked out again from here, as if they'd left it");
+    console.log("  ok   600 m in, new lift news leaves you on the route you chose, where you are");
+  } catch (e) {
+    failures.push(`${name}: ${e.message.split("\n")[0]}`);
+    console.log(`  FAIL ${e.message.split("\n")[0]}`);
+  }
+  for (const p of problems) failures.push(`${name}: ${p}`), console.log(`  FAIL ${p}`);
+  await context.close();
+}
 await browser.close();
 server.close();
 if (failures.length) {

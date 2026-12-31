@@ -77,8 +77,11 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   // Moving time and distance, live fixes only (a preview teaches us nothing about the person).
   const pace = useRef({ lastT: 0, lastAlong: 0, movingS: 0, movedM: 0, reported: false });
 
+  // Worked out again on the way (new weather, a lift out): carry on from where you are, not from the start (STAB-40).
   useEffect(() => {
-    nav.current = new Navigator(route.nav);
+    if (nav.current.plan === route.nav) return;
+    const next = new Navigator(route.nav);
+    nav.current = me.current ? next.resume(nav.current, me.current.lon, me.current.lat, me.current.accuracyM) : next;
     offSent.current = false;
   }, [route]);
 
@@ -153,7 +156,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   useEffect(() => {
     if (mode !== "preview") return;
     const { coords, cum, length } = route.nav;
-    let d = 0;
+    let d = nav.current.at;
     const t = setInterval(() => {
       d = Math.min(length, d + speedMps * 4 * 0.5);
       let i = 0;

@@ -1556,6 +1556,16 @@ The footpath network is now coloured by a `match` style rule on each line's slop
 
 Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line colour in `MapView`.
 
+## D-138 On the way, you stay on the route you set off on
+
+**Decided.** 2026-12-31, STAB-40. The journey is worked out again when live news arrives: TfL's lifts every 5 minutes in London, a river level or health alert, a weather answer that comes late. Until now that took someone partway along back to the first step of the best route, whichever route they had chosen. More than 400 m in, they were told "You're off the route" while on it, and the way was worked out again from there.
+
+- **The route is found again by its line on the ground**, not by its place in the list (`lib/walked-route.ts`), and guidance carries on from the metre reached (`Navigator.resume`), without repeating what it has said.
+- **If that route is no longer offered**, for example because a lift on it has gone out, the best route takes over, as before.
+- **Not chosen**: holding live news back until the journey ends, as notes and reports are. A lift going out ahead is what a wheelchair user most needs to hear about.
+- **To reverse**: use `picked` for `selectedRoute` in `page.tsx`, and a plain `new Navigator` in `NavView.tsx`.
+- **The stone walks once a journey.** News that changes the streets on the way redraws the map's names where they are; before, it cleared them and played the arrival again.
+
 ## D-139 The search's letter lists are built in a worker
 
 2026-12-31, SPEED-33. Even in 30 ms slices (D-137) the warm-up had not finished when people typed, because the page is busy while the map draws. The lists only need each entry's name and extra words, so the page sends those to a small worker (`search-buckets.worker.ts`) once the index is ready, and gets back typed arrays that move without copying. The word rules live in `search-buckets.ts`, shared by the page and the worker, and a test checks both build identical lists. Words for each entry are now worked out only when a search looks at it. If someone types before the worker answers, the page builds the lists itself, as before.

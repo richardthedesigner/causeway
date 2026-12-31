@@ -77,6 +77,8 @@ export function usePlanner(city: City) {
   const [ready, setReady] = useState<Ready | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PlanResult | null>(null);
+  /** The result is the best route alone; its alternatives are still coming (SPEED-23). */
+  const [partial, setPartial] = useState(false);
   const [planning, setPlanning] = useState(false);
   const [lifts, setLifts] = useState<LiveLifts>({ state: "none" });
   const [works, setWorks] = useState<WorksSummary | null>(null);
@@ -244,6 +246,7 @@ export function usePlanner(city: City) {
           // The best route first, the alternatives and trade-offs after (SPEED-23): the watchdog keeps waiting for the rest.
           if (!m.early) clearTimeout(watchdog);
           setResult(m.result);
+          setPartial(!!m.early);
           setPlanning(false);
         }
       };
@@ -305,5 +308,5 @@ export function usePlanner(city: City) {
     worker.current.postMessage({ type: "fits", id, from, to, profiles, conditions: routing(c, alertNow.current) } satisfies WorkerRequest);
   }, []);
 
-  return { ready, error, restarted, result, planning, plan, lifts, works, floods, healthAlert, area, checks, check, fits, fitsResult, sendToilets, clear: () => setResult(null) };
+  return { ready, error, restarted, result, partial, planning, plan, lifts, works, floods, healthAlert, area, checks, check, fits, fitsResult, sendToilets, clear: () => setResult(null) };
 }

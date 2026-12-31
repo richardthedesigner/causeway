@@ -178,3 +178,38 @@ describe("navigation in miles mode (SMALL-02)", () => {
     for (const s of said) expect(s).not.toMatch(/\d+ (metres|m|km)\b/);
   });
 });
+
+describe("the route worked out again on the way (STAB-40)", () => {
+  /** A guide walked `m` metres along `pl`. */
+  const at = (pl: NavPlan, m: number) => {
+    const nav = new Navigator(pl);
+    const pts = walk(pl).slice(0, m / 5 + 1);
+    for (const [lon, lat] of pts) nav.update(lon, lat);
+    return { nav, here: pts.at(-1)! };
+  };
+
+  it("carries on from the same place on the same way, and says nothing twice", () => {
+    const { nav, here } = at(plan, 200);
+    const again = structuredClone(plan);
+    const next = new Navigator(again).resume(nav, ...here);
+    expect(next.at).toBe(nav.at);
+    const p = next.update(...here);
+    expect(p.offRoute).toBe(false);
+    expect(p.announce).toBeNull();
+  });
+
+  it("finds the place on a way that has changed ahead", () => {
+    const { nav, here } = at(plan, 200);
+    // The same streets, cut short: a different way, so the place is found on the ground.
+    const n = plan.cum.findIndex((c) => c > 240) + 1;
+    const cut: NavPlan = { ...plan, coords: plan.coords.slice(0, n), cum: plan.cum.slice(0, n), length: plan.cum[n - 1]! };
+    expect(Math.abs(new Navigator(cut).resume(nav, ...here).at - nav.at)).toBeLessThan(5);
+  });
+
+  it("starts at the beginning when the new way starts somewhere else", () => {
+    const { nav, here } = at(plan, 200);
+    const k = plan.cum.findIndex((c) => c > 190);
+    const fromHere: NavPlan = { ...plan, coords: plan.coords.slice(k), cum: plan.cum.slice(k).map((c) => c - plan.cum[k]!), length: plan.length - plan.cum[k]! };
+    expect(new Navigator(fromHere).resume(nav, ...here).at).toBe(0);
+  });
+});

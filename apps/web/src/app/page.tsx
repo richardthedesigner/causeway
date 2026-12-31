@@ -32,6 +32,7 @@ import { loadFilter, saveFilter, DEFAULT_FILTER, type CommunityFilter } from "@/
 import { useCommunity } from "@/lib/use-community";
 import { NoSignal } from "@/components/NoSignal";
 import { useOnline } from "@/lib/use-online";
+import { walkedRoute } from "@/lib/walked-route";
 import { loadMapContrast, mapContrastOn, saveMapContrast } from "@/lib/map-contrast";
 import { VerdictPill } from "@/components/RouteStrip";
 import { Button } from "@/components/ui/button";
@@ -508,7 +509,13 @@ export default function Home() {
     const u = (f: string) => new URL(b64 ? f.replace(/\.pmtiles$/, ".b64.txt") : f, document.baseURI).toString();
     return typeof document === "undefined" || mapCity !== city.id ? null : { url: u(city.basemap), key: city.id, glyphs: u("fonts/glyphs.json"), center: [city.start.lon, city.start.lat] as [number, number] };
   }, [city, mapCity]); // eslint-disable-line react-hooks/exhaustive-deps
-  const selectedRoute = routes.find((r) => r.id === selected) ?? routes[0] ?? null;
+  const picked = routes.find((r) => r.id === selected) ?? routes[0] ?? null;
+  // On the way, the route you set off on, even when the journey is worked out again (STAB-40).
+  const [walking, setWalking] = useState<PlannedRoute | null>(null);
+  const offered = useMemo(() => (result?.status === "ok" ? [...result.routes, ...result.tradeoffs.flatMap((t) => (t.route ? [t.route] : []))] : []), [result]);
+  const selectedRoute = navigating && walking ? walkedRoute(walking, offered, planner.partial) : picked;
+  const nowWalking = navigating ? selectedRoute : null;
+  if (nowWalking !== walking) setWalking(nowWalking);
   // A heat health alert in force (DATA-45): name the Cool Spaces close to the route.
   const coolSpaces = useMemo(() => (index && selectedRoute && view === "route" && planner.healthAlert.state === "ok" && planner.healthAlert.alert?.kind === "heat" ? coolSpacesNear(index, selectedRoute.coords, 250, routeProfile.maxSteps === 0) : null), [index, selectedRoute, view, planner.healthAlert, routeProfile]);
   // One array for the whole journey: a new one each render made the map reframe the route at every position fix,
