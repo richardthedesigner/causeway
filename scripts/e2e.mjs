@@ -353,8 +353,8 @@ for (const j of JOURNEYS) {
       await page.getByText("Your limits", { exact: true }).first().click();
       await page.getByRole("radio", { name: /^Miles/ }).click();
       await page.keyboard.press("Escape");
-      await page.getByText(/\d+(\.\d)? miles \//).first().waitFor({ timeout: 60_000 });
-      if (await page.getByText(/\d+(\.\d)? km \//).count()) throw new Error("a route card still shows kilometres");
+      await page.getByText(/\d+(\.\d)? miles( \/|,)/).first().waitFor({ timeout: 60_000 });
+      if (await page.getByText(/\d+(\.\d)? km( \/|,)/).count()) throw new Error("a route card still shows kilometres");
       const words = page.getByText("Route in words", { exact: true });
       await words.scrollIntoViewIfNeeded();
       await words.click();

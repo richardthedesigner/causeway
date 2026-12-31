@@ -134,6 +134,8 @@ export interface TagItem {
   around?: Box;
   /** Over its own point only (a toilet's chip): it never moves aside. */
   fixed?: boolean;
+  /** The street that decides the verdict (FEAT-118): always placed while its point is in view, where it covers least. */
+  must?: boolean;
 }
 
 /** Which side of its point a tag sits on. `on` sits over the point itself. */
@@ -144,6 +146,8 @@ const GAP = 12;
 /** Kept clear inside the map's edge. */
 const MARGIN = 6;
 
+/** The area two boxes share, in square pixels. */
+const shared = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function at(t: TagItem, side: Side): Box {
@@ -173,6 +177,37 @@ function at(t: TagItem, side: Side): Box {
 }
 
 const SIDES: Side[] = ["right", "left", "above", "below", "above-right", "below-right", "above-left", "below-left", "on"];
+
+/** From the stone's near edge to the stretch it points at. */
+const STAND_OFF = 16;
+const STANDS = [
+  [1, -1],
+  [-1, -1],
+  [1, 0],
+  [-1, 0],
+  [0, -1],
+  [1, 1],
+  [-1, 1],
+  [0, 1],
+] as const;
+
+/**
+ * Where the stone stands beside a stretch too short to sit on (FEAT-118): the
+ * side with the least of the route under it, clear of `keep` and inside the
+ * view. `was` (the side it stood on last) wins a near tie, so it doesn't hop
+ * about as the map moves.
+ */
+export function standBeside(p: { x: number; y: number }, size: { w: number; h: number }, line: readonly Box[], keep: readonly Box[], view: { w: number; h: number; clear?: { left?: number } }, was: number | null = null): { box: Box; side: number } {
+  const left = view.clear?.left ?? 0;
+  const scored = STANDS.map(([dx, dy], side) => {
+    const off = dx && dy ? STAND_OFF * 0.7 : STAND_OFF;
+    const box = { x: p.x - size.w / 2 + dx * (size.w / 2 + off), y: p.y - size.h / 2 + dy * (size.h / 2 + off), ...size };
+    const out = box.x < left + MARGIN || box.y < MARGIN || box.x + box.w > view.w - MARGIN || box.y + box.h > view.h - MARGIN;
+    const cost = line.filter((b) => overlaps(box, b)).length + (out ? 100 : 0) + keep.filter((b) => overlaps(box, b)).length * 50 - (side === was ? 2 : 0);
+    return { box, side, cost };
+  });
+  return scored.reduce((a, b) => (b.cost < a.cost ? b : a));
+}
 
 /**
  * The route line on screen as a row of small boxes, one every `step` pixels, so
@@ -216,14 +251,32 @@ export function placeTags(
   const inside = (b: Box) => b.x >= c.left + MARGIN && b.y >= c.top + MARGIN && b.x + b.w <= view.w - c.right - MARGIN && b.y + b.h <= view.h - c.bottom - MARGIN;
   const taken: Box[] = [...keepClear];
   const out = new Map<string, { box: Box; side: Side }>();
+  const leastCovering = (t: TagItem, sides: Side[]) => {
+    if (t.x < c.left || t.y < c.top || t.x > view.w - c.right || t.y > view.h - c.bottom) return undefined;
+    const slide = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    return sides
+      .map((side) => {
+        const b = at(t, side);
+        const box = { ...b, x: slide(b.x, c.left + MARGIN, view.w - c.right - MARGIN - b.w), y: slide(b.y, c.top + MARGIN, view.h - c.bottom - MARGIN - b.h) };
+        return {
+          side: box.x === b.x && box.y === b.y ? side : ("on" as Side),
+          box,
+          // Over the box it sits beside (the stone) is the last resort.
+          covered: taken.reduce((sum, k) => sum + shared(box, k), 0) + (t.around ? shared(box, t.around) * 20 : 0),
+        };
+      })
+      .sort((a, b) => a.covered - b.covered)[0];
+  };
   for (const t of [...items].sort((a, b) => b.priority - a.priority)) {
     if (out.size >= max) break;
     // Beside a box, the tag never goes over it.
     const sides = t.fixed ? (["on"] as Side[]) : t.around ? SIDES.slice(0, -1) : SIDES;
-    const find = (strict: boolean) => sides.map((side) => ({ side, box: at(t, side) })).find(({ box }) => inside(box) && !taken.some((k) => overlaps(box, k)) && !(strict && soft.boxes.some((k) => overlaps(box, k))));
+    const free = sides.map((side) => ({ side, box: at(t, side) })).filter(({ box }) => inside(box) && !taken.some((k) => overlaps(box, k)));
+    const over = ({ box }: { box: Box }) => soft.boxes.filter((k) => overlaps(box, k)).length;
     // `soft` (the route line) is kept clear too, except that a tag that matters at least `yieldFrom` may cross it
-    // rather than be left out.
-    const spot = find(true) ?? (t.priority >= soft.yieldFrom ? find(false) : undefined);
+    // rather than be left out, where it hides least of it.
+    const least = free.reduce<{ side: Side; box: Box; n: number } | null>((best, f) => (best?.n === 0 ? best : ((n) => (!best || n < best.n ? { ...f, n } : best))(over(f))), null);
+    const spot = (least && (least.n === 0 || t.priority >= soft.yieldFrom) ? { side: least.side, box: least.box } : undefined) ?? (t.must ? leastCovering(t, sides) : undefined);
     if (!spot) continue;
     taken.push(spot.box);
     out.set(t.key, spot);

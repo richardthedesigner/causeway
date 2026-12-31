@@ -1,11 +1,11 @@
 "use client";
 import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, Database, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
 import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
-import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
+import { distanceUnit, formatDistance, needsWheelchairSpace, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BusDepartures } from "@/components/BusDepartures";
+import { BusDepartures, useNextBuses } from "@/components/BusDepartures";
 import { TubeCrowding } from "@/components/TubeCrowding";
 import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
@@ -33,7 +33,7 @@ import { liveFailedLine } from "@/lib/live-status";
 import type { FlagReason } from "@/lib/sync";
 import { cn } from "@/lib/utils";
 import { AtAGlance, jumpTo, More, Section, ShortList, type Fact } from "@/components/RouteFacts";
-import { designV3 } from "@/lib/design-flag";
+import { useDesignV3, useJoiner } from "@/lib/use-design-v3";
 import { canShare, share } from "@/lib/native";
 
 // Design v3 (FEAT-68): fetched only once the flag is known to be on, so with it off no v3 code, face or stone is asked for.
@@ -120,13 +120,16 @@ interface Props {
 
 const groundWord = (c: Conditions) => (c.ice ? "icy ground" : c.wet ? "wet ground" : "dry ground");
 
-const meta = (r: PlannedRoute, unit: DistanceUnit) => {
+const meta = (r: PlannedRoute, unit: DistanceUnit, joiner = " / ") => {
   const s = r.summary;
   // With a train in the middle, the distance that matters is the bit you push, wheel or walk.
   const d = s.rides.length ? s.walkM : s.distanceM;
   const steep = s.worstInclinePct === null ? "slope not known" : `max ${Math.abs(s.worstInclinePct)}%`;
-  return `${formatDistance(d, unit)} / ${steep}`;
+  return `${formatDistance(d, unit)}${joiner}${steep}`;
 };
+
+/** Design v3 says what a way has, not what it lacks: "Fewer unknowns" beside "nobody has mapped" read as a contradiction. */
+const v3Title = (label: string) => (label === "Fewer unknowns" ? "More of it measured" : label);
 
 /** What else is on the way, in a few words: rides, lifts, steps, setts. */
 function extras(r: PlannedRoute, unit: DistanceUnit): string[] {
@@ -146,6 +149,8 @@ export function RoutePanel(props: Props) {
   const dist = (m: number) => formatDistance(m, unit);
   const all: PlannedRoute[] = result?.status === "ok" ? [...result.routes, ...result.tradeoffs.flatMap((t) => (t.route ? [t.route] : []))] : [];
   const sel = all.find((r) => r.id === selectedId) ?? (result?.status === "ok" ? result.routes[0] : undefined);
+  const busesLive = props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now";
+  const nextBuses = useNextBuses(sel?.busLegs ?? [], busesLive);
   // Arriving by a time (WIN-05, D-114): when to leave, for the route on show.
   const timing = result?.status === "ok" && result.timing && sel ? timingFor(result.timing, sel.summary.minutes, sel.spareS) : null;
   const timed = timing ? timingWords(timing, leaveLabel(new Date(timing.leaveAt)) === "now") : null;
@@ -158,8 +163,8 @@ export function RoutePanel(props: Props) {
   }, [ready, to.id]);
   // Design v3 (D-093): read after mount, as the export never knows it (design-flag.ts). Its result replaces the route card,
   // on phones and in the docked panel alike.
-  const [v3, setV3] = useState(false);
-  useEffect(() => setV3(designV3()), []);
+  const v3 = useDesignV3();
+  const joiner = useJoiner();
   const v3Route = v3 && !props.locating && (result?.status === "none" || (result?.status === "ok" && !!sel));
   const { notes, author, builtAt } = props;
   const stretches = sel?.stretches ?? [];
@@ -215,7 +220,7 @@ export function RoutePanel(props: Props) {
   // The key facts at a glance (FEAT-23): each tile opens its section below. Word and icon say it; colour only adds.
   const fitting = entrances.filter((e) => e.verdict.passable === "yes").length;
   const worst = sel?.summary.worstInclinePct ?? null;
-  const hillsAside = !sel ? "" : [worst === null ? "Steepest not known" : `Steepest ${Math.abs(worst)}%`, sel.summary.ascentM >= 1 ? `${Math.round(sel.summary.ascentM)} m up` : null].filter(Boolean).join(" / ");
+  const hillsAside = !sel ? "" : [worst === null ? "Steepest not known" : `Steepest ${Math.abs(worst)}%`, sel.summary.ascentM >= 1 ? `${Math.round(sel.summary.ascentM)} m up` : null].filter(Boolean).join(joiner);
   const urgent = onRouteItems.find((i) => i.group === "blocked") ? "blocked" : onRouteItems.find((i) => i.group === "slower") ? "slower" : null;
   const facts: Fact[] = !sel
     ? []
@@ -252,7 +257,7 @@ export function RoutePanel(props: Props) {
           result={result}
           route={result.status === "ok" ? (sel ?? null) : result.closest}
           to={to.name}
-          title={result.status === "ok" ? selTitle?.title || "Best for you" : ""}
+          title={result.status === "ok" ? v3Title(selTitle?.title ?? "") || "Best for you" : ""}
           unit={unit}
           fromId={from.id}
           toId={to.id}
@@ -264,7 +269,10 @@ export function RoutePanel(props: Props) {
           when={props.when}
           arrive={result.status === "ok" && sel ? (timed ? timed.head : `Arrive about ${ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000))}`) : null}
           onReportWhatsThere={props.onReportWhatsThere}
-          others={others.map((o) => ({ id: o.r.id, title: o.title || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit), verdict: o.r.summary.verdict }))}
+          nextBuses={nextBuses}
+          wheelchair={needsWheelchairSpace(profile)}
+          comfortPct={profile.comfortInclinePct}
+          others={others.map((o) => ({ behind: o.r.behind ?? null, id: o.r.id, title: v3Title(o.title) || "Another way", minutes: Math.round(o.r.summary.minutes), meta: meta(o.r, unit, joiner), verdict: o.r.summary.verdict, bands: o.r.streetBands ?? [], unknownM: o.r.summary.unknownM }))}
           onSelect={onSelect}
           lines={
             result.status === "ok" && sel ? (
@@ -281,7 +289,7 @@ export function RoutePanel(props: Props) {
                 ) : null}
                 {/* The best route's headline says what it goes round, as the note does; another way's trade-off says why it's there. */}
                 {why && sel.id !== result.routes[0]?.id ? <p className="m-0">{why}</p> : null}
-                {extras(sel, unit).length ? <p className="m-0 text-sm text-muted">{extras(sel, unit).join(" / ")}</p> : null}
+                {extras(sel, unit).length ? <p className="m-0 text-sm text-muted">{extras(sel, unit).join(joiner)}</p> : null}
                 {result.door ? (
                   <p className="m-0 flex items-start gap-1.5 text-sm">
                     <DoorOpen aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -522,7 +530,7 @@ export function RoutePanel(props: Props) {
                           </span>
                         </span>
                         <span className="pl-7 text-sm text-muted">
-                          {formatDistance(e.distanceM, unit, { precise: true })} from the pin / {e.source}
+                          {formatDistance(e.distanceM, unit, { precise: true })} from the pin{joiner}{e.source}
                         </span>
                         <PeopleSay notes={notesForEntrance(notes, e.osmId)} all={notes} author={author} onDelete={props.onDeleteNote} onFlag={props.onFlagNote} className="pl-7" />
                       </li>
@@ -556,7 +564,7 @@ export function RoutePanel(props: Props) {
               <ElevationChart data={sel.elevation} worstPct={sel.summary.worstInclinePct} unit={unit} />
             </Section>
 
-            <BusDepartures legs={sel.busLegs} live={props.liveBuses && leaveLabel(conditions.leaveAt ?? null) === "now"} />
+            <BusDepartures legs={sel.busLegs} live={busesLive} next={nextBuses} />
 
             <TubeCrowding legs={sel.tubeLegs ?? []} leaveAt={conditions.leaveAt ?? null} live={leaveLabel(conditions.leaveAt ?? null) === "now"} />
 
@@ -888,6 +896,8 @@ function ShareJourneyButton({ to, link }: { to: Place; link: string }) {
 function Toilets({ data, wantM, unit }: { data: NonNullable<Props["toilets"]>; wantM: number | null; unit: DistanceUnit }) {
   const km = (m: number) => formatDistance(m, unit);
   const { toilets, longestGapM } = data;
+  const v3 = useDesignV3();
+  const joiner = useJoiner();
   const short = wantM !== null && longestGapM > wantM;
   return (
     <Section id="sec-toilets" title="Accessible toilets" icon={<Toilet aria-hidden className="size-5" />} aside={toilets.length ? `${toilets.length} on the way` : "None mapped"}>
@@ -904,9 +914,10 @@ function Toilets({ data, wantM, unit }: { data: NonNullable<Props["toilets"]>; w
           items={toilets.slice(0, 12).map((t) => (
             <li key={`${t.name}${t.at}`} className="grid">
               <span>
-                {t.name} <span className="tabular text-muted">/ at {km(t.at)}</span>
+                {t.name}
+                <span className="tabular text-muted">{joiner}at {km(t.at)}</span>
               </span>
-              <span className="text-sm text-muted">{[t.public ? "Public toilet" : "In a venue", t.offM > 15 ? `${km(t.offM)} off the route` : null, ...t.facts].filter(Boolean).join(" / ")}</span>
+              <span className="text-sm text-muted">{[t.public ? "Public toilet" : "In a venue", t.offM > 15 ? `${km(t.offM)} off the route` : null, ...t.facts.map((f) => (v3 ? f.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()) : f))].filter(Boolean).join(joiner)}</span>
             </li>
           ))}
         />

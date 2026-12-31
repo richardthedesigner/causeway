@@ -1,7 +1,7 @@
 "use client";
 import type { Hazard, Maneuver } from "@causeway/router";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import { Accessibility, ArrowUp, Bus, ChevronDown, ChevronUp, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TriangleAlert, Undo2, Volume2, VolumeX } from "lucide-react";
+import { Accessibility, ArrowUp, ArrowUpLeft, ArrowUpRight, Bus, ChevronDown, ChevronUp, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TriangleAlert, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { NoSignal } from "@/components/NoSignal";
 import { RouteStrip } from "@/components/RouteStrip";
@@ -11,7 +11,7 @@ import { SPEAK_LABEL, type SpeakMode } from "@/lib/speak";
 import { Stone } from "./Stone";
 import styles from "./navway.module.css";
 
-const GLYPH = { left: CornerUpLeft, right: CornerUpRight, ahead: ArrowUp, uturn: Undo2, ride: Bus, arrive: Flag } as const;
+const GLYPH = { left: CornerUpLeft, right: CornerUpRight, "bear-left": ArrowUpLeft, "bear-right": ArrowUpRight, ahead: ArrowUp, uturn: Undo2, ride: Bus, arrive: Flag } as const;
 
 /** "120 m" as a large figure and a small unit. */
 function Big({ text, className }: { text: string; className?: string }) {
@@ -192,7 +192,7 @@ export function NavWay(p: NavWayProps) {
               {p.eta}
             </span>
             <span>
-              {p.minutes} min / {fmt(p.remaining)}
+              {p.minutes} min, {fmt(p.remaining)}
             </span>
             {ahead.length > 1 ? (
               <button type="button" className={styles.whole} aria-expanded={whole} aria-controls="v3-ahead" onClick={() => setWhole((v) => !v)}>

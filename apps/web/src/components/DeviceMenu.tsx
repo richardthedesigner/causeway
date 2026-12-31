@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { deviceLabel, limitsLine, orderDevices, routingFor } from "@/lib/devices";
 import { useMenu } from "@/lib/use-menu";
+import { useJoiner } from "@/lib/use-design-v3";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -223,6 +224,7 @@ export function DeviceMenu({ devices, activeId, onPick, onEdit, onAdd, onSetup, 
  */
 function RowButton({ active, trip, open, onClick, setup }: { active: SavedDevice; trip: boolean; open: boolean; onClick: () => void; setup?: boolean }) {
   const who = routingFor(active);
+  const joiner = useJoiner();
   return (
     <button
       type="button"
@@ -239,12 +241,12 @@ function RowButton({ active, trip, open, onClick, setup }: { active: SavedDevice
         <span>
           <span className="text-muted">Routes are for </span>
           <span className="font-bold">{who.name}</span>
-          {who.type ? <span className="text-muted"> / {who.type}</span> : null}
-          {trip ? <span className="text-muted"> / this trip only</span> : null}
+          {who.type ? <span className="text-muted">{joiner}{who.type}</span> : null}
+          {trip ? <span className="text-muted">{joiner}this trip only</span> : null}
           <span className="sr-only">. </span>
         </span>
         <span className="text-sm text-muted">
-          {limitsLine(active.profile)}
+          {limitsLine(active.profile, joiner)}
           <span className="sr-only">. </span>
         </span>
       </span>

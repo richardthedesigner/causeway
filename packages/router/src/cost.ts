@@ -8,7 +8,7 @@
  * the unknown, an adventurous one barely notices it.
  */
 import { confidence, isKnown, type CommunitySignal, type EntranceInfo, type GraphEdge, type GraphNode, type NoteSignal, type PlatformBoarding, type SubwayAccess, type Surface } from "@causeway/graph";
-import { isPowerchair, isScooter, type Profile } from "@causeway/profile";
+import { isScooter, needsWheelchairSpace, type Profile } from "@causeway/profile";
 import { communityCost } from "./community.js";
 
 export interface Conditions {
@@ -132,8 +132,6 @@ function subwayStation(a: SubwayAccess | undefined, station: string, p: Profile)
   return { unknown: { kind: "unknown", attr: "station", detail, seconds } };
 }
 
-/** Uses the bus's wheelchair space: one per bus, first come. */
-const needsWheelchairSpace = (p: Profile) => p.preset === "manual-wheelchair" || p.preset === "manual-wheelchair-companion" || isPowerchair(p);
 
 function evaluateBus(e: GraphEdge, forward: boolean, p: Profile, c: Conditions, reasons: Reason[], unknownCritical: boolean): Evaluation {
   const s = e.service!;

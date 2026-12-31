@@ -10,6 +10,7 @@
  * - Navigation and "How was it?", light, dark and at 320 px with 200% text.
  * - Home, the device sheet, the report and your places, light, dark and at 320 px with 200% text.
  * - The map's street names and stone: none covering another, the buttons or the panel; the chosen street lit on the map.
+ * - Weather that comes late never takes the street names off the map.
  * - With the flag off: no stone, no display face asked for, no tags.
  * Exits 1 on any violation, or anything the Content Security Policy blocks. Runs in CI as part of `pnpm a11y`.
  */
@@ -33,13 +34,31 @@ const browser = await launchBrowser();
 const csp = [];
 const failures = [];
 
-async function open({ zoom, fast, search = "?v3", ...options } = {}) {
+/** Rain at minus 2, in Open-Meteo's own shape. */
+const freezing = () => {
+  const time = Array.from({ length: 60 }, (_, i) => new Date(Date.UTC(2026, 9, 5, i)).toISOString().slice(0, 16));
+  const all = (v) => time.map(() => v);
+  return {
+    current: { time: "2026-10-05T12:00", temperature_2m: -2, precipitation: 2, rain: 2, snowfall: 0, weather_code: 61, wind_gusts_10m: 10 },
+    hourly: { time, precipitation: all(1), temperature_2m: all(-2), weather_code: all(61), snowfall: all(0), wind_gusts_10m: all(10) },
+  };
+};
+async function open({ zoom, fast, weather, search = "?v3", ...options } = {}) {
   const page = await (await browser.newContext({ viewport: PHONE, ...options })).newPage();
   watchCsp(page, csp);
   page.asked = [];
   page.on("request", (r) => page.asked.push(r.url()));
   await page.addInitScript(() => localStorage.setItem("causewayside.city.v1", "edinburgh"));
   await page.clock.setFixedTime(new Date("2026-10-05T12:00:00Z"));
+  // Held until `weather` resolves. The app gives up on a feed after 10 s, which a busy machine can pass, so it waits longer here.
+  // After the clock is set: that puts its own timers in.
+  if (weather) {
+    await page.addInitScript(() => {
+      const st = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms, ...a) => st(fn, ms === 10_000 ? 60_000 : ms, ...a);
+    });
+    await page.route(/\/\/api\.open-meteo\.com/, async (r) => (await weather, r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: freezing() })));
+  }
   // The preview steps along the route every 500 ms; `fast` runs it 20 times as often, to reach the arrival.
   if (fast)
     await page.addInitScript(() => {
@@ -88,6 +107,9 @@ for (const j of JOURNEYS) {
     checks[`route ${j.word} ${scheme}`] = async (name) => {
       const page = await route(j, { colorScheme: scheme });
       const problems = [];
+      // Short, easy streets share a row (FEAT-117): it says so folded, and opens to every street from the keyboard.
+      const folded = page.locator(`${WAY} button[aria-expanded=false]`);
+      const rows = page.locator(`${WAY} > li`);
       await axe(page, `${name}, at rest`);
       const way = await page.evaluate((sel) => {
         // What a screen reader hears: the text outside anything aria-hidden.
@@ -100,18 +122,25 @@ for (const j of JOURNEYS) {
           said: [...document.querySelectorAll("[role=status]")].map((e) => e.textContent.trim()),
         };
       }, WAY);
-      if (way.order[0] !== `P:${j.word}` || !way.order[1]?.startsWith("H2:") || !way.order[1].includes(j.to) || !way.order[2]?.startsWith("P:") || !way.order[3]?.startsWith("OL:")) problems.push(`reads "${way.order.join(" | ")}"`);
+      if (!new RegExp(`^P:${j.word}(\\. (First|Last) .+ not checked)?$`).test(way.order[0]) || !way.order[1]?.startsWith("H2:") || !way.order[1].includes(j.to) || !way.order[2]?.startsWith("P:") || !way.order[3]?.startsWith("OL:")) problems.push(`reads "${way.order.join(" | ")}"`);
       if (!way.said.some((t) => t.startsWith(`${j.word}. `))) problems.push(`the answer is not announced (${way.said.join(" | ")})`);
       if (way.stones !== 1) problems.push(`${way.stones} streets hold the stone`);
       if (!way.items.length) problems.push("no streets");
       const source = "( (Mapped|Council record|Surveyed|Reported|Seen in photos|From other map data)( \\d{4})?\\.| Surface not mapped\\.)?$";
       for (const item of way.items) {
-        const ok = /^Bus .+, \d+ stops?\.( About every \d+ min\.)?$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
+        const ok = /^Bus .+, \d+ stops?\.( About every \d+ min\.)?( Ramp and one wheelchair space\.)?$|^\w+ short streets, (all level|steepest about \d+% (up|down)), [\d.,]+ (metres|yards): .+\.$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
         if (!ok) problems.push(`street reads "${item}"`);
       }
       if ((await page.getByRole("button", { name: /^GO\b/ }).count()) !== (j.go ? 1 : 0)) problems.push(j.go ? "no GO" : "GO with no way there");
+      if (await folded.count()) {
+        const before = await rows.count();
+        await folded.first().focus();
+        await page.keyboard.press("Enter");
+        if ((await rows.count()) < before + 2) problems.push("a folded row does not open to its streets");
+        if (!(await page.evaluate(() => document.activeElement?.getAttribute("aria-expanded") === "true"))) problems.push("opening a folded row loses the focus");
+      }
       // Choose the first street from the keyboard: it opens with who measured it.
-      await page.locator(`${WAY} button`).first().focus();
+      await page.locator(`${WAY} button[aria-pressed]`).first().focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(700);
       if ((await page.locator(`${WAY} [aria-pressed=true]`).count()) !== 1) problems.push("choosing a street does not mark it");
@@ -258,6 +287,12 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
     await page.getByRole("radio", { name: /Manual wheelchair/ }).first().click();
     if (!(await page.getByText("Highest kerb", { exact: true }).count())) problems.push("the chosen device shows no limits");
     await look("device");
+    // The limits are changed where they're read (FEAT-119).
+    await press(page.getByRole("button", { name: "Next", exact: true }));
+    await press(page.getByRole("button", { name: "Next", exact: true }));
+    await press(page.getByRole("button", { name: "Highest kerb: more" }));
+    if (!(await page.getByRole("group", { name: "Highest kerb" }).getByText("1 cm", { exact: true }).count())) problems.push("a limit does not change on the spot");
+    await look("limits");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
     await press(page.getByRole("button", { name: /Report good or bad access/ }));
@@ -291,7 +326,8 @@ const measure = (page) =>
     if (!layer) return null;
     const box = (e) => (({ x, y, width: w, height: h }) => ({ x, y, w, h }))(e.getBoundingClientRect());
     const shown = [...layer.children].filter((e) => e.dataset.shown !== undefined);
-    const stone = shown.find((e) => !e.dataset.state);
+    // The pointer from the stone to a short stretch is shown too: the stone is the one with the picture.
+    const stone = shown.find((e) => !e.dataset.state && e.querySelector("img"));
     return {
       hidden: layer.getAttribute("aria-hidden") === "true",
       map: box(layer.parentElement),
@@ -351,6 +387,28 @@ for (const j of JOURNEYS) {
     return page;
   };
 }
+/** Weather that comes after the route is drawn, and changes the streets on it: the names stay on the map (STAB-40). */
+checks["map, late weather"] = async (name) => {
+  let answer;
+  const held = new Promise((r) => (answer = r));
+  const page = await route(JOURNEYS[1], { viewport: { width: 1440, height: 900 }, colorScheme: "dark", weather: held });
+  const names = "[data-v3-route-tags] > [data-state]";
+  await page.waitForFunction((q) => { const t = [...document.querySelectorAll(q)]; return t.length && t.some((e) => e.dataset.shown !== undefined); }, names, { timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  const before = await page.locator(names).allTextContents();
+  await page.evaluate((q) => {
+    window.__fewest = Infinity;
+    const count = () => { window.__fewest = Math.min(window.__fewest, document.querySelectorAll(`${q}[data-shown]`).length); requestAnimationFrame(count); };
+    count();
+  }, names);
+  answer();
+  const problems = [];
+  await page.waitForFunction(({ q, was }) => [...document.querySelectorAll(q)].map((e) => e.textContent).join() !== was, { q: names, was: before.join() }, { timeout: 20_000 }).catch(() => problems.push("the late weather changed no street, so this checks nothing"));
+  await page.waitForTimeout(1500);
+  if (!(await page.evaluate(() => window.__fewest))) problems.push("late weather takes the street names off the map");
+  report(name, problems, "the names stay while the way is worked out again");
+  return page;
+};
 checks["flag off"] = async (name) => {
   const page = await route(JOURNEYS[0], { search: "?v3=0" });
   await page.getByText("Why this way?").waitFor({ timeout: 90_000 });

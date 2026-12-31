@@ -1537,7 +1537,18 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 
 2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.
 
-## D-136 On the way, you stay on the route you set off on
+## D-136 Design v3 puts the doubt beside the verdict
+
+2026-12-31. FEAT-115 to FEAT-120, PR #171.
+- **"Fits" never stands alone over unchecked ground.** Where the mapped way stops 20 m or more short of a pin, a saffron plate beside the word says how much isn't checked. The verdict itself doesn't change: it speaks for the way we know.
+- **Another way that is quicker or better measured says why it isn't first**, using the largest difference in the router's own costs. Under 10 seconds of difference we say nothing rather than guess.
+- **Other ways that are Unsure show a bar and their unmeasured metres, not the word**, since most ways are Unsure and the word told them apart from nothing. Screen readers still hear "Unsure".
+- **Short, easy streets fold into one row**: under 100 m each and no steeper than 5% (1 in 20, as Inclusive Mobility has it), or the person's own easy slope if that is less. The row that decides it never folds.
+- **No access data is said out loud in search**: "Access not mapped". Silence would read as fine.
+- **Commas between facts in design v3**, not slashes. The current design keeps its slashes.
+- **Known gap**: a way can look fully measured and still have crossings with unmapped kerbs (FEAT-121).
+
+## D-137 On the way, you stay on the route you set off on
 
 **Decided.** 2026-12-31, STAB-40. The journey is worked out again when live news arrives: TfL's lifts every 5 minutes in London, a river level or health alert, a weather answer that comes late. Until now that took someone partway along back to the first step of the best route, whichever route they had chosen. More than 400 m in, they were told "You're off the route" while on it, and the way was worked out again from there.
 
@@ -1545,3 +1556,4 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **If that route is no longer offered**, for example because a lift on it has gone out, the best route takes over, as before.
 - **Not chosen**: holding live news back until the journey ends, as notes and reports are. A lift going out ahead is what a wheelchair user most needs to hear about.
 - **To reverse**: use `picked` for `selectedRoute` in `page.tsx`, and a plain `new Navigator` in `NavView.tsx`.
+- **The stone walks once a journey.** News that changes the streets on the way redraws the map's names where they are; before, it cleared them and played the arrival again.

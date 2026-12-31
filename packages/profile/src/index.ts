@@ -537,8 +537,16 @@ export function kerbLimitText(cm: number): string {
   return `${Math.round(cm * 10) / 10} cm`;
 }
 
+/** What the kerb limit means where the figure alone won't say (FEAT-119): 6 mm is Inclusive Mobility's most for a flush kerb. */
+export function kerbMeans(cm: number): string | null {
+  return cm <= 0 ? "No lip at all" : cm < 1 ? "Flush kerbs only: a lip this small still counts as flush" : null;
+}
+
 /** One click of the kerb limit's plus or minus: to the next whole centimetre, never below flush. */
 export function stepKerbCm(cm: number, d: 1 | -1, max = 20): number {
   const v = Math.min(cm, max);
   return Math.min(max, Math.max(0, d > 0 ? Math.floor(v) + 1 : Math.ceil(v) - 1));
 }
+
+/** Uses the bus's wheelchair space: one per bus, first come. */
+export const needsWheelchairSpace = (p: Pick<Profile, "preset">) => p.preset === "manual-wheelchair" || p.preset === "manual-wheelchair-companion" || isPowerchair(p);

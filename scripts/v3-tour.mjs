@@ -102,6 +102,7 @@ const journeys = {
     await page.locator("#v3-way-h").focus(); await page.keyboard.press("Tab"); await page.waitForTimeout(700);
     await page.locator("[data-route-panel]").first().evaluate((el) => el.scrollTo(0, 0));
     await shot("route-2-board");
+    await page.getByRole("list", { name: "Other ways" }).scrollIntoViewIfNeeded().catch(() => undefined); await shot("route-2-other-ways");
     await toEnd(page); await shot("route-3-end");
     await page.locator("[data-route-panel]").first().evaluate((el) => el.scrollTo(0, 0));
     await page.locator('[aria-controls="v3-when"]').click(); await shot("route-4-when");

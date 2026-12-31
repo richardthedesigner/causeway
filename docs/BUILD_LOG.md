@@ -5,10 +5,23 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (live news doesn't take you off your route)
 
-STAB-40. D-136.
+STAB-40. D-137.
 - In London the route is worked out again every 5 minutes with TfL's lift status. Anyone more than 400 m into a journey was then told "You're off the route" while on it, and anyone on a second route was moved to the first. Late weather did the same in every city.
 - You now stay on the route you chose, at the point you've reached, with nothing said twice. If your route is no longer possible, the best one takes over.
 - The end-to-end check walks 600 m of a second route in London and brings new lift news.
+- On the design v3 map, late weather no longer clears the street names and walks the stone again.
+
+## 2026-12-31 (design v3, the critics' points)
+
+FEAT-115 to FEAT-120, PR #171. D-136. Stills 6 to 8 in [docs/ux/v3/review/launch](ux/v3/review/launch/). Design v3 is still behind its flag.
+- **"Fits" says what it can't vouch for** beside the word: "First 100 m not checked".
+- **Other ways** show their own bar and unmeasured metres, and why a quicker one isn't first.
+- **The board** folds runs of short, easy streets into one row. Bus rows give live times where there are any, and the wheelchair space.
+- **The map**: the stone stands beside a short stretch and points at it, streets that stop you are red, labels hide as little of the route as they can.
+- **Search**: distances down the right, no repeated kind or postcode, and "Access not mapped" where we don't know.
+- **First visit** says what the app does. Limits can be changed in setup.
+- **Navigation**: a slight bend has a slight arrow.
+- **Desktop**: the panel is as tall as what's in it.
 
 ## 2026-12-31 (the best route first)
 

@@ -88,12 +88,14 @@ export function splitDistance(text: string): { figure: string; unit: string } {
 }
 
 /** Which way the turn goes, for its glyph. */
-export function turnGlyph(m: Pick<Maneuver, "type" | "short"> | null): "arrive" | "ride" | "left" | "right" | "uturn" | "ahead" {
+export function turnGlyph(m: Pick<Maneuver, "type" | "short"> | null): "arrive" | "ride" | "left" | "right" | "bear-left" | "bear-right" | "uturn" | "ahead" {
   if (!m || m.type === "arrive") return "arrive";
   if (m.type === "board" || m.type === "alight" || m.type === "change") return "ride";
   if (/around/i.test(m.short)) return "uturn";
-  if (/left/i.test(m.short)) return "left";
-  if (/right/i.test(m.short)) return "right";
+  // "Bear" is a slight bend: a square corner would send you down the wrong street.
+  const bear = /^bear/i.test(m.short) ? "bear-" : "";
+  if (/left/i.test(m.short)) return `${bear}left`;
+  if (/right/i.test(m.short)) return `${bear}right`;
   return "ahead";
 }
 
