@@ -132,7 +132,7 @@ export async function share(text: string, url?: string): Promise<void> {
 }
 
 /**
- * Guidance with the screen locked (FEAT-109, D-124): the app's own GuidancePlugin (apps/ios). Positions keep
+ * Guidance with the screen locked (FEAT-109, D-127): the app's own GuidancePlugin (apps/ios). Positions keep
  * coming while the phone is locked, speech goes through iOS so it carries on there too, and the next turn
  * shows on the lock screen and in the Dynamic Island as a Live Activity. Only inside the app.
  */

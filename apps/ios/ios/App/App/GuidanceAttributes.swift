@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
 
-/// What the lock screen and the Dynamic Island show during a journey (FEAT-109, D-124).
+/// What the lock screen and the Dynamic Island show during a journey (FEAT-109, D-127).
 /// Compiled into both the app and the Guidance widget extension, so the two agree on the shape.
 @available(iOS 16.1, *)
 struct GuidanceAttributes: ActivityAttributes {

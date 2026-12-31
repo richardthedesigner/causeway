@@ -2,7 +2,7 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The Guidance extension (FEAT-109, D-124): the journey on the lock screen and in the Dynamic Island.
+/// The Guidance extension (FEAT-109, D-127): the journey on the lock screen and in the Dynamic Island.
 /// Big turn figure and distance first, as on the app's navigation screen (D-036); a hazard coming up
 /// in the caution colour with its word, never colour alone.
 @main

@@ -5,10 +5,23 @@ A running record of what was built, newest first. Each entry links the decision 
 
 ## 2026-12-31 (iOS: guidance with the screen locked; our own type)
 
-FEAT-108, FEAT-109, PR #155. D-124, D-125.
+FEAT-108, FEAT-109, PR #155. D-127, D-128.
 - **Lock screen**: in the iOS app a journey keeps following you with the screen locked, speaks through iOS (ducking music), and shows the next turn, its distance, a hazard coming up and the arrival time as a Live Activity and in the Dynamic Island.
 - **`Guidance` widget extension** and `GuidancePlugin`, registered in `AppBridgeViewController`. Minimum iOS 16.2.
 - **Type**: Atkinson Hyperlegible and its Mono are served from our own site, 96 KB in six subset files. Google Fonts is gone from the page, the service worker and the CSP.
+## 2026-12-31 (green checks, and a refresh that checks itself)
+
+STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.
+- **Two screenshots** had kept `main` red since 14 December. One still said "0.6 cm" where the app says "6 mm". The other showed toilet opening hours from the live data behind the dialog. New pictures from CI's browser; the limits are unchanged.
+- **Saved places** no longer slide under the sheet for half a second when the base map arrives.
+- **The weekly refresh** starts the full checks on its own pull request.
+- **Dependencies**: six open advisories cleared, one critical (certifi, used only by the data refresh). Dependabot now covers the Python packages.
+
+## 2026-12-31 (the router starts before the page hydrates)
+
+SPEED-27, PR #158. [Numbers](perf/2026-12-31-speed-27.md).
+- **`lib/prestart-worker.ts`** creates the router worker as the page's script runs, for the city the page will open, and the planner adopts it with any messages it already sent. Edinburgh repeat visit: "Where to?" 1.70 to 1.34 s.
+- A saved city that isn't the first no longer loads twice on opening.
 
 ## 2026-12-17 (next data sources: profile, lamps, help points, Subway)
 

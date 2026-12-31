@@ -4,7 +4,7 @@ import Capacitor
 import CoreLocation
 import Foundation
 
-/// Guidance that keeps going with the screen locked (FEAT-109, D-124).
+/// Guidance that keeps going with the screen locked (FEAT-109, D-127).
 ///
 /// - Location: a CLLocationManager that keeps updating in the background while a journey runs, with the
 ///   blue indicator showing. It needs only "While Using" permission, because the journey starts in the app.

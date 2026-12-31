@@ -1455,7 +1455,16 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **To confirm**: SPT's reuse terms for its station facts (we keep facts, in our words). The GTFS gives up to 30 trains an hour where SPT says every 4 minutes at peak: DATA-59.
 - **To reverse**: `lineMode` returning `ln.mode` puts it back as a tram.
 
-## D-124 The iOS app keeps guiding with the screen locked, and shows the journey on the lock screen
+## D-126 The data refresh starts its own checks
+
+**Decided** by Claude on 2026-12-31, under STAB-34. Code: `.github/workflows/data-refresh.yml`, `.github/workflows/ci.yml`.
+
+- **The fault.** GitHub holds back checks on a pull request that a workflow opens with its own token. The refresh of 21 December (#152) sat with no checks and nobody looking, so live data fell two weeks behind.
+- **Now** the refresh starts `ci` on its branch after opening or updating the pull request. The refresh's token gains `actions: write`, and is still handed only to the steps that need it (SEC-19).
+- **Not done: merging by itself.** A feed outage can pass every test and still lose real data, so somebody looks at the counts first.
+- **Not chosen: a personal access token**, which would start checks without this step but is a long-lived secret with wider reach.
+- **To reverse**: remove the step, the `actions: write` line and `workflow_dispatch` in `ci.yml`.
+## D-127 The iOS app keeps guiding with the screen locked, and shows the journey on the lock screen
 
 **Decided** (reversible). 2026-12-31. FEAT-109. Code: `apps/ios/ios/App/App/GuidancePlugin.swift`, `GuidanceAttributes.swift`, the `Guidance` widget extension, `startGuidance` and friends in `apps/web/src/lib/native.ts`.
 
@@ -1468,7 +1477,7 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Cost:** no running cost. About 1 hour to check on a phone.
 - **To reverse:** remove the `Guidance` target, the three Swift files and the two Info.plist keys, and point NavView back at `watchPosition` and `speechSynthesis`.
 
-## D-125 Atkinson Hyperlegible comes from our own site, not Google Fonts
+## D-128 Atkinson Hyperlegible comes from our own site, not Google Fonts
 
 **Decided** (reversible). 2026-12-31. FEAT-108. Code: `apps/web/src/app/type/`, `@font-face` in `globals.css`.
 

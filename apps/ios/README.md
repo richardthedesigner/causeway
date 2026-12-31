@@ -8,7 +8,7 @@ What is native:
 - **Haptics** at every spoken instruction through `@capacitor/haptics`: three taps (a warning) for a hazard, one otherwise. Safari on iOS can't vibrate at all.
 - **The share sheet** through `@capacitor/share`. Shared links point at the website, so they open for anyone.
 - **No install or offline prompts**: the app is already installed and already has every city.
-- **Guidance with the screen locked** (FEAT-109, D-124): during a journey, location keeps coming with the screen locked, the voice goes through iOS, and the next turn shows on the lock screen and in the Dynamic Island as a Live Activity. Code: `App/GuidancePlugin.swift` (registered in `App/AppBridgeViewController.swift`), `App/GuidanceAttributes.swift` (shared with the extension) and the `Guidance` widget extension.
+- **Guidance with the screen locked** (FEAT-109, D-127): during a journey, location keeps coming with the screen locked, the voice goes through iOS, and the next turn shows on the lock screen and in the Dynamic Island as a Live Activity. Code: `App/GuidancePlugin.swift` (registered in `App/AppBridgeViewController.swift`), `App/GuidanceAttributes.swift` (shared with the extension) and the `Guidance` widget extension.
 
 The bridge is `apps/web/src/lib/native.ts`. Outside the app it falls back to the browser's APIs, so the website is unchanged, and the plugins load only inside the app.
 
