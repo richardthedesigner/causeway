@@ -23,7 +23,14 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Causewayside uses your location to start routes from where you are and to guide you along them. It stays on this phone.</string>
+	<string>Causewayside uses your location to start routes from where you are and to guide you along them, also with the screen locked during a journey. It stays on this phone.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -11,7 +11,7 @@ import { useOnline } from "@/lib/use-online";
 import { NavWay, type NavWayProps } from "@/components/v3/NavWay";
 import { type Follow, navFollow } from "@/lib/nav-camera";
 import { loadSpeak, saveSpeak, shouldSpeak, SPEAK_LABEL, SPEAK_NEXT, type SpeakMode } from "@/lib/speak";
-import { buzz, canLocate, watchPosition } from "@/lib/native";
+import { buzz, canLocate, isNative, sayNatively, showOnLockScreen, startGuidance, turnSymbol, watchPosition } from "@/lib/native";
 
 
 export interface Me {
@@ -101,7 +101,8 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
     }
     if (pr.announce) {
       setSaid(pr.announce);
-      if (shouldSpeak(speak, pr.announceKind) && "speechSynthesis" in window) {
+      // In the iOS app the voice goes through iOS, so it carries on with the screen locked (FEAT-109).
+      if (shouldSpeak(speak, pr.announceKind) && !sayNatively(pr.announce) && "speechSynthesis" in window) {
         const u = new SpeechSynthesisUtterance(pr.announce);
         u.lang = "en-GB";
         speechSynthesis.cancel();
@@ -123,6 +124,7 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   };
   const feedRef = useRef(feed);
   feedRef.current = feed;
+  const arrivedRef = useRef(false);
 
   // Live location.
   useEffect(() => {
@@ -131,15 +133,20 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
       setMode("preview");
       return;
     }
-    return watchPosition(
-      (pos) => {
-        setMode("live");
-        feedRef.current({ lon: pos.coords.longitude, lat: pos.coords.latitude, accuracyM: pos.coords.accuracy, heading: pos.coords.heading ?? null });
-      },
-      () => setMode((m) => (m === "locating" ? "preview" : m)),
-      { enableHighAccuracy: true, maximumAge: 2000, timeout: 15_000 },
-    );
-  }, [mode]);
+    const ok = (pos: { coords: { longitude: number; latitude: number; accuracy: number; heading: number | null } }) => {
+      setMode("live");
+      feedRef.current({ lon: pos.coords.longitude, lat: pos.coords.latitude, accuracyM: pos.coords.accuracy, heading: pos.coords.heading ?? null });
+    };
+    const fail = () => setMode((m) => (m === "locating" ? "preview" : m));
+    // The iOS app keeps following you with the screen locked, and shows the journey there (FEAT-109).
+    if (isNative()) {
+      const stop = startGuidance(to ?? "your destination", ok, fail);
+      return () => stop(arrivedRef.current);
+    }
+    return watchPosition(ok, fail, { enableHighAccuracy: true, maximumAge: 2000, timeout: 15_000 });
+    // Only going to or from the preview restarts it: the first fix (locating to live) keeps the same watch,
+    // so the lock screen's journey isn't taken down and put back.
+  }, [mode === "preview"]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Preview: move along the route at four times the user's speed.
   useEffect(() => {
@@ -168,6 +175,15 @@ export function NavView({ route, speedMps, roadSpeedMps, onEnd, onOffRoute, onPo
   const eta = new Date(Date.now() + minutes * 60_000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const ahead = route.nav.hazards.find((h) => h.at + h.length > along && h.at - along <= AHEAD_M) ?? null;
   const aheadIn = ahead ? Math.max(0, Math.round((ahead.at - along) / 10) * 10) : 0;
+  // The lock screen and Dynamic Island in the iOS app (FEAT-109): only what changes on screen is sent.
+  const lockDistance = p ? fmt(p.distanceToNext) : "";
+  const lockHazard = ahead ? `${hazardText(ahead)}${aheadIn > 5 ? `, in ${fmt(aheadIn)}` : ", here now"}` : undefined;
+  const arrived = !!p?.arrived;
+  arrivedRef.current = arrived;
+  useEffect(() => {
+    if (mode !== "live") return;
+    showOnLockScreen({ instruction: next?.text ?? "", distance: lockDistance, symbol: turnSymbol(next), hazard: lockHazard, remaining: fmt(remaining), eta, arrived });
+  }, [mode, next?.text, lockDistance, lockHazard, fmt(remaining), eta, arrived]); // eslint-disable-line react-hooks/exhaustive-deps
   const Icon = !next ? Flag : next.type === "board" || next.type === "alight" || next.type === "change" ? TrainFront : /left/i.test(next.short) ? CornerUpLeft : /right/i.test(next.short) ? CornerUpRight : next.type === "arrive" ? Flag : ArrowUp;
 
   if (v3)
