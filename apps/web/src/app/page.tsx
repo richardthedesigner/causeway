@@ -884,6 +884,7 @@ export default function Home() {
         me={me}
         basemap={basemap}
         blockers={blockers}
+        reached={result?.status === "ok" && !!result.door}
         preview={preview}
         unit={distanceUnit(profile)}
         focus={focus}

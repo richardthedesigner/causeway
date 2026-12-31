@@ -62,6 +62,7 @@ async function verdict(scheme, name, to, from) {
 const journeys = {
   async first(scheme) {
     const { page, shot, where, ctx } = await open(scheme, { device: false });
+    await page.waitForTimeout(2500); // the base map arrives after the page
     await shot("home-1-first-visit");
     await setup(page, shot);
     await where.focus();
@@ -123,7 +124,7 @@ const journeys = {
     const from = page.getByPlaceholder("Where are you starting from?");
     await from.waitFor(); await shot("route-0-where-from");
     await from.fill("Warrender Park Road"); await page.waitForTimeout(600); await page.getByRole("option").first().click();
-    const goBtn = page.getByRole("button", { name: "GO", exact: true });
+    const goBtn = page.getByRole("button", { name: /^GO\b/ });
     await goBtn.waitFor({ timeout: 60_000 }); await page.waitForTimeout(1500);
     await page.evaluate(() => (window.__fast = true));
     await goBtn.click();

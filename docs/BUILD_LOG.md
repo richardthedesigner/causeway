@@ -3,6 +3,20 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (design v3, ready to switch on)
+
+FEAT-84, FEAT-95, FEAT-99, FEAT-72, FEAT-75, SMALL-31, PR #154. D-127. Stills in [docs/ux/v3/review/launch](ux/v3/review/launch/).
+- **One design v3**: On the street, on phone and desktop. The Line, Signal, the moment and `/v3-lab` are deleted.
+- **Where each street's facts came from, and when**: "Mapped 2022" beside the slope, the full source on opening, a re-check offered when it's old.
+- **When nothing fits**: "Get as close as you can" sits where GO would be.
+- **When a route ends short of its pin**: a dotted line on the map, and the distance in words.
+- **Unmeasured ground never turns green**: with reduced motion on, every colour change started a tiny transition, so an unmeasured street could show green for a frame. Both designs fixed.
+- **Arrival times are always UK time**, in navigation and in what you share. Both designs.
+- **"Keep under 4%"** only when the way does; otherwise "Gentler", with its real steepest part. Both designs.
+- **No signal**: the first route after opening now draws. Its code used to load only then.
+- **Setup**: Next stays in sight, and walking aids and prams are in the list. **Search**: results have the sheet to themselves.
+- **Checks**: `scripts/a11y-v3.mjs`, and `DESIGN_V3=1` runs the end-to-end journeys, the older accessibility checks and the screenshots in the new design. `scripts/v3-tour.mjs` takes a still of every screen.
+
 ## 2026-12-31 (green checks, and a refresh that checks itself)
 
 STAB-29, STAB-32, STAB-33, STAB-34, SEC-29, PR #157. D-126.

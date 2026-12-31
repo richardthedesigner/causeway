@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Maneuver } from "@causeway/router";
-import { bandAt, bandsAhead, placeBands, splitDistance, thenManeuver, turnGlyph, wayAt } from "../src/lib/nav-way";
+import { bandAt, bandsAhead, placeBands, splitDistance, thenManeuver, turnGlyph, turnWords, wayAt } from "../src/lib/nav-way";
 import type { StreetBand } from "../src/lib/street-bands";
 
 const band = (name: string, m: number, state: StreetBand["state"] = "measured"): StreetBand => ({ name, m, state, steepestPct: null, condition: "Level", edgeIds: [] });
@@ -89,4 +89,17 @@ describe("bandsAhead", () => {
     expect(a.map((x) => x.join?.at ?? null)).toEqual([null, 108]);
   });
   it("is empty on the last band", () => expect(bandsAhead(p, list, 990)).toEqual([]));
+});
+
+describe("turnWords", () => {
+  const p = placeBands(bands, 1000);
+  it("names the street a bare turn leads to, or the one you're still on", () => {
+    expect(turnWords("Bear right.", { now: p[0]! }, p[1]!)).toBe("Bear right onto Bruntsfield Terrace.");
+    expect(turnWords("Turn left.", { now: p[1]! }, p[1]!)).toBe("Turn left, still on Bruntsfield Terrace.");
+  });
+  it("leaves words that already name a street, and rides, as they are", () => {
+    expect(turnWords("Bear right onto West Port.", { now: p[0]! }, p[3]!)).toBe("Bear right onto West Port.");
+    expect(turnWords("Turn left.", { now: p[1]! }, p[2]!)).toBe("Turn left.");
+    expect(turnWords("Turn left.", null, null)).toBe("Turn left.");
+  });
 });

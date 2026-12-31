@@ -1,6 +1,6 @@
 "use client";
 import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, Database, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
-import { entranceRef, haversine, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
+import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { BusDepartures } from "@/components/BusDepartures";
 import { TubeCrowding } from "@/components/TubeCrowding";
 import { TaxiFallback } from "@/components/TaxiFallback";
 import { leaveLabel, ukTime } from "@/lib/leave";
+import { pinGaps } from "@/lib/pin-gaps";
 import { timingFor, timingWords } from "@/lib/arrive-by";
 import { hoursText } from "@/lib/opening-hours";
 import { routeText } from "@/lib/route-text";
@@ -293,15 +294,11 @@ export function RoutePanel(props: Props) {
                     Ends at a gate into {result.gate.park}, the nearest on your way (OS Open Greenspace).
                   </p>
                 ) : null}
-                {!result.door && !result.gate && shortOf(sel, to) >= SHORT_M ? (
-                  <p className="m-0 flex items-start gap-1.5 text-sm">
-                    <MapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
-                    The route ends {formatDistance(shortOf(sel, to), unit)} from the pin for {to.name}. The dotted line on the map isn&apos;t part of it.
-                  </p>
-                ) : null}
               </>
             ) : null
           }
+          gaps={pinGaps((result.status === "ok" ? sel : result.closest)?.coords, from, to, result.status === "ok" && !!(result.door || result.gate))}
+          gate={result.status === "ok" && !!result.gate}
           onClosest={result.status === "none" && result.closest ? () => props.onGoClosest(closestPlace(result.closest!, to, unit)) : undefined}
           whatYouCanDo={
             result.status === "none" ? (
@@ -662,11 +659,6 @@ export function RoutePanel(props: Props) {
  * you can, or stretch a limit for this journey only. Never a dead end (D-035).
  */
 type Closest = NonNullable<Extract<PlanResult, { status: "none" }>["closest"]>;
-
-/** From here on, a route that ends before its pin says so. Nearer than this, it's the pavement outside. */
-const SHORT_M = 40;
-/** Straight-line metres from the end of the route to the pin. */
-const shortOf = (r: PlannedRoute, to: Place) => haversine(r.coords.at(-1) ?? [to.lon, to.lat], [to.lon, to.lat]);
 
 /** As near as this person can get, as somewhere to go. */
 const closestPlace = (cl: Closest, to: Place, unit: DistanceUnit): Place => ({

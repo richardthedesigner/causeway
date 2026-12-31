@@ -66,7 +66,7 @@ export async function launchBrowser() {
 
 /** Is this run checking design v3? The words that differ between the two designs, so one journey can run in either. */
 export const V3 = process.env.DESIGN_V3 === "1";
-export const START = V3 ? "GO" : "Start";
+export const START = V3 ? /^GO\b/ : "Start";
 export const SETUP = V3 ? "How do you get around?" : "What do you use?";
 export const ADD_REPORT = V3 ? /^(Report what's here|What's in the way\?|Noted)$/ : "Add a report";
 /** In design v3 a report starts with Good or Bad (FEAT-79). */

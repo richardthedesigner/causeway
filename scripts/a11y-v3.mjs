@@ -109,7 +109,7 @@ for (const j of JOURNEYS) {
         const ok = /^Bus .+, \d+ stops?\.$|^Blocked: .+\.$/.test(item) || new RegExp(`^[^,]+, [^,]+(, [^,]+)?, [\\d.,]+ (metres|kilometres|yards|miles?)\\.${source}`).test(item) || /^\w+ streets nobody has measured, [\d.,]+ (metres|kilometres|yards|miles?): .+\.$/.test(item);
         if (!ok) problems.push(`street reads "${item}"`);
       }
-      if ((await page.getByRole("button", { name: "GO", exact: true }).count()) !== (j.go ? 1 : 0)) problems.push(j.go ? "no GO" : "GO with no way there");
+      if ((await page.getByRole("button", { name: /^GO\b/ }).count()) !== (j.go ? 1 : 0)) problems.push(j.go ? "no GO" : "GO with no way there");
       // Choose the first street from the keyboard: it opens with who measured it.
       await page.locator(`${WAY} button`).first().focus();
       await page.keyboard.press("Enter");
@@ -151,7 +151,7 @@ for (const j of JOURNEYS) {
           if (!b.checkVisibility()) continue;
           const r = b.getBoundingClientRect();
           const what = b.getAttribute("aria-label") || b.textContent.trim().slice(0, 20);
-          const min = b.textContent.trim() === "GO" ? 56 : 48;
+          const min = /^GO/.test(b.textContent.trim()) ? 56 : 48;
           if (r.width < 48 || r.height < min) out.push(`${where}: "${what}" is ${Math.round(r.width)} by ${Math.round(r.height)} px`);
           if (b.scrollHeight > b.clientHeight + 2) out.push(`${where}: "${what}" spills out of its box`);
         }
@@ -183,7 +183,7 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
   checks[`navigation ${label}`] = async (name) => {
     const page = await route(JOURNEYS[0], options);
     const problems = [];
-    await page.getByRole("button", { name: "GO", exact: true }).click();
+    await page.getByRole("button", { name: /^GO\b/ }).click();
     await page.getByRole("region", { name: "Next instruction" }).waitFor();
     await page.waitForTimeout(1500);
     if (options.zoom) {
@@ -201,7 +201,7 @@ for (const [label, options] of [["light", { colorScheme: "light" }], ["dark", { 
   checks[`arrival ${label}`] = async (name) => {
     const page = await route(JOURNEYS[0], { ...options, fast: true });
     const problems = [];
-    await page.getByRole("button", { name: "GO", exact: true }).click();
+    await page.getByRole("button", { name: /^GO\b/ }).click();
     const how = page.getByRole("group", { name: "How was it?" });
     await how.waitFor({ timeout: 90_000 });
     await page.waitForTimeout(800);

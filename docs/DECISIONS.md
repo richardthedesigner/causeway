@@ -1464,3 +1464,17 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **Not done: merging by itself.** A feed outage can pass every test and still lose real data, so somebody looks at the counts first.
 - **Not chosen: a personal access token**, which would start checks without this step but is a long-lived secret with wider reach.
 - **To reverse**: remove the step, the `actions: write` line and `workflow_dispatch` in `ci.yml`.
+
+## D-127 Design v3 is one design, and every street says where its facts came from
+
+**Decided** by Claude on 2026-12-31, under FEAT-84, FEAT-95 and FEAT-99. Richard chose On the street on 2026-12-13 (D-093). Code: `apps/web/src/components/v3/RouteWay.tsx`, `lib/band-source.ts`, `lib/design-flag.ts`.
+
+- **One v3.** The other directions, the moment and the unfolded way (D-088) are deleted. Phone and desktop share one component, so a fix lands in both.
+- **Source and date on each street.** The board shows the oldest source of the facts that decide a stretch, as that is the one to doubt. Nobody is named: reports are public but their authors aren't (D-009).
+- **Nothing fits still has a way on.** The closest reachable point takes GO's place. It isn't called GO, as it doesn't take you there.
+- **A route that ends more than 40 m from its pin says so,** and dots join them on the map from 20 m. The dots are ink and never hatched: they are not ground we have a view on.
+- **A less steep way is named by what it does.** LiDAR readings just over a limit still pass (D-113), so "Keep under 4%" could lead to a way that reaches 4.3%. That is now "Gentler". A way that isn't at least half a point less steep isn't offered.
+- **Reduced motion means no transitions,** not very short ones.
+- **The stone moves once** and then stays still, so nothing on screen moves for longer than five seconds (WCAG 2.2.2).
+- **The flag still defaults off.** Switching it on for everyone is Richard's.
+- **To reverse**: revert PR #154. `?v3=0` turns the design off for one browser.

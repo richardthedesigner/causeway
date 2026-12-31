@@ -1,12 +1,12 @@
 "use client";
 import type { Hazard, Maneuver } from "@causeway/router";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
-import { Accessibility, ArrowUp, Bus, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TriangleAlert, Undo2, Volume2, VolumeX } from "lucide-react";
+import { Accessibility, ArrowUp, Bus, ChevronDown, ChevronUp, CornerUpLeft, CornerUpRight, Flag, MessageSquarePlus, TriangleAlert, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useMemo, useState } from "react";
 import { NoSignal } from "@/components/NoSignal";
 import { RouteStrip } from "@/components/RouteStrip";
 import type { PlannedRoute } from "@/lib/plan-types";
-import { bandAt, bandsAhead, placeBands, splitDistance, thenManeuver, turnGlyph, wayAt, type PlacedBand } from "@/lib/nav-way";
+import { type Ahead, bandAt, bandsAhead, placeBands, splitDistance, thenManeuver, turnGlyph, turnWords, wayAt, type PlacedBand } from "@/lib/nav-way";
 import { SPEAK_LABEL, type SpeakMode } from "@/lib/speak";
 import { Stone } from "./Stone";
 import styles from "./navway.module.css";
@@ -87,6 +87,8 @@ export function NavWay(p: NavWayProps) {
   const { route, unit } = p;
   const fmt = (m: number) => formatDistance(Math.max(0, m), unit);
   const [asking, setAsking] = useState(false);
+  // The street you're on and the next one, so the map keeps its room; the rest of the ribbon opens on a tap (FEAT-113).
+  const [whole, setWhole] = useState(false);
   const [noted, setNoted] = useState<{ where: string; undo: () => void } | null>(null);
   const [undone, setUndone] = useState(false);
   const placed = useMemo(() => placeBands(route.streetBands ?? [], route.nav.length), [route]);
@@ -101,6 +103,9 @@ export function NavWay(p: NavWayProps) {
   const onUnknown = way?.now.band.state === "unknown" || (unknownAhead && here);
   const ahead = bandsAhead(placed, route.nav.maneuvers, p.along);
   const firstUnknown = ahead.findIndex((a) => a.placed.band.state === "unknown");
+  const showing = whole ? ahead : ahead.slice(0, 1);
+  // Folded away, the next unmeasured street still says it's coming.
+  const later = !whole && firstUnknown > 0 ? ahead[firstUnknown]! : null;
   // Unmeasured ground is drawn in place in the ribbon, so only other hazards get a card.
   const card = p.ahead && !p.arrived && !unknownAhead ? p.ahead : null;
 
@@ -128,14 +133,14 @@ export function NavWay(p: NavWayProps) {
               <Big text={fmt(p.toNext)} />
             </p>
             <p className={styles.what}>
-              {p.next?.text ?? ""}
+              {p.next ? turnWords(p.next.text, way, into) : ""}
               {into?.band.state === "unknown" && turnGlyph(p.next) !== "arrive" ? <span className="sr-only"> Nobody has measured the ground there.</span> : null}
             </p>
             {then && ThenGlyph ? (
               <p className={styles.then}>
                 <span>Then</span>
                 <ThenGlyph aria-hidden className="size-5" strokeWidth={2.6} />
-                <span>{then.type === "board" ? `the ${then.short}` : then.short}</span>
+                <span>{then.type === "board" ? `the ${then.short}` : turnWords(`${then.short}.`, way, bandAt(placed, then.at + 1)).slice(0, -1)}</span>
               </p>
             ) : null}
           </div>
@@ -154,17 +159,22 @@ export function NavWay(p: NavWayProps) {
         ) : null}
       </section>
 
-      <section aria-label="Journey progress" className={styles.bottom} data-map-cover="bottom" data-layout={p.arrived ? "arrived" : "ribbon"}>
+      <section aria-label="Journey progress" className={styles.bottom} data-map-cover="bottom" data-layout={p.arrived ? "arrived" : "ribbon"} data-whole={whole ? "" : undefined}>
         {/* Focusable so the way ahead can be scrolled from the keyboard (axe: scrollable-region-focusable). */}
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="The way ahead">
           {p.arrived ? null : way ? (
-            <ol role="list" aria-label="The way ahead, street by street" className={styles.way}>
+            <ol id="v3-ahead" role="list" aria-label="The way ahead, street by street" className={styles.way}>
               <li>
                 <NowBand placed={way.now} along={p.along} leftText={fmt(Math.round((ahead[0]?.inM ?? way.leftM) / 10) * 10)} stopsLeft={p.stopsLeft} />
               </li>
-              {ahead.map((a, i) => (
-                <AheadBand key={a.placed.i} a={a} fmt={fmt} stone={i === firstUnknown} />
+              {showing.map((a, i) => (
+                <AheadBand key={a.placed.i} a={a} fmt={fmt} stone={i === firstUnknown} turn={whole} />
               ))}
+              {later ? (
+                <li className={styles.later}>
+                  {later.placed.band.name}, in {fmt(Math.round(later.inM / 10) * 10)}: nobody has measured
+                </li>
+              ) : null}
             </ol>
           ) : (
             <RouteStrip strip={route.strip} along={p.along} unit={unit} />
@@ -176,7 +186,7 @@ export function NavWay(p: NavWayProps) {
         {p.mode !== "live" && !p.arrived ? <p className={styles.status}>{p.mode === "locating" ? "Finding your location…" : "A preview: live location isn't available here."}</p> : null}
 
         {p.arrived ? null : (
-          <p className={styles.eta}>
+          <div className={styles.eta}>
             <span className={styles.clock}>
               <span className="sr-only">Arrive at </span>
               {p.eta}
@@ -184,7 +194,13 @@ export function NavWay(p: NavWayProps) {
             <span>
               {p.minutes} min / {fmt(p.remaining)}
             </span>
-          </p>
+            {ahead.length > 1 ? (
+              <button type="button" className={styles.whole} aria-expanded={whole} aria-controls="v3-ahead" onClick={() => setWhole((v) => !v)}>
+                Whole way
+                {whole ? <ChevronDown aria-hidden className="size-5" strokeWidth={2.6} /> : <ChevronUp aria-hidden className="size-5" strokeWidth={2.6} />}
+              </button>
+            ) : null}
+          </div>
         )}
 
         {asking && p.device ? (
@@ -318,12 +334,12 @@ function NowBand({ placed, along, leftText, stopsLeft }: { placed: PlacedBand; a
 }
 
 /** A band still ahead in the ribbon, with the turn that joins it to the one before. */
-function AheadBand({ a, fmt, stone }: { a: ReturnType<typeof bandsAhead>[number]; fmt: (m: number) => string; stone: boolean }) {
+function AheadBand({ a, fmt, stone, turn }: { a: Ahead; fmt: (m: number) => string; stone: boolean; /** Say the turn that leads here. Off for the next street alone: the card above says it. */ turn: boolean }) {
   const b = a.placed.band;
   const J = a.join ? GLYPH[turnGlyph(a.join)] : null;
   return (
     <li className={styles.ahead2}>
-      <p className={styles.join}>
+      <p className={turn ? styles.join : "sr-only"}>
         {J ? <J aria-hidden className="size-5 shrink-0" strokeWidth={2.6} /> : <span aria-hidden className={styles.dot} />}
         <span className="min-w-0">
           {a.join ? `${a.join.short} in ` : "In "}

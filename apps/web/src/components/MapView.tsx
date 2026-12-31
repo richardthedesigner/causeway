@@ -2,7 +2,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import type * as GeoJSON from "geojson";
-import { haversine } from "@causeway/graph";
+import { pinGaps } from "@/lib/pin-gaps";
 import { useEffect, useRef, useState } from "react";
 import { basemapLayers, fillBasemap, GLYPHS, loadBasemap, registerProtocols } from "@/lib/basemap";
 import type { DistanceUnit } from "@causeway/profile";
@@ -31,6 +31,8 @@ interface Props {
   /** What's in the way when nothing fits, marked in red. */
   blockers?: { lon: number; lat: number }[];
   /** A route on offer but not chosen (as close as you can get), drawn faint. */
+  /** The way ends at a door, so the pin past it isn't a gap. */
+  reached?: boolean;
   preview?: Pick<PlannedRoute, "coords" | "bands" | "rides" | "streetBands"> | null;
   /** Centre here (the locate button); `n` changes to re-centre on the same spot. */
   focus?: { lon: number; lat: number; n: number } | null;
@@ -67,7 +69,7 @@ const point = (p: { lon: number; lat: number }, props: Record<string, unknown> =
  * Colours come from the page's CSS tokens and follow theme changes live.
  * The high-contrast map (SMALL-05) swaps the base map palette and widens the route.
  */
-export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove, unit = "kmh" }: Props) {
+export function MapView({ network, routes, selectedId, from, to, pin, showSlopes, entrances, onMapClick, me, basemap, toilets = [], blockers = [], preview = null, reached = false, focus = null, highContrast = false, saved = [], onSavedPick, community = [], onCommunityPick, draft = null, onDraftMove, unit = "kmh" }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
@@ -151,7 +153,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       });
       m.addLayer({ id: "entrances", type: "circle", source: "entrances", paint: { "circle-radius": 7, "circle-color": ["get", "c"], "circle-stroke-color": css("--surface"), "circle-stroke-width": 2 } });
       m.addLayer({ id: "blockers", type: "circle", source: "blockers", paint: { "circle-radius": 11, "circle-color": css("--stop"), "circle-stroke-color": css("--surface"), "circle-stroke-width": 3 } });
-      // Design v3: from the end of the way to the pin, when they're apart. Dots, as it's no part of the route.
+      // Design v3: from either end of the way to its pin, when they're apart. Dots, as it's no part of the route.
       m.addLayer({ id: "gap", type: "line", source: "gap", paint: { "line-color": css("--ink"), "line-width": 5, "line-dasharray": [0.01, 2] }, layout: { "line-cap": "round" } });
       m.addLayer({ id: "markers", type: "circle", source: "markers", paint: { "circle-radius": ["match", ["get", "end"], 1, 11, 2, 10, 8], "circle-color": ["match", ["get", "end"], 1, css("--stop"), 2, css("--surface"), css("--ink")], "circle-stroke-color": ["match", ["get", "end"], 2, css("--accent"), css("--surface")], "circle-stroke-width": ["match", ["get", "end"], 2, 4, 3] } });
       // Location: accuracy halo (metres to pixels at this latitude) and a dot.
@@ -201,16 +203,15 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       (m.getSource("toilets") as GeoJSONSource).setData(fc(toilets.map((t) => point(t))));
       (m.getSource("rides") as GeoJSONSource).setData(fc((sel ?? preview)?.rides.map((r) => line(r.coords)) ?? []));
       (m.getSource("ride-labels") as GeoJSONSource).setData(fc((sel ?? preview)?.rides.map((r) => point({ lon: r.coords[0]![0], lat: r.coords[0]![1] }, { label: r.label })) ?? []));
-      const end = sel?.coords.at(-1);
-      const apart = document.documentElement.dataset.design === "v3" && end && to && haversine(end, [to.lon, to.lat]) >= 20;
-      (m.getSource("gap") as GeoJSONSource).setData(fc(apart ? [line([end, [to.lon, to.lat]])] : []));
+      const gaps = document.documentElement.dataset.design === "v3" ? pinGaps((sel ?? preview)?.coords, from, to, reached) : null;
+      (m.getSource("gap") as GeoJSONSource).setData(fc([gaps?.start, gaps?.end].flatMap((g) => (g ? [line(g.line)] : []))));
       (m.getSource("markers") as GeoJSONSource).setData(fc([...(from ? [point(from, { end: 0 })] : []), ...(to ? [point(to, { end: 1 })] : []), ...(pin ? [point(pin, { end: 2 })] : [])]));
       const ec = { yes: css("--ok"), unknown: css("--unknown"), no: css("--stop") };
       (m.getSource("entrances") as GeoJSONSource).setData(fc(entrances.map((e) => point(e, { c: ec[e.ok] }))));
     };
     draw();
     drawRoutes.current = draw;
-  }, [routes, selectedId, from, to, pin, entrances, toilets, blockers, preview, highContrast]);
+  }, [routes, selectedId, from, to, pin, entrances, toilets, blockers, preview, highContrast, reached]);
 
   const [mapReady, setMapReady] = useState(false);
   const dark = useDark();
@@ -378,7 +379,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     tagsLayer.current?.light(band ? r!.streetBands!.indexOf(band) : null);
     if (coords.length < 2) return;
     const wide = window.innerWidth >= 768;
-    const pad = wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 72 };
+    const pad = wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 88 };
     const c = m.getContainer();
     const seen = coords.every(([lon, lat]) => {
       const p = m.project([lon, lat]);
@@ -443,7 +444,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setPaintProperty("route-steps", "line-color", css("--stop-fill"));
       m.setPaintProperty("route-steps", "line-dasharray", undefined);
       // FEAT-83: the other routes recede, and the ends are
-      // rings: where you start on the ground, where you're going in saffron. The ride's number is in its tag.
+      // rings: where you start is light, where you're going dark. Never a verdict's colour. The ride's number is in its tag.
       m.setPaintProperty("route-alt", "line-color", css("--muted"));
       m.setPaintProperty("route-alt", "line-opacity", 0.32);
       m.setPaintProperty("route-alt", "line-width", 5);
@@ -458,13 +459,18 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
       m.setLayoutProperty("ride-labels", "visibility", "none");
       // FEAT-90: toilets are chips in the tag layer, which keeps them off the tags.
       m.setLayoutProperty("toilets", "visibility", "none");
-      m.setPaintProperty("markers", "circle-color", ["match", ["get", "end"], 1, css("--caution-fill"), 2, css("--surface"), css("--moment-ink")]);
-      m.setPaintProperty("markers", "circle-stroke-color", css("--moment-ground"));
+      m.setPaintProperty("markers", "circle-color", ["match", ["get", "end"], 1, css("--moment-ground"), 2, css("--surface"), css("--moment-ink")]);
+      m.setPaintProperty("markers", "circle-stroke-color", ["match", ["get", "end"], 1, css("--moment-ink"), css("--moment-ground")]);
       m.setPaintProperty("markers", "circle-stroke-width", 4);
       m.setPaintProperty("blockers", "circle-color", css("--stop-fill"));
       m.setPaintProperty("blockers", "circle-stroke-color", css("--moment-ground"));
+      // The first is under the stone and its tag counts the rest, so these only mark where.
+      m.setPaintProperty("blockers", "circle-radius", 6);
+      m.setPaintProperty("blockers", "circle-stroke-width", 2);
     } else {
       m.setPaintProperty("route-alt", "line-opacity", 1);
+      m.setPaintProperty("blockers", "circle-radius", 11);
+      m.setPaintProperty("blockers", "circle-stroke-width", 3);
       m.setPaintProperty("route-alt", "line-width", 7);
       m.setPaintProperty("ride-casing", "line-width", 9);
       m.setPaintProperty("ride", "line-width", 5);
@@ -552,7 +558,7 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     const b = coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
     const wide = window.innerWidth >= 768;
     m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    m.fitBounds(b, { padding: wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 72 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600, maxZoom: 17 });
+    m.fitBounds(b, { padding: wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 88 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600, maxZoom: 17 });
   }, [routes, selectedId, preview, blockers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // MapLibre sets position: relative on its container, so the sizing lives on a wrapper.

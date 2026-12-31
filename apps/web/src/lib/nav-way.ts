@@ -130,3 +130,12 @@ export function bandsAhead(placed: readonly PlacedBand[], maneuvers: readonly Ma
     return { placed: pl, inM: Math.max(0, (join ? join.at : pl.from) - along), join };
   });
 }
+
+/**
+ * What to do at the next turn, with the street named. Paths often have no name of their own, so the router's words can
+ * be a bare "Bear right.": then the street band you turn into, or are still on, says where.
+ */
+export function turnWords(text: string, now: { now: PlacedBand } | null, into: PlacedBand | null): string {
+  if (!into || into.band.state === "ride" || into.band.names?.length || !/^(Bear|Turn|Keep|Go|Sharp)[^.]*(left|right)\.$/.test(text) || /\b(onto|on|into)\b/.test(text)) return text;
+  return `${text.slice(0, -1)}${now?.now === into ? ", still on" : " onto"} ${into.band.name}.`;
+}

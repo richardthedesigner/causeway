@@ -1,5 +1,5 @@
 "use client";
-import { Accessibility, Building2, Coffee, Hash, Home, MapPin, Navigation, Search, Signpost, Toilet, TrainFront } from "lucide-react";
+import { Accessibility, Ban, Building2, Coffee, Hash, Home, MapPin, Navigation, Search, Signpost, Toilet, TrainFront } from "lucide-react";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
 import { useEffect, useMemo, useState } from "react";
 import { SearchBar } from "@/components/SearchBar";
@@ -160,8 +160,8 @@ export function PlaceSearch({ label, index, suggestions, near, liveNear, bbox, c
                 {h.place.kind} / {formatDistance(h.metres, unit)}
               </span>
               {h.place.facts ? (
-                <span className="flex items-start gap-1 text-sm text-muted">
-                  <Accessibility aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span className={cn("flex items-start gap-1 text-sm", /\bnot wheelchair\b/i.test(h.place.facts[0]!) ? "font-bold text-ink" : "text-muted")}>
+                  {/\bnot wheelchair\b/i.test(h.place.facts[0]!) ? <Ban aria-hidden className="mt-0.5 size-4 shrink-0" /> : <Accessibility aria-hidden className="mt-0.5 size-4 shrink-0" />}
                   <span className="line-clamp-2">{h.place.facts[0]}</span>
                 </span>
               ) : null}

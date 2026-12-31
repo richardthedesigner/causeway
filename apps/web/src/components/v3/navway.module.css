@@ -63,7 +63,14 @@
 /* The ribbon: the way takes most of the screen, the turn card the rest. */
 .bottom[data-layout="ribbon"] {
   max-height: 64dvh;
+}
+/* Opened out, the ribbon is tall whatever is left of the way, so it doesn't shrink as you go. */
+.bottom[data-layout="ribbon"][data-whole] {
   min-height: min(64dvh, 30rem);
+}
+.bottom[data-layout="ribbon"]:not([data-whole]) .now[data-big] {
+  min-height: 5.25rem;
+  padding-block: 0.75rem 1rem;
 }
 /* The bands fill what's left, and never shrink below a band and a join, so large text can't squeeze them out. */
 .bottom[data-layout="ribbon"] .scroll {
@@ -74,7 +81,7 @@
   max-height: calc(36dvh - 1rem - env(safe-area-inset-top, 0px));
 }
 @media (max-height: 700px), (min-resolution: 1dppx) and (max-width: 360px) {
-  .bottom[data-layout="ribbon"] {
+  .bottom[data-layout="ribbon"][data-whole] {
     min-height: 0;
   }
 }
@@ -152,6 +159,10 @@
   font-weight: 700;
 }
 
+.then span:last-child {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
 /* Off the route: the caution fill says "we're on it", without alarm. */
 .off {
   background: var(--caution-fill);
@@ -303,7 +314,7 @@
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.eta span:last-child {
+.eta > span:not(.clock) {
   color: var(--moment-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -364,6 +375,7 @@
 }
 /* On arrival the verdict colours belong to "How was it?", so Done stays ink. */
 .scroll:focus-visible,
+.whole:focus-visible,
 .tool:focus-visible,
 .end:focus-visible,
 .switch button:focus-visible {
@@ -510,6 +522,23 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
+}
+.later {
+  padding: 0.25rem 1rem 0;
+  color: var(--caution-fill);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.whole {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 48px;
+  margin-left: auto;
+  color: var(--moment-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 /* The turn between two bands: a join, not a card. */
 .join {

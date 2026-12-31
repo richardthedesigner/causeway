@@ -9,6 +9,7 @@ import { lightBand } from "@/lib/band-focus";
 import { sourceFull, sourceShort, wantsRecheck } from "@/lib/band-source";
 import type { PlannedRoute, PlanResult, RouteUnknown } from "@/lib/plan-types";
 import { bandLabel, flagLine, momentLine, noteLine, readAloud, routeVerdict } from "@/lib/route-verdict";
+import type { pinGaps } from "@/lib/pin-gaps";
 import type { StreetBand } from "@/lib/street-bands";
 import { unknownFor } from "@/lib/street-way";
 import { cn } from "@/lib/utils";
@@ -89,6 +90,10 @@ interface Props {
   when?: ReactNode;
   /** Opens the report on a stretch: one nobody has measured, or one last checked a while ago. */
   onReportWhatsThere?: (u: RouteUnknown) => void;
+  /** Where the mapped way stops short of either pin. */
+  gaps: ReturnType<typeof pinGaps>;
+  /** The way ends at a gate, with the pin somewhere in the park past it. */
+  gate?: boolean;
   /** Nothing fits, but some of the way does: go as far as it does, in GO's place. */
   onClosest?: () => void;
   /** Nothing fits: "What you can do". */
@@ -108,10 +113,16 @@ export function RouteWay(p: Props) {
   const note = noteLine(result, route);
   const better = verdict.stone === "fits" ? null : p.others.find((o) => o.verdict === "passable");
   const walk = bands.filter((b) => b.state !== "ride").reduce((s, b) => s + b.m, 0);
+  const rides = bands.some((b) => b.state === "ride");
   const known = bands.filter((b) => b.state === "measured").reduce((s, b) => s + b.m, 0);
   // The unknown metres from the bands themselves, so the sentence and the rows agree (SMALL-31).
   const unknownM = bands.filter((b) => b.state === "unknown").reduce((s, b) => s + b.m, 0);
   const say = verdict.stone === "unsure" && unknownM ? `${formatDistance(unknownM, unit, { precise: true })} nobody has measured` : flagLine(result, route, unit);
+
+  // The way starts and ends on the nearest path we know. What's between that and the pin is nobody's to vouch for.
+  const about = (m: number) => `About ${formatDistance(m, unit)}`;
+  const { start, end } = p.gaps;
+  const gapWords = start && end ? `${about(start.m)} at the start and ${about(end.m).toLowerCase()} at the end aren't checked.` : start ? `${about(start.m)} at the start isn't checked.` : end ? `${about(end.m)} at the end isn't checked.` : null;
 
   // While a new journey is planned, the result on hand is the last journey's: never show it as this one's answer.
   const journey = journeyKey(p.fromId, p.toId);
@@ -172,7 +183,7 @@ export function RouteWay(p: Props) {
   const read = () => {
     speechSynthesis.cancel();
     if (speaking) return setSpeaking(false);
-    const u = new SpeechSynthesisUtterance(readAloud(result, p.to, route, unit));
+    const u = new SpeechSynthesisUtterance([readAloud(result, p.to, route, unit), gapWords].filter(Boolean).join(" "));
     u.lang = "en-GB";
     u.onend = u.onerror = () => setSpeaking(false);
     speechSynthesis.speak(u);
@@ -199,6 +210,8 @@ export function RouteWay(p: Props) {
       {result.status === "ok" ? (
         <button type="button" onClick={p.onStart} className={styles.go}>
           GO
+          {/* Never the same GO for a way we can't vouch for. */}
+          {unknownM ? <small>{formatDistance(unknownM, unit, { precise: true })} unmeasured</small> : null}
         </button>
       ) : p.onClosest ? (
         <button type="button" onClick={p.onClosest} className={cn(styles.go, styles.goWords)}>
@@ -234,6 +247,7 @@ export function RouteWay(p: Props) {
         {bands.length ? (
           <div aria-hidden className={cn(styles.gutter, styles.barWrap)}>
             <div className={styles.scale}>
+              {p.gaps.start ? <span className={styles.gap} style={{ flexGrow: p.gaps.start.m }} /> : null}
               {bands.map((b, i) => (
                 <span
                   key={i}
@@ -242,18 +256,22 @@ export function RouteWay(p: Props) {
                   style={{ flexGrow: b.state === "ride" ? Math.max(40, walk * 0.12) : Math.max(1, b.m) }}
                   className={styles.seg}
                   onClick={() => b.edgeIds.length && light(litAt === i ? null : i)}
-                />
+                >
+                  {b.state === "ride" ? <Bus className="size-4" strokeWidth={2.6} /> : null}
+                </span>
               ))}
+              {p.gaps.end ? <span className={styles.gap} style={{ flexGrow: p.gaps.end.m }} /> : null}
             </div>
             <p className={styles.ends}>
               <span>Here</span>
-              <span>{p.to}</span>
+              <span>{p.gate ? `A gate into ${p.to}` : p.to}</span>
             </p>
           </div>
         ) : null}
         <p className={cn(styles.gutter, styles.sum)}>
           {say ? <b>{say}. </b> : null}
-          {walk ? `${Math.round((known / walk) * 100)}% of the way is measured.` : null}
+          {walk ? `${Math.round((known / walk) * 100)}% of ${gapWords ? "the mapped way" : rides ? "the ground" : "the way"} is measured.${rides ? " Rides aren't drawn to scale." : ""}` : null}
+          {gapWords ? ` ${gapWords}` : null}
         </p>
         {better ? (
           <button type="button" className={styles.better} onClick={() => p.onSelect(better.id)}>
