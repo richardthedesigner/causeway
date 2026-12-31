@@ -1532,3 +1532,7 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 - **The stone moves once** and then stays still, so nothing on screen moves for longer than five seconds (WCAG 2.2.2).
 - **The flag still defaults off.** Switching it on for everyone is Richard's.
 - **To reverse**: revert PR #154. `?v3=0` turns the design off for one browser.
+
+## D-135 The best route is sent before the alternatives and trade-offs
+
+2026-12-31, SPEED-23. In the perf journey the best route and its explanation take about 250 ms of the worker's 600 ms; the other two routes and the trade-offs take the rest. The worker now posts the best route alone (`early: true`), then carries the alternatives on from the same search and cost memo (`Router.alternatives` takes `memo` and `first`), and posts the full result with the same id. The page shows each as it comes; the watchdog waits for the full one. Arrive-by plans are unchanged. The alternatives are identical in all 169 journey and profile pairs. To undo: call `plan(m)` without the `early` callback.

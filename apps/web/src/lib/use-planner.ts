@@ -241,7 +241,8 @@ export function usePlanner(city: City) {
         } else if (m.type === "fits" && m.id === fitsSeq.current) {
           setFits(Object.fromEntries(m.fits.map((f) => [f.key, f.minutes])));
         } else if (m.type === "plan" && m.id === seq.current) {
-          clearTimeout(watchdog);
+          // The best route first, the alternatives and trade-offs after (SPEED-23): the watchdog keeps waiting for the rest.
+          if (!m.early) clearTimeout(watchdog);
           setResult(m.result);
           setPlanning(false);
         }
