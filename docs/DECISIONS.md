@@ -1555,3 +1555,13 @@ Google Maps and Citymapper both let you say when you need to be there; we only h
 The footpath network is now coloured by a `match` style rule on each line's slope band instead of a colour stored on every line, and handed to MapLibre only when the network itself changes, so a theme or slopes change restyles without resending it. Handing it over as a blob URL was tried and dropped: it avoided the 1 s main-thread copy but drew the map 1.5 to 2.5 s later. That copy is SPEED-34.
 
 Reverse by restoring `warmSearchWords` to idle callbacks only, and the per-line colour in `MapView`.
+
+## D-138 On the way, you stay on the route you set off on
+
+**Decided.** 2026-12-31, STAB-40. The journey is worked out again when live news arrives: TfL's lifts every 5 minutes in London, a river level or health alert, a weather answer that comes late. Until now that took someone partway along back to the first step of the best route, whichever route they had chosen. More than 400 m in, they were told "You're off the route" while on it, and the way was worked out again from there.
+
+- **The route is found again by its line on the ground**, not by its place in the list (`lib/walked-route.ts`), and guidance carries on from the metre reached (`Navigator.resume`), without repeating what it has said.
+- **If that route is no longer offered**, for example because a lift on it has gone out, the best route takes over, as before.
+- **Not chosen**: holding live news back until the journey ends, as notes and reports are. A lift going out ahead is what a wheelchair user most needs to hear about.
+- **To reverse**: use `picked` for `selectedRoute` in `page.tsx`, and a plain `new Navigator` in `NavView.tsx`.
+- **The stone walks once a journey.** News that changes the streets on the way redraws the map's names where they are; before, it cleared them and played the arrival again.

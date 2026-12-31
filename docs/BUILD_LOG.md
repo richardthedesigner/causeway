@@ -3,6 +3,14 @@
 A running record of what was built, newest first. Each entry links the decision (DECISIONS.md) and any GitHub issue that follows it up. Commit messages carry the detail; this is the map. What's still outstanding is in [OPEN_ITEMS.md](OPEN_ITEMS.md).
 
 
+## 2026-12-31 (live news doesn't take you off your route)
+
+STAB-40. D-138.
+- In London the route is worked out again every 5 minutes with TfL's lift status. Anyone more than 400 m into a journey was then told "You're off the route" while on it, and anyone on a second route was moved to the first. Late weather did the same in every city.
+- You now stay on the route you chose, at the point you've reached, with nothing said twice. If your route is no longer possible, the best one takes over.
+- The end-to-end check walks 600 m of a second route in London and brings new lift news.
+- On the design v3 map, late weather no longer clears the street names and walks the stone again.
+
 ## 2026-12-31 (typing a destination freezes less)
 
 SPEED-32, PR #172. D-137. [Numbers](perf/2026-12-31-speed-32.md).

@@ -362,7 +362,8 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     tagsLayer.current?.set(
       r && bands?.length && !me
         ? {
-            key: `${r.coords[0]?.join()}:${r.coords[r.coords.length - 1]?.join()}:${bands.length}`,
+            // The ends and which way it is, never what is on it: late weather or a lift going out redraws the same journey (D-138).
+            key: `${r.coords[0]?.join()}:${r.coords[r.coords.length - 1]?.join()}:${r.id}`,
             bands,
             verdict: !sel ? "nope" : sel.summary.verdict === "passable" ? "fits" : sel.summary.verdict === "passable-with-unknowns" ? "unsure" : "nope",
             blocker: blockers[0] ?? null,
