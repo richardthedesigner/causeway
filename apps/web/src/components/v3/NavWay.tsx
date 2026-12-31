@@ -297,7 +297,8 @@ function NowBand({ placed, along, leftText, stopsLeft }: { placed: PlacedBand; a
     <div className={styles.now} data-state={b.state} data-big="">
       <span className="min-w-0 flex-[1_1_9rem]">
         <span className={styles.name}>{b.name}</span>
-        <span className={styles.cond}>{b.condition}</span>
+        {/* On a ride the stops left say it, counting down; the ride's whole length beside them would say it twice. */}
+        {b.state === "ride" && stopsLeft ? null : <span className={styles.cond}>{b.condition}</span>}
       </span>
       {b.state === "ride" ? (
         <span className={styles.left}>

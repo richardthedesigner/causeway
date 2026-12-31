@@ -26,8 +26,15 @@
  * - `blocked`: the closest route stops short of the blocker, so no stretch on
  *   it holds the blocker. The blocker is added as a last band of 0 m.
  */
-import { isKnown, type GraphEdge } from "@causeway/graph";
+import { isKnown, type Attr, type GraphEdge, type SourceId } from "@causeway/graph";
 import { hasCriticalUnknown, isRideKind, surfaceLabel, type Evaluation } from "@causeway/router";
+
+/** Where one fact about a stretch comes from, and how old the oldest part of it is (FEAT-99). */
+export interface BandSource {
+  source: SourceId;
+  /** ISO 8601, the oldest observation on the stretch from that source. Null when the source gives none. */
+  at: string | null;
+}
 
 export interface StreetBand {
   /** Street name; the count in words when unknown streets merge ("Nine streets"); the line and stop for a ride ("Bus 23 to Tollcross"). */
@@ -43,6 +50,8 @@ export interface StreetBand {
   edgeIds: number[];
   /** Merged unknown streets only: their names in travel order, each once. */
   names?: string[];
+  /** Who says so, for a measured stretch: the slope and the surface each have their own source (FEAT-99). */
+  from?: { slope: BandSource | null; surface: BandSource | null };
   /** The stretch's line on the map, in travel order, added in the worker (`withLines`, FEAT-83). None for a blocked band. */
   coords?: [number, number][];
 }
@@ -101,6 +110,24 @@ function roughSurface(steps: BandStep[], total: number): string | null {
   return surfaceLabel([...by.entries()].sort((a, b) => b[1] - a[1])[0]![0]);
 }
 
+/** The source behind most of a stretch's metres, and that source's oldest date on it: the weakest link, never the newest. */
+function sourceOf(steps: BandStep[], read: (s: BandStep) => Attr<unknown>): BandSource | null {
+  const by = new Map<SourceId, { m: number; at: string | null }>();
+  for (const s of steps) {
+    const a = read(s);
+    if (!isKnown(a)) continue;
+    const cur = by.get(a.source);
+    const at = a.observedAt ?? null;
+    if (!cur) by.set(a.source, { m: s.edge.lengthM, at });
+    else {
+      cur.m += s.edge.lengthM;
+      if (at && (!cur.at || at < cur.at)) cur.at = at;
+    }
+  }
+  const top = [...by.entries()].sort((a, b) => b[1].m - a[1].m)[0];
+  return top ? { source: top[0], at: top[1].at } : null;
+}
+
 type Draft = Omit<StreetBand, "m"> & { raw: number };
 
 function walkBand(name: string | null, steps: BandStep[]): Draft {
@@ -116,6 +143,7 @@ function walkBand(name: string | null, steps: BandStep[]): Draft {
     steepestPct: pct,
     condition: unknown ? "Nobody has measured" : capitalise([surface, pct === null ? "slope not measured" : slopeWords(pct)].filter(Boolean).join(", ")),
     edgeIds: steps.map((s) => s.edge.id),
+    ...(unknown ? {} : { from: { slope: sourceOf(steps, (s) => (isKnown(s.edge.attrs.inclineMax) ? s.edge.attrs.inclineMax : s.edge.attrs.incline)), surface: sourceOf(steps, (s) => s.edge.attrs.surface) } }),
   };
 }
 

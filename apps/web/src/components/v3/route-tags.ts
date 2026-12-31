@@ -16,7 +16,7 @@ import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
 import { halfway, lineBoxes, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
 import type { StreetBand } from "@/lib/street-bands";
-import { easeOut, stoneTarget } from "./route-moment";
+import { easeOut, stoneTarget } from "./stone-place";
 import styles from "./route-tags.module.css";
 
 export interface RouteTagsInput {

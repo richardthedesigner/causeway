@@ -36,17 +36,17 @@ export function AtAGlance({ facts }: { facts: Fact[] }) {
       <h3 id="glance-h" className="m-0 font-mono text-xs tracking-[0.08em] text-muted uppercase">
         At a glance
       </h3>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-2 p-0">
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-2 p-0 v3:grid-cols-1 v3:gap-0 v3:border-t v3:border-line">
         {facts.map((f) => (
           <li key={f.target} className="min-w-0">
             <button
               type="button"
               onClick={() => jumpTo(f.target)}
-              className="flex h-full min-h-14 w-full min-w-0 items-start gap-2 rounded-2xl border border-line bg-surface-2 p-3 text-left hover:border-ink"
+              className="flex h-full min-h-14 w-full min-w-0 items-start gap-2 rounded-2xl border border-line bg-surface-2 p-3 text-left hover:border-ink v3:min-h-12 v3:items-center v3:rounded-none v3:border-0 v3:border-b v3:bg-transparent v3:px-1 v3:py-2"
             >
-              <span className="mt-0.5 shrink-0">{f.icon}</span>
-              <span className="grid min-w-0 leading-snug [overflow-wrap:anywhere]">
-                <span className="text-sm text-muted">{f.label}</span>
+              <span className="mt-0.5 shrink-0 v3:mt-0">{f.icon}</span>
+              <span className="grid min-w-0 leading-snug [overflow-wrap:anywhere] v3:flex v3:flex-1 v3:flex-wrap v3:justify-between v3:gap-x-3">
+                <span className="text-sm text-muted v3:text-base v3:text-ink">{f.label}</span>
                 <span className="font-bold">{f.value}</span>
                 <span className="sr-only">. Show details</span>
               </span>
@@ -77,9 +77,9 @@ export function Section({ id, title, icon, aside, children }: { id: string; titl
 /** A folded section, for detail most people won't need every time. */
 export function More({ id, title, aside, icon, children }: { id?: string; title: string; aside?: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <details id={id} className="group scroll-mt-4 rounded-2xl border border-line">
+    <details id={id} className="group scroll-mt-4 rounded-2xl border border-line v3:-mt-2 v3:rounded-none v3:border-0 v3:border-b">
       {/* The summary wraps under large text: the count and arrow drop below the title (STAB-12). */}
-      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 px-4 py-1">
+      <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center justify-between gap-x-3 px-4 py-1 v3:px-1">
         <span className="flex min-w-0 items-center gap-2 font-bold [overflow-wrap:anywhere]">
           {icon}
           {title}
@@ -89,7 +89,7 @@ export function More({ id, title, aside, icon, children }: { id?: string; title:
           <ChevronDown aria-hidden className="size-5 shrink-0 transition-transform group-open:rotate-180" />
         </span>
       </summary>
-      <div className="grid grid-cols-1 gap-3 px-4 pb-4 [overflow-wrap:break-word]">{children}</div>
+      <div className="grid grid-cols-1 gap-3 px-4 pb-4 v3:px-1 [overflow-wrap:break-word]">{children}</div>
     </details>
   );
 }

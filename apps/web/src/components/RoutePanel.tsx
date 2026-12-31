@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
+import { ArrowUpDown, CircleAlert, CircleCheck, CircleHelp, CircleX, Copy, Database, DoorOpen, Info, ListChecks, ListOrdered, MapPin, MessageSquarePlus, Mountain, Share2, Snowflake, Toilet, Trees, Undo2 } from "lucide-react";
 import { entranceRef, notesForEntrance, notesForPlace, notesForStretch, type UserNote } from "@causeway/graph";
 import { distanceUnit, formatDistance, type DistanceUnit, type Profile } from "@causeway/profile";
 import dynamic from "next/dynamic";
@@ -36,8 +36,7 @@ import { designV3 } from "@/lib/design-flag";
 import { canShare, share } from "@/lib/native";
 
 // Design v3 (FEAT-68): fetched only once the flag is known to be on, so with it off no v3 code, face or stone is asked for.
-const RouteUnfold = dynamic(() => import("@/components/v3/RouteUnfold").then((m) => m.RouteUnfold), { ssr: false });
-const RouteBands = dynamic(() => import("@/components/v3/RouteUnfold").then((m) => m.RouteBands), { ssr: false });
+const RouteWay = dynamic(() => import("@/components/v3/RouteWay").then((m) => m.RouteWay), { ssr: false });
 
 interface Props {
   /** A link that opens this journey on someone else's phone, planned for their own device (WIN-04). Never the profile. */
@@ -93,6 +92,8 @@ interface Props {
   /** Save the destination as home, work or a name (FEAT-04). */
   save?: React.ReactNode;
   onStart: () => void;
+  /** Design v3: back to the search. */
+  onBack: () => void;
   /** Notes on this device (separate from the graph), this device's author id, and the graph build the route came from. */
   notes: UserNote[];
   author: string;
@@ -112,8 +113,6 @@ interface Props {
   onGoClosest: (p: Place) => void;
   /** Phones: Start sits in a bar pinned to the bottom of the screen, in reach at any sheet height. */
   pinActions?: boolean;
-  /** Open the sheet to 94% (design v3: the moment and the unfolded way). */
-  onSheetFull?: () => void;
   /** Drop the sheet to half so the map shows a stretch (On the street). */
   onSheetHalf?: () => void;
 }
@@ -125,7 +124,7 @@ const meta = (r: PlannedRoute, unit: DistanceUnit) => {
   // With a train in the middle, the distance that matters is the bit you push, wheel or walk.
   const d = s.rides.length ? s.walkM : s.distanceM;
   const steep = s.worstInclinePct === null ? "slope not known" : `max ${Math.abs(s.worstInclinePct)}%`;
-  return `${formatDistance(d, unit)} · ${steep}`;
+  return `${formatDistance(d, unit)} / ${steep}`;
 };
 
 /** What else is on the way, in a few words: rides, lifts, steps, setts. */
@@ -156,11 +155,11 @@ export function RoutePanel(props: Props) {
   useEffect(() => {
     if (ready && parseFloat(getComputedStyle(document.documentElement).fontSize) >= 20) card.current?.scrollIntoView({ block: "start" });
   }, [ready, to.id]);
-  // Design v3 (FEAT-68): read after mount, as the export never knows it (design-flag.ts). Phones (`pinActions`) get the
-  // moment and the unfolded way in place of the route card; the docked panel keeps its card, with the bands in it.
+  // Design v3 (D-093): read after mount, as the export never knows it (design-flag.ts). Its result replaces the route card,
+  // on phones and in the docked panel alike.
   const [v3, setV3] = useState(false);
   useEffect(() => setV3(designV3()), []);
-  const v3Route = v3 && !!props.pinActions && !props.locating && (result?.status === "none" || (result?.status === "ok" && !!sel));
+  const v3Route = v3 && !props.locating && (result?.status === "none" || (result?.status === "ok" && !!sel));
   const { notes, author, builtAt } = props;
   const stretches = sel?.stretches ?? [];
   const unknownNames = new Set(sel?.unknowns.map((u) => u.name) ?? []);
@@ -215,7 +214,7 @@ export function RoutePanel(props: Props) {
   // The key facts at a glance (FEAT-23): each tile opens its section below. Word and icon say it; colour only adds.
   const fitting = entrances.filter((e) => e.verdict.passable === "yes").length;
   const worst = sel?.summary.worstInclinePct ?? null;
-  const hillsAside = !sel ? "" : [worst === null ? "Steepest not known" : `Steepest ${Math.abs(worst)}%`, sel.summary.ascentM >= 1 ? `${Math.round(sel.summary.ascentM)} m up` : null].filter(Boolean).join(" · ");
+  const hillsAside = !sel ? "" : [worst === null ? "Steepest not known" : `Steepest ${Math.abs(worst)}%`, sel.summary.ascentM >= 1 ? `${Math.round(sel.summary.ascentM)} m up` : null].filter(Boolean).join(" / ");
   const urgent = onRouteItems.find((i) => i.group === "blocked") ? "blocked" : onRouteItems.find((i) => i.group === "slower") ? "slower" : null;
   const facts: Fact[] = !sel
     ? []
@@ -248,7 +247,7 @@ export function RoutePanel(props: Props) {
   return (
     <div className="grid grid-cols-1 gap-[min(0.75rem,12px)] [&>*]:min-w-0">
       {v3Route && result ? (
-        <RouteUnfold
+        <RouteWay
           result={result}
           route={result.status === "ok" ? (sel ?? null) : result.closest}
           to={to.name}
@@ -258,8 +257,9 @@ export function RoutePanel(props: Props) {
           toId={to.id}
           planning={planning}
           onStart={props.onStart}
-          onSheetFull={props.onSheetFull}
-          onSheetHalf={props.onSheetHalf}
+          onBack={props.onBack}
+          pinned={!!props.pinActions}
+          onSheetHalf={props.pinActions ? props.onSheetHalf : undefined}
           when={props.when}
           arrive={result.status === "ok" && sel ? (timed ? timed.head : `Arrive about ${ukTime(new Date(departure({ leaveAt: conditions.leaveAt ?? null }).getTime() + sel.summary.minutes * 60_000))}`) : null}
           onReportWhatsThere={props.onReportWhatsThere}
@@ -280,7 +280,7 @@ export function RoutePanel(props: Props) {
                 ) : null}
                 {/* The best route's headline says what it goes round, as the note does; another way's trade-off says why it's there. */}
                 {why && sel.id !== result.routes[0]?.id ? <p className="m-0">{why}</p> : null}
-                {extras(sel, unit).length ? <p className="m-0 text-sm text-muted">{extras(sel, unit).join(" · ")}</p> : null}
+                {extras(sel, unit).length ? <p className="m-0 text-sm text-muted">{extras(sel, unit).join(" / ")}</p> : null}
                 {result.door ? (
                   <p className="m-0 flex items-start gap-1.5 text-sm">
                     <DoorOpen aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -393,12 +393,12 @@ export function RoutePanel(props: Props) {
               </p>
             ) : null}
             <ArrivalHours hours={to.hours} minutes={sel.summary.minutes} leave={conditions.leaveAt ?? null} />
-            {v3 ? <RouteBands result={result} route={sel} unit={unit} /> : <RouteStrip strip={sel.strip} unit={unit} />}
+            <RouteStrip strip={sel.strip} unit={unit} />
             {props.compare && props.compare.label !== props.forLabel ? (
               <p className={cn("m-0 font-bold", props.compare.minutes === null || Math.round(sel.summary.minutes) < props.compare.minutes ? "text-ok" : "text-ink")}>{compareLine(Math.round(sel.summary.minutes), props.compare)}</p>
             ) : null}
             {why ? <p className="m-0">{why}</p> : null}
-            {extras(sel, unit).length ? <p className="m-0 -mt-1 text-sm text-muted">{extras(sel, unit).join(" · ")}</p> : null}
+            {extras(sel, unit).length ? <p className="m-0 -mt-1 text-sm text-muted">{extras(sel, unit).join(" / ")}</p> : null}
             {result.door ? (
               <p className="m-0 flex items-start gap-1.5 text-sm">
                 <DoorOpen aria-hidden className="mt-0.5 size-4 shrink-0" />
@@ -608,7 +608,7 @@ export function RoutePanel(props: Props) {
               <PeopleSay notes={routeNotes} all={notes} author={author} onDelete={props.onDeleteNote} onFlag={props.onFlagNote} title="Notes from people on this route" hint="Their own experience, not checked by us. Notes nudge your routes but never rule a street in or out." />
             </More>
 
-            <More title="Where this comes from">
+            <More title="Where this comes from" icon={<Database aria-hidden className="size-5" />}>
               <ul className="m-0 grid list-none gap-1 p-0 text-sm text-muted">
                 <li>
                   Ground: {conditions.summary}. {conditions.source}.
@@ -659,6 +659,8 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
   const dist = (m: number) => formatDistance(m, unit);
   const named = b.slice(0, 2).map((x) => `${x.detail} on ${x.name}`);
   const cl = result.closest;
+  // Boxed cards today; rows with a rule between them in design v3.
+  const option = cn("grid gap-1 text-left", v3 ? "border-t border-line py-3" : "rounded-2xl border-2 border-line p-4 hover:border-ink");
   return (
     <section aria-live="polite" aria-labelledby={v3 ? "nofit-what" : "nofit-h"} className="grid gap-3">
       {/* Design v3: the word, the flag and the sentence above already say it doesn't fit; what's in the way stays. */}
@@ -691,7 +693,7 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
       <h3 id={v3 ? "nofit-what" : undefined} className={v3 ? "m-0 font-[family-name:var(--font-display)] text-lg font-bold" : "m-0 font-mono text-xs tracking-[0.08em] text-muted uppercase"}>What you can do</h3>
       {onUseForTrip
         ? alternatives.map((a) => (
-            <button key={a.id} type="button" onClick={() => onUseForTrip(a.id)} className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink">
+            <button key={a.id} type="button" onClick={() => onUseForTrip(a.id)} className={option}>
               <span className="font-bold">
                 {a.label} can do this one: {a.minutes} min
               </span>
@@ -704,7 +706,7 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
         <button
           type="button"
           onClick={() => onGoClosest({ id: `closest:${cl.end[0].toFixed(5)},${cl.end[1].toFixed(5)}`, name: `${cl.name}, near ${to.name}`, kind: `As close as you can get: ${dist(cl.leftM)} short`, lon: cl.end[0], lat: cl.end[1] })}
-          className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink"
+          className={option}
         >
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-bold">Get as close as you can</span>
@@ -718,7 +720,7 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
         </button>
       ) : null}
       {result.relax ? (
-        <button type="button" onClick={() => onAllowOnce(result.relax!.patch, result.relax!.what)} className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink">
+        <button type="button" onClick={() => onAllowOnce(result.relax!.patch, result.relax!.what)} className={option}>
           <span className="font-bold">I&apos;ll manage {result.relax.what.join(" and ")} today</span>
           <span className="text-sm text-muted">
             Plans with {result.relax.what.join(" and ")} allowed, for this journey only (about {result.relax.minutes} min). Your saved limits stay the same.
@@ -727,7 +729,7 @@ function NoFit({ unit, result, to, from, taxiRanks, leaveAt, forLabel, alternati
         </button>
       ) : null}
       {taxiRanks ? <TaxiFallback url={taxiRanks} from={[from.lon, from.lat]} leaveAt={leaveAt} unit={unit} /> : null}
-      <button type="button" onClick={onOpenMode} className="grid gap-1 rounded-2xl border-2 border-line p-4 text-left hover:border-ink">
+      <button type="button" onClick={onOpenMode} className={option}>
         <span className="font-bold">Check your limits</span>
         <span className="text-sm text-muted">If they&apos;re stricter than you need, a change here applies to every route.</span>
       </button>

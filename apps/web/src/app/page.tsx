@@ -18,11 +18,8 @@ import { PlaceIcon, PlaceSearch } from "@/components/PlaceSearch";
 import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
 import { TripSettings, WhenPicker } from "@/components/TripSettings";
-import { TripSummary } from "@/components/v3/TripSummary";
-import { designV3, designV3Direction, type V3Direction } from "@/lib/design-flag";
-import { DirPlaceRow, DirTripHead } from "@/components/v3/Directions";
-import { leaveLabel } from "@/lib/leave";
-import { GROUND } from "@/components/MapChrome";
+import { designV3 } from "@/lib/design-flag";
+import { PlaceRow } from "@/components/v3/PlaceRow";
 import { MyDataSheet } from "@/components/MyDataSheet";
 import { OfflineCard } from "@/components/OfflineCard";
 import { useInstall } from "@/lib/install";
@@ -94,14 +91,6 @@ export default function Home() {
   // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
   const [v3, setV3] = useState(false);
   useEffect(() => setV3(designV3()), []);
-  // The bolder directions under exploration (FEAT-88): ?v3&v3dir=line|signal|street.
-  const [dir, setDir] = useState<V3Direction | null>(null);
-  useEffect(() => {
-    const d = designV3Direction();
-    setDir(d);
-    if (d) document.documentElement.dataset.v3dir = d;
-  }, []);
-  const [tripOpen, setTripOpen] = useState(false);
   const online = useOnline();
   // Opening hours everywhere follow this city's bank holidays; set before anything below reads them (idempotent).
   setBankHolidays(city.holidays);
@@ -307,12 +296,16 @@ export default function Home() {
   // A refresh that changes nothing for the route doesn't re-plan: only a different alert, or the river crossing its line (D-066).
   const alertKey = JSON.stringify(planner.healthAlert.state === "ok" ? planner.healthAlert.alert : null);
   const riverKey = riverHigh(planner.area.river);
+  // A note or report made on the way (or on arrival) must not re-plan the journey you're on: that would start the
+  // navigation again. It counts once the journey ends.
+  const planNotes = useHeld(cityNotes, navigating);
+  const planReports = useHeld(community.reports, navigating);
   // Re-plan whenever the journey, the person or the ground changes.
   useEffect(() => {
     if (!planner.ready || !to || !startKnown) return;
-    planner.plan(from, to, routeProfile, conditions, cityNotes, community.reports);
+    planner.plan(from, to, routeProfile, conditions, planNotes, planReports);
     setSelected(null);
-  }, [planner.ready, startKnown, from, to, routeProfile, conditions, planner.lifts, alertKey, riverKey, cityNotes, community.reports]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [planner.ready, startKnown, from, to, routeProfile, conditions, planner.lifts, alertKey, riverKey, planNotes, planReports]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Nothing fits for this device: would another saved device get there?
   const others = devices.devices.filter((d) => d.id !== routeDevice.id);
@@ -533,7 +526,8 @@ export default function Home() {
       onEdit={() => setModeOpen(true)}
       onAdd={() => setSetup("add")}
       onSetup={devices.fresh ? () => setSetup("first") : undefined}
-      tip={tip}
+      // On the home sheet only: on a route it would cover the destination and the time.
+      tip={tip && view === "home"}
       onTipSeen={() => {
         setTipShown(false);
         setTip("seen");
@@ -562,41 +556,19 @@ export default function Home() {
       </CommandItem>
     );
   };
-  // Design v3 (FEAT-78): a saved place is a verdict card. The fill is the verdict's, with its word and icon in the pill, so
-  // it never rests on colour. Not checked yet: a plain card.
-  const dirRow = (p: Place, title: string, sub: string, value: string) => (
-    <CommandItem key={value} value={value} onSelect={() => goTo(p)} data-dir-place="">
-      <DirPlaceRow dir={dir!} title={title} sub={sub} check={planner.checks[p.id]} />
+  // Design v3: a place's verdict from here comes first, as a plate (D-093).
+  const v3Row = (p: Place, title: string, sub: string, value: string) => (
+    <CommandItem key={value} value={value} onSelect={() => goTo(p)} className="py-2.5">
+      <PlaceRow title={title} sub={sub} check={planner.checks[p.id]} />
     </CommandItem>
   );
-  const savedCard = (sp: SavedPlace) => {
-    if (dir) return dirRow(sp.place, sp.label, sp.place.name === sp.label ? "Saved place" : sp.place.name, `saved:${sp.place.id}`);
-    const c = planner.checks[sp.place.id];
-    const fill = c ? (c.verdict === "passable" ? "bg-[var(--ok-fill)]" : c.verdict === "passable-with-unknowns" ? "bg-[var(--caution-fill)]" : "bg-[var(--stop-fill)]") : "";
-    return (
-      <CommandItem key={`saved:${sp.place.id}`} value={`saved:${sp.place.id}`} onSelect={() => goTo(sp.place)} className="group block p-0 data-[selected=true]:bg-transparent">
-        <span className={cn("grid gap-1 rounded-[var(--band-radius)] px-4 py-3 [overflow-wrap:anywhere] group-data-[selected=true]:outline-3 group-data-[selected=true]:outline-offset-2 group-data-[selected=true]:outline-ink", c ? `${fill} text-[var(--fill-ink)]` : "border-2 border-ink bg-surface")}>
-          <span className="flex items-start gap-2">
-            <span className="v3-display min-w-0 flex-1 text-lg font-bold">{sp.label}</span>
-            {c ? <VerdictPill v={c.verdict} variant="ink" /> : null}
-          </span>
-          {c?.minutes != null ? (
-            <span className="v3-display text-4xl leading-none font-extrabold tabular">
-              {c.minutes}
-              <span className="text-xl"> min</span>
-            </span>
-          ) : null}
-          <span className="text-sm">{sp.place.name === sp.label ? "Saved place" : sp.place.name}</span>
-        </span>
-      </CommandItem>
-    );
-  };
+  const row = v3 ? v3Row : placeRow;
   const groupHeading = (t: string) => <span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">{t}</span>;
   const recentItems = (
     <>
-      {saved.length ? <CommandGroup heading={groupHeading("Saved")}>{saved.map((s) => (v3 ? savedCard(s) : placeRow(s.place, s.label, s.place.name, `saved:${s.place.id}`)))}</CommandGroup> : null}
+      {saved.length ? <CommandGroup heading={groupHeading("Saved")}>{saved.map((s) => row(s.place, s.label, v3 && s.place.name === s.label ? "Saved place" : s.place.name, `saved:${s.place.id}`))}</CommandGroup> : null}
       {recentOnly.length ? (
-        <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => (dir ? dirRow : placeRow)(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
+        <CommandGroup heading={groupHeading("Recent")}>{recentOnly.map((p) => row(p, p.name, p.kind, `recent:${p.id}`))}</CommandGroup>
       ) : null}
       {planner.ready && !(v3 && (recents.length || saved.length)) ? (
         <CommandGroup heading={<span className="block px-3 pt-2 pb-1 font-mono text-xs tracking-[0.08em] text-muted uppercase">Places in {city.name}</span>}>
@@ -627,10 +599,11 @@ export default function Home() {
   const body = (
     <div
       data-route-panel
+      tabIndex={-1}
       onFocusCapture={(e) => {
         if (snap !== SNAP.full && (e.target as HTMLElement).matches?.(":focus-visible")) setSnap(SNAP.full);
       }}
-      className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-[calc(1.5rem+6dvh+env(safe-area-inset-bottom,0px))] [scroll-padding-bottom:calc(1rem+6dvh)] md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:[scroll-padding-bottom:1rem]">
+      className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 outline-none pb-[calc(1.5rem+6dvh+env(safe-area-inset-bottom,0px))] [scroll-padding-bottom:calc(1rem+6dvh)] md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:[scroll-padding-bottom:1rem]">
       {!online ? <NoSignal city={city.name} /> : null}
       {planner.restarted === "restarting" || planner.restarted === "restarted" ? (
         <p role="status" className="mb-3 rounded-2xl border-2 border-caution bg-caution-soft p-3">
@@ -714,19 +687,7 @@ export default function Home() {
           Loading {city.name}…
         </p>
       ) : view === "home" ? (
-        <div className="grid gap-3 [&>*]:min-w-0" data-dir-home={dir ?? undefined}>
-          {dir === "line" || dir === "signal" ? (
-            <DirTripHead
-              dir={dir}
-              headingId="trip-h"
-              controls="trip-settings"
-              open={tripOpen}
-              onToggle={() => setTripOpen((o) => !o)}
-              deviceLabel={deviceLabel(routeDevice)}
-              leave={leaveLabel(leaveAt)}
-              ground={GROUND[ground].long}
-            />
-          ) : null}
+        <div className="grid gap-3 [&>*]:min-w-0" data-v3-home={v3 || undefined}>
           {devices.fresh && !v3 ? <p className="m-0 rounded-2xl bg-surface-2 px-4 py-3 text-sm">Tell us how you get around and we&apos;ll plan routes you can actually do.</p> : null}
           <PlaceSearch
             key={`${city.id}-to`}
@@ -746,38 +707,6 @@ export default function Home() {
           />
           {v3 ? (
             <>
-              {dir ? null : <TripSummary
-                headingId="trip-h"
-                controls="trip-settings"
-                open={tripOpen}
-                onToggle={() => setTripOpen((o) => !o)}
-                deviceLabel={deviceLabel(routeDevice)}
-                leaveAt={leaveAt}
-                arriveBy={arriveBy}
-                ground={ground}
-                buses={profile.buses !== false}
-                toiletEvery={profile.maxToiletIntervalM}
-                unit={distanceUnit(profile)}
-              />}
-              <div id="trip-settings" hidden={!tripOpen}>
-                <TripSettings
-                  labelledBy="trip-h"
-                  deviceLabel={deviceLabel(routeDevice)}
-                  onDevice={() => setModeOpen(true)}
-                  ground={ground}
-                  groundNote={`${conditions.summary}. ${conditions.source}.`}
-                  onGround={(g) => setConditions(PRESET_CONDITIONS[g])}
-                  buses={profile.buses !== false}
-                  onBuses={(v) => updateProfile({ ...profile, buses: v })}
-                  toiletEvery={profile.maxToiletIntervalM}
-                  unit={distanceUnit(profile)}
-                  onToilets={() => setModeOpen(true)}
-                  leaveAt={leaveAt}
-                  onLeave={leaveAtTime}
-                  arriveBy={arriveBy}
-                  onArrive={arriveAtTime}
-                />
-              </div>
               <Button onClick={() => startAdd()} className="justify-self-start">
                 <MapPinPlus aria-hidden className="size-5" /> Report good or bad access
               </Button>
@@ -901,6 +830,12 @@ export default function Home() {
             )
           }
           onStart={() => setNavigating(true)}
+          onBack={() => {
+            setView("home");
+            open(SNAP.half);
+            // The button that was pressed is gone, so focus goes to the sheet it came from.
+            requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-route-panel]")?.focus({ preventScroll: true }));
+          }}
           notes={cityNotes}
           author={shared.author}
           onFlagNote={shared.sharing === "off" ? undefined : shared.flag}
@@ -912,7 +847,6 @@ export default function Home() {
           onAllowOnce={(patch, what) => setOnce({ patch, what })}
           onUndoOnce={() => setOnce(null)}
           pinActions={!wide && !navigating}
-          onSheetFull={() => setSnap(SNAP.full)}
           onSheetHalf={() => open(SNAP.half)}
           onGoClosest={(p) => {
             setTo(p);
@@ -1137,6 +1071,13 @@ function startProblem(why: Exclude<Start, "ask" | "locating" | "here" | "chosen"
     case "unsupported":
       return "This browser can't share where you are.";
   }
+}
+
+/** A value that holds still while `held`, and catches up after. */
+function useHeld<T>(value: T, held: boolean): T {
+  const [kept, setKept] = useState(value);
+  if (!held && kept !== value) setKept(value);
+  return held ? kept : value;
 }
 
 function useWide() {
