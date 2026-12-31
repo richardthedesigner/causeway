@@ -9,6 +9,11 @@ DATA-57, DATA-59, PR #156. D-124.
 - **Every postcode in search**, from OS Code-Point Open. Glasgow 1,211 to 3,396; other cities at their next refresh. House numbers still only where OSM has them: no open UK address points exist.
 - **Subway frequency**: 15 trains an hour at peak and 10 midday, as SPT says, not 30 and 20. Each timetable trip ran one and a half laps.
 - **Repeated bus runs counted once**: Glasgow's X19 had 156.
+## 2026-12-31 (the router starts before the page hydrates)
+
+SPEED-27, PR #158. [Numbers](perf/2026-12-31-speed-27.md).
+- **`lib/prestart-worker.ts`** creates the router worker as the page's script runs, for the city the page will open, and the planner adopts it with any messages it already sent. Edinburgh repeat visit: "Where to?" 1.70 to 1.34 s.
+- A saved city that isn't the first no longer loads twice on opening.
 
 ## 2026-12-17 (next data sources: profile, lamps, help points, Subway)
 
