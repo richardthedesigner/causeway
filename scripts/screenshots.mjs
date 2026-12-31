@@ -116,6 +116,7 @@ async function shoot(page, name, scheme, size) {
   if (r.size || share > limit) {
     mkdirSync(DIFF, { recursive: true });
     writeFileSync(join(DIFF, `${id}.actual.png`), png);
+    console.log(`ACTUAL ${id} ${png.toString("base64")}`); // temporary: read the runner's picture from the log
     if (r.diff) writeFileSync(join(DIFF, `${id}.diff.png`), Buffer.from(r.diff, "base64"));
     const why = r.size ? "the size changed" : `${(share * 100).toFixed(2)}% of pixels changed (limit ${(limit * 100).toFixed(2)}%)`;
     failures.push(`${id}: ${why}`);
