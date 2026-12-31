@@ -20,7 +20,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { launchBrowser, serveOut, watchCsp } from "./serve-out.mjs";
+import { START, SETUP, launchBrowser, serveOut, watchCsp } from "./serve-out.mjs";
 
 const ROOT = join(import.meta.dirname, "../tests/screenshots");
 const DIFF = join(ROOT, "diff");
@@ -185,7 +185,7 @@ for (const size of SIZES) {
     await shoot(page, "whats-there", scheme, size);
     await page.keyboard.press("Escape");
 
-    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await page.getByRole("button", { name: START, exact: true }).click();
     await page.getByRole("region", { name: "Next instruction" }).waitFor();
     await shoot(page, "navigation", scheme, size);
     await page.getByRole("button", { name: "Report a problem here" }).click();
@@ -196,7 +196,7 @@ for (const size of SIZES) {
     // The device editor, through first-visit setup.
     page = await open(scheme, size);
     await page.getByRole("button", { name: "Set up how you get around" }).first().click();
-    await page.getByRole("dialog", { name: "What do you use?" }).waitFor();
+    await page.getByRole("dialog", { name: SETUP }).waitFor();
     await shoot(page, "setup", scheme, size);
     await page.getByRole("radio", { name: /Powerchair, lightweight/ }).click();
     await page.getByRole("button", { name: "Next" }).click();

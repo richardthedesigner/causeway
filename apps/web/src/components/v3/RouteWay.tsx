@@ -13,7 +13,8 @@ import type { StreetBand } from "@/lib/street-bands";
 import { unknownFor } from "@/lib/street-way";
 import { cn } from "@/lib/utils";
 import { bandDistance } from "./band-distance";
-import { Stone, type StoneState } from "./Stone";
+import { Stone } from "./Stone";
+import type { StoneState } from "./stone-image";
 import { journeyKey, stoneTarget } from "./stone-place";
 import styles from "./routeway.module.css";
 

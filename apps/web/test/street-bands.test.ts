@@ -34,6 +34,29 @@ const bus = (route: string, from: string, to: string, hops: number[]): BandStep[
 const bands = (steps: BandStep[], blocker?: { name: string; detail: string }) => streetBands({ steps }, blocker);
 const walked = (bs: StreetBand[]) => bs.filter((b) => b.state !== "ride").reduce((t, b) => t + b.m, 0);
 
+describe("street bands: who measured it (FEAT-99)", () => {
+  const dated = (m: number, source: "osm" | "council", observedAt: string | null) => {
+    const s = step("Marchmont Road", m);
+    return { ...s, edge: { ...s.edge, attrs: { ...s.edge.attrs, surface: { ...s.edge.attrs.surface, source, observedAt } } } } as BandStep;
+  };
+
+  it("names the source behind most of the metres, with its oldest date", () => {
+    const [b] = bands([dated(60, "osm", "2025-01-01"), dated(50, "osm", "2021-02-01"), dated(90, "council", "2020-01-01")]);
+    expect(b!.from!.surface).toEqual({ source: "osm", at: "2021-02-01" });
+  });
+
+  it("claims nothing for an unmeasured stretch or a ride", () => {
+    expect(bands([step("Marchmont Road", 100, { unknown: true })])[0]!.from).toBeUndefined();
+    expect(bands(bus("23", "Viewforth", "Tollcross", [300])).find((b) => b.state === "ride")!.from).toBeUndefined();
+  });
+
+  it("a surface nobody mapped has no source", () => {
+    const s = step("Marchmont Road", 100);
+    s.edge.attrs.surface = attr(null) as never;
+    expect(bands([s])[0]!.from!.surface).toBeNull();
+  });
+});
+
 describe("street bands: grouping", () => {
   it("groups consecutive steps by street, in travel order, with their edges", () => {
     const steps = [step("Marchmont Road", 100), step("Marchmont Road", 104), step("Melville Drive", 50), step("Marchmont Road", 20)];

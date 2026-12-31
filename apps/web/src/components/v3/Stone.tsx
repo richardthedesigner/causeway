@@ -1,9 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { stoneImage, type StoneState } from "./stone-image";
 import styles from "./stone.module.css";
-
-export type StoneState = "fits" | "unsure" | "nope" | "fog";
 
 /** The renders are 676 by 550 (docs/ux/v3/stone/). */
 const RATIO = 550 / 676;
@@ -11,11 +10,9 @@ const RATIO = 550 / 676;
 const SWAP_MS = 260;
 
 function Img({ state, size, className }: { state: StoneState; size: number; className?: string }) {
-  // Relative, like every other file the app fetches, so it also works where the app is not at the root.
-  const src = (x: 2 | 3) => `stone/stone-${state}@${x}x.webp`;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img alt="" role="presentation" draggable={false} decoding="async" className={className} width={size} height={Math.round(size * RATIO)} src={src(2)} srcSet={`${src(2)} 451w, ${src(3)} 676w`} sizes={`${size}px`} />
+    <img alt="" role="presentation" draggable={false} decoding="async" className={className} width={size} height={Math.round(size * RATIO)} {...stoneImage(state, size)} />
   );
 }
 

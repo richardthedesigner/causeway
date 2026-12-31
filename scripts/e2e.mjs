@@ -31,7 +31,7 @@
  * to keep a screenshot of the trip journey when it fails.
  */
 import { readFileSync } from "node:fs";
-import { HERE, hereIn, launchBrowser, serveOut, watchCsp, watchPosition } from "./serve-out.mjs";
+import { START, SETUP, ADD_REPORT, saysBad, SAVE_REPORT, REPORT_SAVED, V3, HERE, hereIn, launchBrowser, serveOut, watchCsp, watchPosition } from "./serve-out.mjs";
 
 const JOURNEYS = [
   { city: "edinburgh", start: "Causewayside", to: "Hamilton Place" },
@@ -112,21 +112,22 @@ for (const j of JOURNEYS) {
       if (!from.includes(j.start)) throw new Error(`${from.replace(/\s+/g, " ").trim()}`);
     });
     await step("start navigating", async () => {
-      await page.getByRole("button", { name: "Start", exact: true }).click();
-      await page.getByRole("region", { name: "Next instruction" }).waitFor();
-      await page.getByRole("button", { name: "End", exact: true }).waitFor();
+      await page.getByRole("button", { name: START, exact: true }).click();
+      // With the ticks batched, a short walk can be over before the first look.
+      await page.getByRole("region", { name: /^(Next instruction|Arrived)$/ }).waitFor();
+      await page.getByRole("button", { name: /^(End|Done)$/ }).waitFor();
     });
     await step("arrive", async () => {
       const began = Date.now();
-      const arrived = page.getByRole("region", { name: "Next instruction" }).getByText(/arrived/);
+      const arrived = page.getByRole("region", { name: /^(Next instruction|Arrived)$/ }).getByText(/arrived|You're there/);
       await arrived.waitFor({ timeout: Number(process.env.E2E_ARRIVE_MS ?? 120_000) }).catch(async () => {
         throw new Error(`never arrived: ${await page.getByRole("region", { name: "Next instruction" }).innerText()}`);
       });
       console.log(`       walked in ${((Date.now() - began) / 1000).toFixed(1)} s`);
     });
     await step("end", async () => {
-      await page.getByRole("button", { name: "End", exact: true }).click();
-      await page.getByRole("region", { name: "Next instruction" }).waitFor({ state: "detached" });
+      await page.getByRole("button", { name: /^(End|Done)$/ }).click();
+      await page.getByRole("region", { name: /^(Next instruction|Arrived)$/ }).waitFor({ state: "detached" });
     });
   } catch (e) {
     failures.push(`${name}: ${e.message}`);
@@ -263,7 +264,7 @@ for (const j of JOURNEYS) {
   };
   const deviceButton = () => page.getByRole("button", { name: /^Routes are for/ }).first();
   const addDevice = async (radio, name) => {
-    await page.getByRole("dialog", { name: "What do you use?" }).waitFor();
+    await page.getByRole("dialog", { name: SETUP }).waitFor();
     await page.getByRole("radio", { name: radio }).click();
     await page.getByRole("button", { name: "Next" }).click();
     await page.getByLabel("Name").fill(name);
@@ -297,9 +298,11 @@ for (const j of JOURNEYS) {
       const tip = page.getByRole("note").filter({ hasText: "to switch device" });
       await tip.waitFor({ timeout: 6_000 }).then(() => tip.getByRole("button", { name: "Got it" }).click(), () => undefined);
     });
-    await step("leave in an hour", async () => {
+    const leaveLater = () => step("leave in an hour", async () => {
       // The trip settings sit under the search box, below the half-open drawer. Focusing search opens it fully, as a person dragging it up would.
-      await page.getByPlaceholder("Where to?").focus();
+      // In design v3 it opens from the route's arrival line (D-114).
+      if (V3) await page.getByRole("button", { name: /^Arrive about/ }).click();
+      else await page.getByPlaceholder("Where to?").focus();
       const soon = page.getByRole("button", { name: "In 1 hour" });
       await soon.waitFor();
       await soon.scrollIntoViewIfNeeded();
@@ -312,12 +315,14 @@ for (const j of JOURNEYS) {
       await soon.click();
       await page.getByText(/^Routes, bus waits, opening hours, daylight and the forecast are for/).waitFor();
     });
+    if (!V3) await leaveLater();
     await step("a route for later", async () => {
       await page.getByPlaceholder("Where to?").fill("Hamilton Place");
       await page.getByRole("option").first().waitFor({ timeout: 30_000 });
       await page.getByRole("option").first().click();
       await page.getByText("Why this way?").waitFor({ timeout: 60_000 });
     });
+    if (V3) await leaveLater();
     await step("copy the route as text", async () => {
       // Drag the sheet up, as a person would, so the route's sections are in view.
       const sheet = await page.locator("[data-vaul-drawer]").boundingBox();
@@ -412,7 +417,7 @@ for (const j of JOURNEYS) {
       const first = page.getByRole("option").first();
       await first.waitFor({ timeout: 30_000 });
       const t = await first.innerText();
-      if (!/^Home\s+Hamilton Place/.test(t)) throw new Error(`first suggestion: ${t.replace(/\s+/g, " ")}`);
+      if (!/^(Fits\s+|Unsure\s+|Doesn't fit\s+|Not checked\s+)?Home\s+Hamilton Place/.test(t)) throw new Error(`first suggestion: ${t.replace(/\s+/g, " ")}`);
     });
     await step("search distances follow miles (SMALL-18)", async () => {
       // The device is still set to miles from the step above: a category search lists distances in yards or miles, never m or km.
@@ -574,12 +579,17 @@ for (const j of JOURNEYS) {
     await page.goto(server.url);
     await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
     // The limit is 10 s (LIVE_TIMEOUT_MS); allow for the build being slow to start. The start screen shows the weather line.
-    await page.getByText("Couldn't check the weather").first().waitFor({ timeout: 25_000 });
-    console.log("  ok   the weather falls back to dry, and says so");
+    const weather = async () => {
+      await page.getByText("Couldn't check the weather").first().waitFor({ timeout: 25_000 });
+      console.log("  ok   the weather falls back to dry, and says so");
+    };
+    // Design v3 says it on the route, by the ground it was worked out for.
+    if (!V3) await weather();
     await page.getByPlaceholder("Where to?").fill("Westminster Abbey");
     await page.getByRole("option").first().click();
     await page.getByText("Why this way?").waitFor({ timeout: 60_000 });
     console.log("  ok   a route, with no live feed answering");
+    if (V3) await weather();
     // With a train in the route, the line names the disruption feeds too (D-061).
     await page.getByText(/Couldn't get live lift status( or station and line disruptions)? from TfL/).first().waitFor({ timeout: 25_000 });
     console.log("  ok   the lift line says it couldn't check");
@@ -805,11 +815,12 @@ for (const j of JOURNEYS) {
     await page.getByPlaceholder("Where to?").waitFor({ timeout: 60_000 });
     await step("add a report in three taps, at your location", async () => {
       await page.getByRole("button", { name: "Add a report", exact: true }).click(); // 1
-      const sheet = page.getByRole("dialog", { name: "Add a report" });
+      const sheet = page.getByRole("dialog", { name: ADD_REPORT });
       await sheet.getByText(/^Your location/).waitFor({ timeout: 15_000 });
+      await saysBad(sheet);
       await sheet.getByRole("radio", { name: "No dropped kerb" }).click(); // 2
-      await sheet.getByRole("button", { name: "Save: No dropped kerb" }).click(); // 3
-      await sheet.getByText("Saved. Thank you.").waitFor();
+      await sheet.getByRole("button", { name: `${SAVE_REPORT}: No dropped kerb` }).click(); // 3
+      await sheet.getByText(REPORT_SAVED).waitFor();
       await sheet.getByRole("button", { name: "Done" }).click();
       await page.waitForFunction(() => document.querySelector('[aria-label^="No dropped kerb, a problem"]'), null, { timeout: 15_000 });
       const sent = posted.reports[0];
@@ -819,7 +830,7 @@ for (const j of JOURNEYS) {
     });
     await step("move the pin with the keyboard, then back to the sheet", async () => {
       await page.getByRole("button", { name: "Add a report", exact: true }).click();
-      const sheet = page.getByRole("dialog", { name: "Add a report" });
+      const sheet = page.getByRole("dialog", { name: ADD_REPORT });
       await sheet.getByText(/^Your location/).waitFor({ timeout: 15_000 });
       await sheet.getByRole("button", { name: "Move the pin" }).click();
       const pin = page.getByRole("button", { name: /^Report pin/ });

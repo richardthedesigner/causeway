@@ -83,5 +83,10 @@ describe("bandsAhead", () => {
     expect(Math.round(a[0]!.inM)).toBe(85); // the turn at 105, not the band edge at 100
     expect(Math.round(a[2]!.inM)).toBe(880); // no turn: the band edge
   });
+  it("a turn joins one band only, the nearest", () => {
+    const short = placeBands([band("A", 100), band("B", 10), band("C", 100)], 210);
+    const a = bandsAhead(short, [{ type: "turn", at: 108, short: "Turn left", text: "Turn left." }], 20);
+    expect(a.map((x) => x.join?.at ?? null)).toEqual([null, 108]);
+  });
   it("is empty on the last band", () => expect(bandsAhead(p, list, 990)).toEqual([]));
 });

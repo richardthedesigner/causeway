@@ -12,6 +12,7 @@
  * The layer is hidden from screen readers: the panel lists every band, and the
  * map's label says so. The stone is decorative and never alone (D-088).
  */
+import { stoneImage } from "./stone-image";
 import type { Map as MLMap } from "maplibre-gl";
 import { formatDistance, type DistanceUnit } from "@causeway/profile";
 import { halfway, lineBoxes, lineLength, placeTags, pointAt, stoneWalk, tagLines, tagPriority, type Box, type LonLat, type TagItem } from "@/lib/map-tags";
@@ -131,6 +132,12 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
     for (const e of document.querySelectorAll("[data-map-chrome]")) {
       const r = e.getBoundingClientRect();
       if (r.width && r.height) keep.push({ x: r.left - origin.left - 4, y: r.top - origin.top - 4, w: r.width + 8, h: r.height + 8 });
+    }
+    // Nor under a phone's sheet. Pulled up it hides most of the map, so then count from where it rests: half way.
+    const sheet = view.w < 768 ? document.querySelector("[data-vaul-drawer]")?.getBoundingClientRect() : undefined;
+    if (sheet?.height) {
+      const top = Math.max(sheet.top - origin.top, view.h * 0.5) - 6;
+      keep.push({ x: 0, y: top, w: view.w, h: Math.max(0, view.h - top) });
     }
     // The route itself: a tag beside the line points at it, never covers it (FEAT-98).
     const line = lines.flatMap((l) => lineBoxes(l.map((q) => m.project(q)), view));
@@ -266,13 +273,11 @@ export function attachRouteTags(m: MLMap): { set: (input: RouteTagsInput | null)
       const el = document.createElement("div");
       el.className = styles.stone!;
       const img = document.createElement("img");
-      const src = (x: 2 | 3) => `stone/stone-${verdict}@${x}x.webp`;
       img.alt = "";
       img.decoding = "async";
       img.draggable = false;
-      img.src = src(2);
-      img.srcset = `${src(2)} 451w, ${src(3)} 676w`;
-      img.sizes = "76px";
+      const file = stoneImage(verdict, 76);
+      Object.assign(img, { sizes: file.sizes, srcset: file.srcSet, src: file.src });
       el.append(img);
       stone = { el, at: stoneAt, band: verdict === "fits" ? "end" : `band-${target}` };
       layer.append(el);

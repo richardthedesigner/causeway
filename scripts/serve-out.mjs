@@ -51,9 +51,30 @@ export async function serveOut() {
 }
 
 /** Locally the pre-installed Chromium may not match Playwright's expected build; CI installs the right one. */
-export function launchBrowser() {
-  return chromium.launch(existsSync("/opt/pw-browsers/chromium") && !process.env.CI ? { executablePath: "/opt/pw-browsers/chromium" } : {});
+export async function launchBrowser() {
+  const browser = await chromium.launch(existsSync("/opt/pw-browsers/chromium") && !process.env.CI ? { executablePath: "/opt/pw-browsers/chromium" } : {});
+  if (process.env.DESIGN_V3 !== "1") return browser;
+  // Every page with design v3 on, as if the phone had opened `?v3` before (apps/web/src/lib/design-flag.ts).
+  const plain = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const ctx = await plain(options);
+    await ctx.addInitScript(() => localStorage.getItem("cw-design-v3") ?? localStorage.setItem("cw-design-v3", "1"));
+    return ctx;
+  };
+  return browser;
 }
+
+/** Is this run checking design v3? The words that differ between the two designs, so one journey can run in either. */
+export const V3 = process.env.DESIGN_V3 === "1";
+export const START = V3 ? "GO" : "Start";
+export const SETUP = V3 ? "How do you get around?" : "What do you use?";
+export const ADD_REPORT = V3 ? /^(Report what's here|What's in the way\?|Noted)$/ : "Add a report";
+/** In design v3 a report starts with Good or Bad (FEAT-79). */
+export const saysBad = async (sheet) => {
+  if (V3) await sheet.getByRole("button", { name: /^Bad/ }).click();
+};
+export const SAVE_REPORT = V3 ? "Send" : "Save";
+export const REPORT_SAVED = V3 ? "Noted." : "Saved. Thank you.";
 
 /** Collect Content Security Policy violations on a page, so a check can fail on them. */
 export function watchCsp(page, into) {

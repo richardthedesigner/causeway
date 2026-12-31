@@ -19,6 +19,7 @@ import { ReportSheet } from "@/components/ReportSheet";
 import { RoutePanel } from "@/components/RoutePanel";
 import { TripSettings, WhenPicker } from "@/components/TripSettings";
 import { designV3 } from "@/lib/design-flag";
+import { preloadStone } from "@/components/v3/stone-image";
 import { PlaceRow } from "@/components/v3/PlaceRow";
 import { MyDataSheet } from "@/components/MyDataSheet";
 import { OfflineCard } from "@/components/OfflineCard";
@@ -90,7 +91,13 @@ export default function Home() {
   const [dataOpen, setDataOpen] = useState(false);
   // Design v3 (FEAT-81): read after mount, as the export never knows it (design-flag.ts).
   const [v3, setV3] = useState(false);
-  useEffect(() => setV3(designV3()), []);
+  useEffect(() => {
+    if (!designV3()) return;
+    setV3(true);
+    // The route screen and the stones come with the start screen, so a first route still opens after the signal goes (SMALL-06).
+    void import("@/components/v3/RouteWay").catch(() => undefined);
+    for (const state of ["fits", "unsure", "nope"] as const) preloadStone(state);
+  }, []);
   const online = useOnline();
   // Opening hours everywhere follow this city's bank holidays; set before anything below reads them (idempotent).
   setBankHolidays(city.holidays);

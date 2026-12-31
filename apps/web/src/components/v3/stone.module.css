@@ -14,10 +14,10 @@
   height: 100%;
 }
 
-/* Idle bob: 3.2 s, 8 px, 1.5 degrees. Only when motion is allowed. */
+/* One bob: 3.2 s, 8 px, 1.5 degrees. Only when motion is allowed, and never on a loop (WCAG 2.2.2). */
 @media (prefers-reduced-motion: no-preference) {
   .bob {
-    animation: stone-bob 3.2s ease-in-out infinite;
+    animation: stone-bob 3.2s ease-in-out 1;
   }
 }
 @keyframes stone-bob {

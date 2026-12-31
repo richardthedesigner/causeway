@@ -330,11 +330,11 @@ export function RoutePanel(props: Props) {
       {props.who}
       {props.onGround ? (
         <div className="-mt-1 flex flex-wrap items-center justify-between gap-2 px-1">
-          <span className="text-sm text-muted">Worked out for {groundWord(conditions)}.</span>
+          <span className="text-sm text-muted">{/^Couldn't check/.test(conditions.summary) ? "Couldn't check the weather, so this is worked out" : "Worked out"} for {groundWord(conditions)}.</span>
           <GroundPicker ground={conditions.ice ? "ice" : conditions.wet ? "wet" : "dry"} onGround={props.onGround} className="[&>button]:min-h-[min(2.75rem,44px)] [&>button]:px-[min(0.75rem,12px)]" />
         </div>
       ) : (
-        <p className="m-0 -mt-1 px-1 text-sm text-muted">Worked out for {groundWord(conditions)}.</p>
+        <p className="m-0 -mt-1 px-1 text-sm text-muted">{/^Couldn't check/.test(conditions.summary) ? "Couldn't check the weather, so this is worked out" : "Worked out"} for {groundWord(conditions)}.</p>
       )}
 
       {props.save}

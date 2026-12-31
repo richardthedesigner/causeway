@@ -372,11 +372,13 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
     tagsLayer.current?.light(band ? r!.streetBands!.indexOf(band) : null);
     if (coords.length < 2) return;
     const wide = window.innerWidth >= 768;
-    const pad = wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 30, right: 70 };
+    const pad = wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 72 };
     const c = m.getContainer();
     const seen = coords.every(([lon, lat]) => {
       const p = m.project([lon, lat]);
-      return p.x >= pad.left && p.x <= c.clientWidth - pad.right && p.y >= pad.top && p.y <= c.clientHeight - pad.bottom;
+      // A little give: the route was framed to exactly these edges, and its own ends must count as seen.
+      const give = 8;
+      return p.x >= pad.left - give && p.x <= c.clientWidth - pad.right + give && p.y >= pad.top - give && p.y <= c.clientHeight - pad.bottom + give;
     });
     if (seen) return;
     const b = coords.reduce((bb, x) => bb.extend(x), new maplibregl.LngLatBounds(coords[0], coords[0]));
@@ -535,13 +537,14 @@ export function MapView({ network, routes, selectedId, from, to, pin, showSlopes
   useEffect(() => {
     const m = map.current;
     const sel = routes.find((r) => r.id === selectedId) ?? routes[0];
+    // The destination too: the route ends at its nearest path, which can be a street away from the pin.
     // Nothing fits: frame what's on offer and what's in the way.
-    const coords: [number, number][] = sel ? sel.coords : [...(preview?.coords ?? []), ...blockers.map((x): [number, number] => [x.lon, x.lat]), ...(to ? [[to.lon, to.lat] as [number, number]] : [])];
+    const coords: [number, number][] = sel ? [...sel.coords, ...(to ? [[to.lon, to.lat] as [number, number]] : [])] : [...(preview?.coords ?? []), ...blockers.map((x): [number, number] => [x.lon, x.lat]), ...(to ? [[to.lon, to.lat] as [number, number]] : [])];
     if (!m || coords.length < 2) return;
     const b = coords.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(coords[0], coords[0]));
     const wide = window.innerWidth >= 768;
     m.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-    m.fitBounds(b, { padding: wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 30, right: 70 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600, maxZoom: 17 });
+    m.fitBounds(b, { padding: wide ? { top: 80, bottom: 60, left: 470, right: 80 } : { top: 80, bottom: Math.round(window.innerHeight * 0.52), left: 48, right: 72 }, duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 600, maxZoom: 17 });
   }, [routes, selectedId, preview, blockers]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // MapLibre sets position: relative on its container, so the sizing lives on a wrapper.
